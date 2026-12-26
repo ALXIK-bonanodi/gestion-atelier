@@ -719,7 +719,9 @@ body.selection-active #gpanel-mat{padding-bottom:150px!important}
 .imp-3{grid-column:span 3}.imp-2{grid-column:span 2}
 .imp-note{font-size:11px;color:var(--orange);margin-top:6px}
 #m-import .mfoot{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));background:#fff;padding:10px 0;z-index:2}
-@media (max-width:600px){ .imp-ch{grid-template-columns:1fr 1fr} .imp-3,.imp-2{grid-column:span 2} .imp-ch .imp-q{grid-column:span 1} }
+.crea-m{display:grid;grid-template-columns:minmax(0,1fr) 76px 44px auto;gap:6px;align-items:center;margin-top:6px;font-size:12px}
+.crea-m label{display:flex;align-items:center;gap:4px;white-space:nowrap}
+@media (max-width:600px){ .crea-m{grid-template-columns:minmax(0,1fr) 64px 40px} .crea-m label{grid-column:1/-1} .imp-ch{grid-template-columns:1fr 1fr} .imp-3,.imp-2{grid-column:span 2} .imp-ch .imp-q{grid-column:span 1} }
 </style>
 </head>
 <body>
@@ -924,6 +926,7 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
       <div class="card-bd">
         <div class="barre-outils">
           <button class="btn btn-p" onclick="openBijModal()" title="Nouvelle création">＋ Nouveau</button>
+          <button class="btn btn-ghost" onclick="openImportMat()" title="Ajouter plusieurs créations d'un coup depuis un fichier">⇪ Importer</button>
           <input id="bij-search" type="search" placeholder="🔍 Nom, réf., collection…" oninput="renderBij()">
           <select id="flt-status" onchange="renderBij()" title="Statut">
             <option value="">Toutes</option><option value="ok">Complètes</option><option value="draft">Brouillons</option>
@@ -4064,11 +4067,11 @@ const impCat = l => l.type&&l.mc&&l.sc ? [l.type,l.mc,l.sc].join('|||') : '';
 const impCatExiste = l => !!(CATS_BY_TYPE[l.type]?.[l.mc]||[]).includes(l.sc);
 const IMP_UNITES={g:'gramme',grammes:'gramme',kg:'kilo',m:'metre',metres:'metre',cm:'centimetre',l:'litre',litres:'litre',pcs:'unite',piece:'unite',pieces:'unite',pelotes:'pelote'};
 
-function openImportMat(){ if(!IMP.length&&!MVT.length) impAccueil(); openModal('m-import'); }
+function openImportMat(){ if(!IMP.length&&!MVT.length&&!CREA.length) impAccueil(); openModal('m-import'); }
 function impAccueil(){
   IMP=[]; IMP_SOURCE='';
   document.getElementById('imp-corps').innerHTML=`
-    <p style="font-size:13px;margin-bottom:12px;line-height:1.5">Dépose ici un fichier préparé par Claude : <b>nouvelles fiches</b> (depuis tes captures d'achat), <b>matériaux utilisés</b> à déduire, ou <b>stock restant</b> après comptage. Tu vérifies tout avant d'enregistrer, et tes fiches actuelles ne sont pas modifiées.</p>
+    <p style="font-size:13px;margin-bottom:12px;line-height:1.5">Dépose ici un fichier préparé par Claude : <b>nouveaux matériaux</b> (depuis tes captures d'achat), <b>nouvelles créations</b> avec leur composition, <b>matériaux utilisés</b> à déduire, ou <b>stock restant</b> après comptage. Tu vérifies tout avant d'enregistrer, et tes fiches actuelles ne sont pas modifiées.</p>
     <label class="imp-depot" id="imp-depot" ondragover="event.preventDefault();this.classList.add('survol')" ondragleave="this.classList.remove('survol')" ondrop="event.preventDefault();this.classList.remove('survol');impFichier(event.dataTransfer.files[0])">
       <div style="font-weight:700;color:var(--purple)">Choisir le fichier d'import (.json)</div>
       <div style="font-size:12px;color:var(--muted);margin-top:4px">ou le glisser ici</div>
@@ -4099,6 +4102,7 @@ async function impFichier(f){
 }
 function impLire(txt){
   let d; try { d=JSON.parse(txt); } catch(e) { throw new Error("ce n'est pas un fichier d'import valide."); }
+  if(Array.isArray(d?.creations)&&d.creations.length) return creaLire(d);  // nouvelles créations
   if(Array.isArray(d?.lignes)&&d.lignes.length) return mvtLire(d);          // fichier de matériaux utilisés / restants
   const liste=Array.isArray(d)?d:d?.materiaux;
   if(!Array.isArray(liste)||!liste.length) throw new Error('aucun matériau dedans.');
@@ -4365,6 +4369,96 @@ async function mvtValider(){
       AJUSTEMENTS=AJUSTEMENTS.filter(a=>!ids.includes(a.id)); renderMat(); renderStock(); renderDep(); impAccueil(); toast('Mouvements annulés ✓','ok'); };
   } catch(e) { toast('Interrompu : '+(e.message||e),'err',5000); }
   finally { IMP_EN_COURS=false; if(document.getElementById('mvt-go')) mvtEtats(); }
+}
+
+// ── Import de créations : fiches avec composition, photo et pièces déjà fabriquées ──
+// Ajoute seulement de nouvelles fiches (et leurs productions). Un matériau coché « déjà déduit » compte dans le coût
+// de la création mais n'est pas retiré du stock une deuxième fois (écart à 0 sur la production, comme pour le sur mesure).
+let CREA=[];
+function creaLire(d){
+  IMP=[]; MVT=[]; IMP_SOURCE=impNet(d.source);
+  CREA=d.creations.filter(x=>x&&typeof x==='object').map(x=>{
+    const c={ id:uid(), prodId:uid(), nom:impNet(x.nom), variante:impNet(x.variante), collection:impNet(x.collection), pv:impNb(x.prix_vente), poids:impNb(x.poids), description:String(x.description||'').replace(/[<>]/g,'').trim(),
+      fabrique:Math.round(impNb(x.fabrique)||0), date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:today(), note:impNet(x.note),
+      image:/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.image||'')?x.image:null, garder:true };
+    c.mats=(Array.isArray(x.composition)?x.composition:[]).map(l=>{ const cle=impCle(l.designation,l.variante), e=MATS.filter(m=>(l.ref&&m.ref===l.ref)||impCle(m.designation||m.des,m.variante)===cle);
+      return { nom:[impNet(l.designation),impNet(l.variante)].filter(Boolean).join(' '), mat:e.length===1?e[0].id:'', qty:impNb(l.quantite), deja:!!l.deja_deduit }; });
+    c.deja=BIJS.find(b=>impCle(b.nom,b.variante)===impCle(c.nom,c.variante))?.ref||''; if(c.deja) c.garder=false;
+    return c; });
+  if(!CREA.length) throw new Error('aucune création dedans.');
+  creaRendre();
+}
+const creaMats = c => c.mats.map(l=>({l,m:MATS.find(m=>m.id===l.mat)})).filter(x=>x.m).map(({l,m})=>({ref:m.ref,qty:l.qty,qty_unite:'native',sc:m.sc||''}));
+const creaCout = c => coutBijou({id:c.id,mats:creaMats(c)});
+function creaProbleme(c){ return !c.nom?'désignation manquante':!c.collection?'collection manquante':c.mats.some(l=>!l.mat)?'matériau introuvable':c.mats.some(l=>!l.qty)?'quantité manquante':''; }
+function creaRendre(){
+  updateCollectionsList();
+  const opts=l=>{ const w=normTxt(l.nom).split(/[^a-z0-9]+/).filter(x=>x.length>2), note=m=>{ const t=normTxt([m.designation||m.des,m.variante].join(' ')); return w.filter(k=>t.includes(k)).length; };
+    return '<option value="">Choisir…</option>'+MATS.map(m=>[note(m),m]).sort((a,b)=>b[0]-a[0]).map(([,m])=>`<option value="${escA(m.id)}"${m.id===l.mat?' selected':''}>${escA(m.ref)} · ${escA(m.designation||m.des)} ${escA(m.variante)}</option>`).join(''); };
+  document.getElementById('imp-corps').innerHTML=`
+    ${IMP_SOURCE?`<div style="font-size:12px;color:var(--muted)">${escA(IMP_SOURCE)}</div>`:''}
+    <div id="crea-bilan" style="font-size:13px;margin:4px 0 10px"></div>
+    ${CREA.map((c,i)=>`<div class="imp-l" id="crea-l-${i}">
+      <div class="imp-hd"><input type="checkbox" ${c.garder?'checked':''} onchange="creaMaj(${i},'garder',this.checked)" aria-label="Ajouter cette création">
+        ${c.image?`<img src="${c.image}" alt="" style="width:64px;height:64px;border-radius:var(--rs)">`:''}<span class="crea-etat"></span></div>
+      <div class="imp-ch">
+        <label class="imp-3">Désignation<input value="${escA(c.nom)}" onchange="creaMaj(${i},'nom',this.value)"></label>
+        <label class="imp-3">Variante<input value="${escA(c.variante)}" onchange="creaMaj(${i},'variante',this.value)"></label>
+        <label class="imp-2">Collection<input list="dl-collections" value="${escA(c.collection)}" onchange="creaMaj(${i},'collection',this.value)"></label>
+        <label class="imp-2 imp-q">Prix de vente (€)<input inputmode="decimal" value="${c.pv??''}" placeholder="plus tard" onchange="creaMaj(${i},'pv',this.value)"></label>
+        <label class="imp-2 imp-q">Déjà fabriqué (nb)<input inputmode="numeric" value="${c.fabrique}" onchange="creaMaj(${i},'fabrique',this.value)"></label>
+      </div>
+      <details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--purple)">Composition · ${c.mats.length} matériaux</summary>
+        ${c.mats.map((l,j)=>`<div class="crea-m"><select onchange="creaMat(${i},${j},'mat',this.value)" aria-label="Matériau">${opts(l)}</select><input inputmode="decimal" value="${l.qty??''}" onchange="creaMat(${i},${j},'qty',this.value)" aria-label="Quantité"><span class="crea-u"></span>
+          <label><input type="checkbox" ${l.deja?'checked':''} onchange="creaMat(${i},${j},'deja',this.checked)"> déjà déduit</label></div>`).join('')}</details>
+      ${c.note?`<div class="imp-note">À vérifier : ${escA(c.note)}</div>`:''}</div>`).join('')}
+    <div class="mfoot"><button class="btn btn-ghost" onclick="creaAnnuler()">Annuler</button><button class="btn btn-p" id="crea-go" onclick="creaAjouter()"></button></div>`;
+  creaEtats();
+}
+function creaEtats(){
+  let nb=0,bl=0,pieces=0;
+  CREA.forEach((c,i)=>{ const el=document.getElementById('crea-l-'+i); if(!el) return; const pb=c.garder?creaProbleme(c):''; if(c.garder){ nb++; pieces+=c.fabrique; if(pb) bl++; }
+    el.classList.toggle('non',!c.garder); el.classList.toggle('bloque',!!pb);
+    const cout=creaCout(c), deduit=c.fabrique?c.mats.filter(l=>!l.deja).length:0;
+    el.querySelector('.crea-etat').innerHTML=(pb?`<span class="badge br">${escA(pb)}</span> `:'')+(c.deja?`<span class="badge bo">déjà dans l'app : ${escA(c.deja)}</span> `:'')
+      +`<span style="font-size:12px">Matériaux <b>${eur(cout)}</b> · prix min. ${eur(prixMin({id:c.id,mats:creaMats(c)}))}</span>`
+      +(c.fabrique?`<div style="font-size:11px;color:var(--muted)">${deduit?deduit+' matériau(x) à déduire du stock':'stock des matériaux inchangé (déjà déduits)'}</div>`:'');
+    el.querySelectorAll('.crea-m').forEach((r,j)=>{ const m=MATS.find(x=>x.id===c.mats[j].mat); r.querySelector('.crea-u').textContent=m?getUniteShort(m):''; }); });
+  document.getElementById('crea-bilan').innerHTML=`<b>${CREA.length} création${CREA.length>1?'s':''} lue${CREA.length>1?'s':''}</b>`+(pieces?` · ${pieces} pièce${pieces>1?'s':''} déjà fabriquée${pieces>1?'s':''}`:'')+(bl?` · <span style="color:var(--red)">${bl} à corriger</span>`:'');
+  const go=document.getElementById('crea-go'); go.textContent=nb?`Créer ${nb} fiche${nb>1?'s':''}`:'Aucune création cochée'; go.disabled=!nb||!!bl||IMP_EN_COURS; go.style.opacity=go.disabled?.5:1;
+}
+function creaMaj(i,k,v){ const c=CREA[i]; if(!c) return; c[k]=k==='garder'?!!v:k==='pv'?impNb(v):k==='fabrique'?Math.max(0,Math.round(impNb(v)||0)):impNet(v); creaEtats(); }
+function creaMat(i,j,k,v){ const l=CREA[i]?.mats[j]; if(!l) return; l[k]=k==='qty'?impNb(v):v; creaEtats(); }
+function creaAnnuler(){ if(IMP_EN_COURS) return; CREA=[]; impAccueil(); closeModal('m-import'); }
+async function creaAjouter(){
+  if(IMP_EN_COURS) return; let lot=CREA.filter(c=>c.garder); if(!lot.length||lot.some(creaProbleme)) return creaEtats();
+  IMP_EN_COURS=true; creaEtats(); document.getElementById('crea-go').textContent='Création en cours…';
+  try {
+    const frais=await sbGet('bijoux',{order:'collection'}); if(!frais.length&&BIJS.length) return toast('Lecture de la base impossible : rien n\'a été créé','err',5000);
+    BIJS=frais; const faites=new Set(frais.map(b=>b.id)), nouv=lot.filter(c=>!faites.has(c.id));
+    let nb=+(autoRefBij().replace(/\D/g,''))||1;
+    for(const c of nouv){ if(!c.ref) c.ref='BIJ-'+String(nb++).padStart(3,'0'); if(c.image&&!c.photo) c.photo=await envoyerPhoto(impImage(c),'bijoux/'+c.ref); }
+    const objs=nouv.map(c=>{ const o={ id:c.id, collection:c.collection, ref:c.ref, nom:c.nom, variante:c.variante, mats:creaMats(c), pv:c.pv||null, is_mat:false, no_sell:false, draft:false };
+      if(nouv.some(x=>x.photo)) o.photo=c.photo||null; if(nouv.some(x=>x.description)) o.description=c.description||null; return o; });
+    if(objs.length&&!await sbInsert('bijoux',objs)) return;
+    BIJS.push(...objs);
+    if(lot.some(c=>c.poids)){ lot.forEach(c=>{ if(c.poids) EMB.poids[c.id]=c.poids; }); await sauverEmb(); }
+    const prods=lot.filter(c=>c.fabrique>0&&!PRODS.some(p=>p.id===c.prodId)).map(c=>{ const z=c.mats.filter(l=>l.deja).map(l=>({ref:MATS.find(m=>m.id===l.mat).ref,qty:0,qty_unite:'native'}));
+      return { id:c.prodId, bij_id:c.id, qty:c.fabrique, date:c.date, statut:'produit', perso_mats:z.length?{remplace:z}:null }; });
+    let okProd=true; if(prods.length){ okProd=await sbInsert('productions',prods); if(okProd) PRODS.push(...prods); }
+    renderBij(); renderRent(); renderMat(); renderStock();
+    const l=lot.map(c=>getBij(c.id)); CREA=[];
+    document.getElementById('imp-corps').innerHTML=`<p style="font-size:15px;font-weight:700;color:var(--green);margin-bottom:8px">✓ ${l.length} création${l.length>1?'s':''} ajoutée${l.length>1?'s':''}</p>
+      ${okProd?'':'<p style="color:var(--red);font-size:13px;margin-bottom:8px">Les fiches sont créées, mais pas les pièces fabriquées : ajoute-les depuis l\'onglet Productions.</p>'}
+      <div style="font-size:13px">${l.map(b=>`<div style="padding:5px 0;border-bottom:1px solid var(--border)"><b style="color:var(--purple)">${escA(b.ref)}</b> ${escA(b.nom)} · ${escA(b.variante)} : matériaux ${eur(coutBijou(b))}${okProd&&stockFini(b.id)?' · '+stockFini(b.id)+' en stock':''}</div>`).join('')}</div>
+      <div class="mfoot"><button class="btn btn-red" id="crea-defaire">Retirer ces créations</button><button class="btn btn-p" onclick="creaAnnuler()">Terminé</button></div>`;
+    document.getElementById('crea-defaire').onclick=async()=>{ if(!confirm('Retirer les créations de cet import et leurs productions ?')) return;
+      const ids=l.map(b=>b.id), pr=prods.map(p=>p.id);
+      if(pr.length&&okProd){ const {error}=await SB.from('productions').delete().in('id',pr); if(error) return toast('Erreur : '+error.message,'err'); PRODS=PRODS.filter(p=>!pr.includes(p.id)); }
+      const {error}=await SB.from('bijoux').delete().in('id',ids); if(error) return toast('Erreur : '+error.message,'err');
+      BIJS=BIJS.filter(b=>!ids.includes(b.id)); renderBij(); renderRent(); renderMat(); renderStock(); impAccueil(); toast('Créations retirées ✓','ok'); };
+  } catch(e) { toast('Interrompu : '+(e.message||e),'err',5000); }
+  finally { IMP_EN_COURS=false; if(document.getElementById('crea-go')) creaEtats(); }
 }
 
 let RA_MAT_ID=null;
