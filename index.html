@@ -4117,7 +4117,11 @@ function impLire(txt){
     const cle=impCle(l.designation,l.variante);
     if(cle){ l.deja=MATS.find(m=>impCle(m.designation||m.des,m.variante)===cle)?.ref||'';
       if(!l.deja&&vus.has(cle)) l.double=true; vus.set(cle,1); }
-    if(l.deja||l.double) l.garder=false;
+    // nom différent mais même prix payé : c'est peut-être le même achat (sauf autre couleur du même article)
+    if(!l.deja&&l.prix>0){ l.proches=MATS.filter(m=>m.prix!=null&&Math.abs(+m.prix-l.prix)<.005
+        &&!(m.variante&&l.variante&&impCle(m.designation||m.des)===impCle(l.designation)));
+      l.memeAchat=l.proches.some(m=>l.qty!=null&&+m.qty===l.qty); }
+    if(l.deja||l.double||l.memeAchat) l.garder=false;
     return l;
   });
   if(!IMP.length) throw new Error('aucun matériau dedans.');
@@ -4191,11 +4195,13 @@ function impEtats(){
     const manque=[!l.fournisseur&&'fournisseur',l.qty==null&&'quantité',l.prix==null&&'prix'].filter(Boolean);
     el.querySelector('.imp-etat').innerHTML=(pb?`<span class="badge br">${escA(pb)}</span> `:'')
       +(l.deja?`<span class="badge bo">déjà dans l'app : ${escA(l.deja)}</span> `:l.double?'<span class="badge bo">en double dans le fichier</span> ':'')
+      +(l.proches?.length?`<span style="font-size:11px;color:var(--orange)">Peut-être déjà là, même prix${l.memeAchat?' et même quantité':''} : ${l.proches.slice(0,3).map(m=>`<b>${escA(m.ref)}</b> ${escA(m.designation||m.des)} ${escA(m.variante)}`).join(' · ')}</span> `:'')
       +(l.garder&&!pb&&manque.length?`<span class="badge bg">manque ${manque.join(', ')}</span>`:'');
   });
-  const deja=IMP.filter(l=>l.deja).length;
+  const deja=IMP.filter(l=>l.deja).length, proches=IMP.filter(l=>l.proches?.length).length;
   document.getElementById('imp-bilan').innerHTML=`<b>${IMP.length} fiche${IMP.length>1?'s':''} lue${IMP.length>1?'s':''}</b>`
     +(deja?` · ${deja} déjà dans l'app, décochée${deja>1?'s':''} (si c'est un rachat, utilise « ↑ Réappro » sur la fiche existante)`:'')
+    +(proches?` · <span style="color:var(--orange)">${proches} peut-être déjà dans l'app : compare avant d'ajouter</span>`:'')
     +(bloques?` · <span style="color:var(--red)">${bloques} à corriger</span>`:'');
   const go=document.getElementById('imp-go');
   go.textContent=nb?`Ajouter ${nb} fiche${nb>1?'s':''}`:'Aucune fiche cochée'; go.disabled=!nb||!!bloques||IMP_EN_COURS; go.style.opacity=go.disabled?.5:1;
