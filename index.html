@@ -702,6 +702,24 @@ body.selection-active #gpanel-mat{padding-bottom:150px!important}
 .pwa-inviter .pwa-ok{background:var(--gold);color:var(--purple)}
 .pwa-inviter .pwa-non{background:transparent;color:var(--gold);opacity:.8;padding:6px}
 @media (max-width:900px){.pwa-inviter{bottom:calc(78px + env(safe-area-inset-bottom))}}
+/* ── Import de plusieurs matériaux ── */
+#m-import .modal{max-width:820px}
+.imp-depot{border:2px dashed var(--border);border-radius:var(--r);background:var(--bg);padding:22px 14px;text-align:center;cursor:pointer;display:block}
+.imp-depot.survol{border-color:var(--purple);background:var(--purpleP)}
+.imp-tous{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--bg);border-radius:var(--rs);padding:10px;margin:10px 0}
+.imp-l{border:1.5px solid var(--border);border-radius:var(--rs);padding:10px;margin-bottom:8px}
+.imp-l.non{opacity:.55;background:var(--bg)}
+.imp-l.bloque{border-color:var(--red)}
+.imp-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.imp-hd img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid var(--border)}
+.imp-hd .imp-ref{width:104px;font-weight:700;color:var(--purple)}
+.imp-ch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.imp-ch label{font-size:10px;font-weight:700;color:var(--muted);display:block;min-width:0}
+.imp-ch label>*{margin-top:2px;width:100%;font-weight:400}
+.imp-3{grid-column:span 3}.imp-2{grid-column:span 2}
+.imp-note{font-size:11px;color:var(--orange);margin-top:6px}
+#m-import .mfoot{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));background:#fff;padding:10px 0;z-index:2}
+@media (max-width:600px){ .imp-ch{grid-template-columns:1fr 1fr} .imp-3,.imp-2{grid-column:span 2} .imp-ch .imp-q{grid-column:span 1} }
 </style>
 </head>
 <body>
@@ -809,6 +827,7 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
       <div class="card-bd">
         <div class="barre-outils">
           <button class="btn btn-p" onclick="openMatModal()" title="Nouvelle référence">＋ Nouveau</button>
+          <button class="btn btn-ghost" onclick="openImportMat()" title="Ajouter plusieurs références d'un coup depuis un fichier">⇪ Importer</button>
           <input id="mat-search" type="search" placeholder="🔍 Réf., nom, couleur, fournisseur…" oninput="renderMat()">
           <select id="flt-sc" onchange="renderMat()" title="Catégorie"></select>
           <button id="bt-a-completer" class="btn btn-sm btn-ghost" onclick="toggleACompleter()" style="display:none" title="Références dont il manque la désignation, la sous-catégorie, le fournisseur, le prix ou la quantité">⚠ À compléter</button>
@@ -1489,6 +1508,15 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
    <button class="btn btn-ghost" onclick="closeModal('m-mat')">Annuler</button>
    <button class="btn btn-p" onclick="saveMat()">Enregistrer</button>
   </div>
+ </div>
+</div>
+
+<!-- IMPORT DE PLUSIEURS MATÉRIAUX (fichier préparé par Claude à partir des captures d'achat) -->
+<div id="m-import" class="overlay">
+ <div class="modal">
+  <div class="drag"></div>
+  <div class="modal-title">⇪ Importer des matériaux</div>
+  <div id="imp-corps"></div>
  </div>
 </div>
 
@@ -4016,6 +4044,242 @@ async function delMat(id) {
   if(!confirm('Supprimer ce matériau ?')) return;
   const ok=await sbDelete('materiaux',id);
   if(ok){MATS=MATS.filter(m=>m.id!==id);renderMat();toast('Supprimé','ok');}
+}
+
+// ═══════════════════════════════════════════════════════
+// IMPORT DE PLUSIEURS MATÉRIAUX
+// Lit un fichier .json (préparé par Claude depuis les captures d'achat), montre chaque fiche, puis AJOUTE les fiches cochées.
+// Les fiches déjà dans l'app ne sont jamais modifiées ni supprimées : une seule écriture dans « materiaux », un ajout.
+// ═══════════════════════════════════════════════════════
+let IMP=[], IMP_SOURCE='', IMP_EN_COURS=false;
+const impNet = t => String(t??'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim();
+const impNb = v => { if(v==null||v==='') return null; const x=typeof v==='number'?v:parseFloat(String(v).replace(/[\s€]/g,'').replace(',','.')); return isFinite(x)&&x>=0?x:null; };
+// même matériau = mêmes mots (désignation + variante), sans tenir compte des accents, majuscules ni de l'ordre
+const impCle = (d,v) => normTxt((d||'')+' '+(v||'')).replace(/[^a-z0-9]+/g,' ').trim().split(' ').sort().join(' ');
+const impCat = l => l.type&&l.mc&&l.sc ? [l.type,l.mc,l.sc].join('|||') : '';
+const impCatExiste = l => !!(CATS_BY_TYPE[l.type]?.[l.mc]||[]).includes(l.sc);
+const IMP_UNITES={g:'gramme',grammes:'gramme',kg:'kilo',m:'metre',metres:'metre',cm:'centimetre',l:'litre',litres:'litre',pcs:'unite',piece:'unite',pieces:'unite',pelotes:'pelote'};
+
+function openImportMat(){ if(!IMP.length) impAccueil(); openModal('m-import'); }
+function impAccueil(){
+  IMP=[]; IMP_SOURCE='';
+  document.getElementById('imp-corps').innerHTML=`
+    <p style="font-size:13px;margin-bottom:12px;line-height:1.5">Envoie tes captures d'achat à Claude : il te rend un fichier d'import. Dépose-le ici, vérifie les fiches, puis ajoute-les d'un coup. Tes références actuelles ne sont pas touchées.</p>
+    <label class="imp-depot" id="imp-depot" ondragover="event.preventDefault();this.classList.add('survol')" ondragleave="this.classList.remove('survol')" ondrop="event.preventDefault();this.classList.remove('survol');impFichier(event.dataTransfer.files[0])">
+      <div style="font-weight:700;color:var(--purple)">Choisir le fichier d'import (.json)</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">ou le glisser ici</div>
+      <input type="file" id="imp-fichier" accept=".json,application/json" onchange="impFichier(this.files[0])" style="position:absolute;width:1px;height:1px;opacity:0">
+    </label>
+    <div id="imp-err" style="display:none;color:var(--red);font-size:13px;margin-top:10px"></div>
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+      <button class="btn btn-sm btn-ghost" onclick="impCopierListe()">📋 Copier ma liste pour Claude</button>
+      <div style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.5">Tes catégories, fournisseurs et noms de références, sans les prix ni les stocks. Colle-la à Claude avec tes captures : il range les fiches comme toi et repère celles que tu as déjà.</div>
+      <textarea id="imp-liste" readonly style="display:none;width:100%;height:110px;margin-top:8px;font-size:11px"></textarea>
+    </div>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-import')">Fermer</button></div>`;
+}
+async function impCopierListe(){
+  const l=['MES CATÉGORIES (famille > catégorie > sous-catégories)'];
+  FAMILLES.forEach(f=>Object.entries(CATS_BY_TYPE[f.id]||{}).forEach(([mc,scs])=>l.push(`${f.id} > ${mc} > ${(scs||[]).join(' ; ')}`)));
+  l.push('','MES FOURNISSEURS',[...new Set([...FOURNISSEURS,...MATS.map(m=>m.fournisseur).filter(Boolean)])].join(' ; '));
+  l.push('','MES RÉFÉRENCES (réf. | désignation | variante | sous-catégorie | unité | fournisseur)');
+  MATS.forEach(m=>l.push([m.ref,m.designation||m.des||'',m.variante||'',m.sc||'',m.unite||'unite',m.fournisseur||''].join(' | ')));
+  const txt=l.join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Liste copiée ✓ — colle-la à Claude','ok'); }
+  catch(e) { const z=document.getElementById('imp-liste'); z.style.display='block'; z.value=txt; z.focus(); z.select(); toast('Copie la liste affichée'); }
+}
+async function impFichier(f){
+  if(!f) return;
+  try { impLire(await f.text()); }
+  catch(e) { const el=document.getElementById('imp-err'); el.style.display='block'; el.textContent='Fichier non lu : '+e.message; const i=document.getElementById('imp-fichier'); if(i) i.value=''; }
+}
+function impLire(txt){
+  let d; try { d=JSON.parse(txt); } catch(e) { throw new Error("ce n'est pas un fichier d'import valide."); }
+  const liste=Array.isArray(d)?d:d?.materiaux;
+  if(!Array.isArray(liste)||!liste.length) throw new Error('aucun matériau dedans.');
+  if(liste.length>500) throw new Error('plus de 500 fiches : coupe-le en plusieurs fichiers.');
+  IMP_SOURCE=impNet(d.source);
+  const vus=new Map();
+  IMP=liste.filter(x=>x&&typeof x==='object').map(x=>{
+    const l={ id:uid(), ref:impNet(x.ref), designation:impNet(x.designation), variante:impNet(x.variante), fournisseur:impNet(x.fournisseur),
+      type:famIds().includes(x.famille)?x.famille:'creation', mc:impNet(x.categorie).replace(/'/g,'’'), sc:impNet(x.sous_categorie).replace(/'/g,'’'),
+      qty:impNb(x.quantite), prix:impNb(x.prix), seuil:impNb(x.seuil), note:impNet(x.note), fil:x.fil&&typeof x.fil==='object'?x.fil:null,
+      image:/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.image||'')?x.image:null, garder:true };
+    // reprend l'écriture exacte de tes catégories et fournisseurs quand seuls les accents ou les majuscules changent
+    const memes=(a,b)=>normTxt(a).replace(/[’']/g,"'")===normTxt(b).replace(/[’']/g,"'");
+    for(const id of [l.type,...famIds().filter(i=>i!==l.type)]) { let ok=false;
+      for(const [mc,scs] of Object.entries(CATS_BY_TYPE[id]||{})) { const sc=(scs||[]).find(s=>memes(s,l.sc)); if(sc&&(!l.mc||memes(mc,l.mc))){ l.type=id; l.mc=mc; l.sc=sc; ok=true; break; } }
+      if(ok) break; }
+    { const mc=Object.keys(CATS_BY_TYPE[l.type]||{}).find(k=>memes(k,l.mc)); if(mc) l.mc=mc; }
+    l.fournisseur=[...FOURNISSEURS,...MATS.map(m=>m.fournisseur).filter(Boolean)].find(f=>memes(f,l.fournisseur))||l.fournisseur;
+    const u=normTxt(x.unite).trim(); l.unite=UNITE_LABELS[u]?u:(IMP_UNITES[u]||autoDetectUnite(l.mc,l.sc));
+    l.propose=impCat(l)&&!impCatExiste(l)?impCat(l):'';         // catégorie proposée par le fichier mais absente de l'app
+    const cle=impCle(l.designation,l.variante);
+    if(cle){ l.deja=MATS.find(m=>impCle(m.designation||m.des,m.variante)===cle)?.ref||'';
+      if(!l.deja&&vus.has(cle)) l.double=true; vus.set(cle,1); }
+    if(l.deja||l.double) l.garder=false;
+    return l;
+  });
+  if(!IMP.length) throw new Error('aucun matériau dedans.');
+  impRefs(); impRendre();
+}
+// Réf. automatique : même règle que « ＋ Nouveau », en tenant compte des autres fiches de l'import
+function impRefs(){
+  const pris=new Set([...MATS.map(m=>m.ref),...IMP.filter(l=>l.refMain&&l.garder).map(l=>l.ref)]);
+  IMP.forEach(l=>{
+    if(l.refMain) return;
+    if(!l.sc){ l.ref=''; return; }
+    const pfx='#'+(SC_PREFIX[l.sc]||normTxt(l.sc).replace(/[^a-z]/g,'').slice(0,2).toUpperCase()||'MA');
+    let nb=0; pris.forEach(r=>{ if(String(r||'').startsWith(pfx)) nb=Math.max(nb,parseInt(String(r).replace(/\D/g,''))||0); });
+    l.ref=pfx+String(nb+1).padStart(3,'0');
+    if(l.garder) pris.add(l.ref);
+  });
+}
+function impProbleme(l){
+  if(!l.designation) return 'désignation manquante';
+  if(!l.sc) return 'catégorie à choisir';
+  if(!l.ref) return 'réf. manquante';
+  if(MATS.some(m=>m.ref===l.ref)) return 'réf. déjà utilisée';
+  if(IMP.some(x=>x!==l&&x.garder&&x.ref===l.ref)) return 'réf. en double dans l\'import';
+  return '';
+}
+function impOptsCat(l){
+  const v=l?impCat(l):'';
+  const nouv=[...new Set(IMP.map(x=>x.propose).filter(Boolean))].map(p=>`<option value="${escA(p)}"${p===v?' selected':''}>＋ créer : ${escA(p.split('|||').slice(1).join(' › '))}</option>`).join('');
+  return `<option value="">Choisir…</option>${nouv}`+FAMILLES.map(f=>Object.entries(CATS_BY_TYPE[f.id]||{}).map(([mc,scs])=>`<optgroup label="${famLib(f)} › ${escA(mc)}">${(scs||[]).map(sc=>{ const o=[f.id,mc,sc].join('|||'); return `<option value="${escA(o)}"${o===v?' selected':''}>${escA(sc)}</option>`; }).join('')}</optgroup>`).join('')).join('');
+}
+function impRendre(){
+  document.getElementById('imp-corps').innerHTML=`
+    ${IMP_SOURCE?`<div style="font-size:12px;color:var(--muted)">${escA(IMP_SOURCE)}</div>`:''}
+    <div id="imp-bilan" style="font-size:13px;margin-top:4px"></div>
+    <div class="imp-tous">
+      <div><label style="font-size:10px;font-weight:700;color:var(--muted)">Catégorie pour toutes les fiches cochées</label><select onchange="impTous('cat',this.value);this.value=''">${impOptsCat(null)}</select></div>
+      <div><label style="font-size:10px;font-weight:700;color:var(--muted)">Fournisseur pour toutes les fiches cochées</label><input list="dl-fournisseurs" placeholder="Choisir ou taper" onchange="impTous('fournisseur',this.value);this.value=''"></div>
+    </div>
+    <div id="imp-lignes">${IMP.map((l,i)=>`
+      <div class="imp-l" id="imp-l-${i}">
+        <div class="imp-hd">
+          <input type="checkbox" ${l.garder?'checked':''} onchange="impMaj(${i},'garder',this.checked)" aria-label="Ajouter cette fiche">
+          ${l.image?`<img src="${l.image}" alt="">`:''}
+          <input class="imp-ref" value="${escA(l.ref)}" onchange="impMaj(${i},'ref',this.value)" aria-label="Référence">
+          <span class="imp-etat"></span>
+        </div>
+        <div class="imp-ch">
+          <label class="imp-3">Désignation<input value="${escA(l.designation)}" onchange="impMaj(${i},'designation',this.value)"></label>
+          <label class="imp-3">Variante<input value="${escA(l.variante)}" onchange="impMaj(${i},'variante',this.value)"></label>
+          <label class="imp-3">Catégorie<select onchange="impMaj(${i},'cat',this.value)">${impOptsCat(l)}</select></label>
+          <label class="imp-3">Fournisseur<input list="dl-fournisseurs" value="${escA(l.fournisseur)}" onchange="impMaj(${i},'fournisseur',this.value)"></label>
+          <label class="imp-2 imp-q">Quantité totale<input inputmode="decimal" value="${l.qty??''}" onchange="impMaj(${i},'qty',this.value)"></label>
+          <label class="imp-2 imp-q">Unité<select onchange="impMaj(${i},'unite',this.value)">${Object.keys(UNITE_LABELS).map(u=>`<option value="${u}"${u===l.unite?' selected':''}>${UNITE_LABELS[u].short}</option>`).join('')}</select></label>
+          <label class="imp-2">Prix total payé (€) <span class="imp-pu"></span><input inputmode="decimal" value="${l.prix??''}" onchange="impMaj(${i},'prix',this.value)"></label>
+        </div>
+        ${l.note?`<div class="imp-note">À vérifier : ${escA(l.note)}</div>`:''}
+      </div>`).join('')}</div>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="impAnnuler()">Annuler</button><button class="btn btn-p" id="imp-go" onclick="impAjouter()"></button></div>`;
+  impEtats();
+}
+// Met à jour badges, réf. et compteur sans redessiner les champs (le curseur reste où il est)
+function impEtats(){
+  let nb=0, bloques=0;
+  IMP.forEach((l,i)=>{
+    const el=document.getElementById('imp-l-'+i); if(!el) return;
+    const pb=l.garder?impProbleme(l):''; if(l.garder){ nb++; if(pb) bloques++; }
+    el.classList.toggle('non',!l.garder); el.classList.toggle('bloque',!!pb);
+    el.querySelector('.imp-ref').value=l.ref;
+    el.querySelector('input[type=checkbox]').checked=l.garder;
+    el.querySelector('.imp-pu').textContent=l.qty&&l.prix?'· '+eur(l.prix/l.qty,4)+'/'+UNITE_LABELS[l.unite].short:'';
+    const manque=[!l.fournisseur&&'fournisseur',l.qty==null&&'quantité',l.prix==null&&'prix'].filter(Boolean);
+    el.querySelector('.imp-etat').innerHTML=(pb?`<span class="badge br">${escA(pb)}</span> `:'')
+      +(l.deja?`<span class="badge bo">déjà dans l'app : ${escA(l.deja)}</span> `:l.double?'<span class="badge bo">en double dans le fichier</span> ':'')
+      +(l.garder&&!pb&&manque.length?`<span class="badge bg">manque ${manque.join(', ')}</span>`:'');
+  });
+  const deja=IMP.filter(l=>l.deja).length;
+  document.getElementById('imp-bilan').innerHTML=`<b>${IMP.length} fiche${IMP.length>1?'s':''} lue${IMP.length>1?'s':''}</b>`
+    +(deja?` · ${deja} déjà dans l'app, décochée${deja>1?'s':''} (si c'est un rachat, utilise « ↑ Réappro » sur la fiche existante)`:'')
+    +(bloques?` · <span style="color:var(--red)">${bloques} à corriger</span>`:'');
+  const go=document.getElementById('imp-go');
+  go.textContent=nb?`Ajouter ${nb} fiche${nb>1?'s':''}`:'Aucune fiche cochée'; go.disabled=!nb||!!bloques||IMP_EN_COURS; go.style.opacity=go.disabled?.5:1;
+}
+function impMaj(i,k,v){
+  const l=IMP[i]; if(!l) return;
+  if(k==='garder') l.garder=!!v;
+  else if(k==='cat') [l.type,l.mc,l.sc]=v?v.split('|||'):[l.type,'',''];
+  else if(k==='qty'||k==='prix') l[k]=impNb(v);
+  else if(k==='ref'){ l.ref=impNet(v); l.refMain=!!l.ref; }
+  else l[k]=impNet(v);
+  impRefs(); impEtats();
+}
+function impTous(k,v){
+  if(!v) return;
+  IMP.filter(l=>l.garder).forEach(l=>{ if(k==='cat') [l.type,l.mc,l.sc]=v.split('|||'); else l[k]=impNet(v); });
+  impRefs(); impRendre();
+}
+function impAnnuler(){ if(IMP_EN_COURS) return; impAccueil(); closeModal('m-import'); }
+function impImage(l){
+  const [tete,b64]=l.image.split(','), type=tete.slice(5,tete.indexOf(';')), bin=atob(b64), o=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) o[i]=bin.charCodeAt(i);
+  return new File([o],'photo.'+type.split('/')[1].replace('jpeg','jpg'),{type});
+}
+async function impAjouter(){
+  if(IMP_EN_COURS) return;
+  let lot=IMP.filter(l=>l.garder);
+  if(!lot.length||lot.some(impProbleme)) return impEtats();
+  IMP_EN_COURS=true; impEtats();
+  const go=document.getElementById('imp-go'); go.textContent='Ajout en cours…';
+  try {
+    // relit les références de la base : une fiche a pu être ajoutée depuis un autre appareil
+    const frais=await sbGet('materiaux',{order:'ref'});
+    if(!frais.length&&MATS.length) return toast('Lecture de la base impossible : rien n\'a été ajouté','err',5000);
+    MATS=frais;
+    const ids=new Set(frais.map(m=>m.id)), avant=new Map(lot.map(l=>[l.id,l.ref]));
+    const dejaLa=lot.filter(l=>ids.has(l.id)); lot=lot.filter(l=>!ids.has(l.id));     // envoi précédent passé malgré une coupure : pas de doublon
+    lot.forEach(l=>{ if(frais.some(m=>m.ref===l.ref)) l.refMain=false; });
+    impRefs();
+    const renum=lot.filter(l=>avant.get(l.id)!==l.ref);
+    let sansPhoto=0;
+    for(const l of lot){ if(l.image&&!l.imageUrl){ l.imageUrl=await envoyerPhoto(impImage(l),l.ref); if(!l.imageUrl) sansPhoto++; } }
+    const objs=lot.map(l=>{
+      const abo=estAbonnementSC(l.sc), meta={};
+      if(l.imageUrl&&!abo) meta.image=l.imageUrl;
+      if(l.seuil!=null&&!abo) meta.seuil=l.seuil;
+      if(l.fil&&isFilMC(l.mc)){
+        ['poids','longueur','crochet','aiguilles'].forEach(k=>{ const v=impNb(l.fil[k]); if(v) meta[k]=v; });
+        ['matiere','grosseur','coloris'].forEach(k=>{ const v=impNet(l.fil[k]); if(v) meta[k]=v; });
+      }
+      return { id:l.id, mc:l.mc, sc:l.sc, ref:l.ref, designation:l.designation, variante:abo?'':l.variante, fournisseur:abo?'':l.fournisseur,
+        qty:abo?null:(l.qty||null), prix:l.prix||null, type:l.type, unite:l.unite, date_renouvellement:null, meta:Object.keys(meta).length?meta:null };
+    });
+    // un seul envoi : soit toutes les fiches sont ajoutées, soit aucune
+    if(objs.length&&!await sbInsert('materiaux',objs)) return;
+    MATS.push(...objs);
+    const faits=[...dejaLa.map(l=>MATS.find(m=>m.id===l.id)),...objs];
+    // catégories et fournisseurs nouveaux : ajoutés à tes listes
+    let cat=false; faits.forEach(m=>{ const s=((CATS_BY_TYPE[m.type||'creation'] ||= {})[m.mc] ||= []); if(!s.includes(m.sc)){ s.push(m.sc); cat=true; } });
+    if(cat){ MAIN_CATS=getCatsForType(CUR_MAT_TYPE); await saveCatsByType(); }
+    const four=[...new Set(faits.map(m=>m.fournisseur).filter(f=>f&&!FOURNISSEURS.includes(f)))];
+    if(four.length){ FOURNISSEURS.push(...four); await sbUpsertConfig('fournisseurs',FOURNISSEURS); }
+    updateFournisseursDatalist(); renderMat(); renderStock();
+    impFini(faits,renum,sansPhoto);
+  } catch(e) { toast('Import interrompu : '+(e.message||e),'err',5000); }
+  finally { IMP_EN_COURS=false; if(document.getElementById('imp-go')) impEtats(); }
+}
+function impFini(faits,renum,sansPhoto){
+  IMP=[];
+  document.getElementById('imp-corps').innerHTML=`
+    <p style="font-size:15px;font-weight:700;color:var(--green);margin-bottom:8px">✓ ${faits.length} fiche${faits.length>1?'s':''} ajoutée${faits.length>1?'s':''}</p>
+    ${renum.length?`<p style="font-size:12px;color:var(--orange);margin-bottom:8px">Réf. renumérotée(s) car déjà prises entre-temps : ${renum.map(l=>escA(l.ref)).join(', ')}</p>`:''}
+    ${sansPhoto?`<p style="font-size:12px;color:var(--orange);margin-bottom:8px">${sansPhoto} photo(s) non envoyée(s) : tu peux les ajouter depuis la fiche.</p>`:''}
+    <div style="max-height:40vh;overflow-y:auto;font-size:13px">${faits.map(m=>`<div style="padding:5px 0;border-bottom:1px solid var(--border)"><b style="color:var(--purple)">${escA(m.ref)}</b> ${escA(m.designation)} ${escA(m.variante)}</div>`).join('')}</div>
+    <div class="mfoot"><button class="btn btn-red" id="imp-defaire">Retirer ces ${faits.length} fiches</button><button class="btn btn-ghost" onclick="impAccueil()">Autre import</button><button class="btn btn-p" onclick="impAnnuler()">Terminé</button></div>`;
+  document.getElementById('imp-defaire').onclick=()=>impDefaire(faits.map(m=>m.id));
+}
+// Retire uniquement les fiches que cet import vient d'ajouter (par leur identifiant)
+async function impDefaire(ids){
+  if(!confirm(`Retirer les ${ids.length} fiches de cet import ? Tes autres références restent en place.`)) return;
+  setSyncing();
+  const { error }=await SB.from('materiaux').delete().in('id',ids);
+  if(error){ setSyncErr(); return toast('Erreur suppression: '+error.message,'err'); }
+  setSyncOk(); MATS=MATS.filter(m=>!ids.includes(m.id)); renderMat(); renderStock(); impAccueil(); toast('Import retiré ✓','ok');
 }
 
 let RA_MAT_ID=null;
