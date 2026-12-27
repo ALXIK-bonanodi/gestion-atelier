@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bona Nodi · Couleurs par partie</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root { --bg: #f7f2f7; --carte: #fff; --texte: #2a0f33; --doux: #6f5a76; --ligne: #e6dbe8; --prune: #3c114b; --rouge: #a1272d; --vert: #2f7a46; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--texte); font: 14px/1.45 "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 960px; margin: 0 auto; padding: 14px 16px 90px; }
+h1 { font: 500 18px "Fredoka", sans-serif; color: var(--prune); margin: 4px 0 2px; }
+.aide { color: var(--doux); margin: 0 0 14px; max-width: 75ch; }
+.puces { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.puces button { background: #fff; color: var(--prune); box-shadow: inset 0 0 0 1px var(--ligne); }
+.puces button[aria-pressed="true"] { background: var(--prune); color: #fff7c6; }
+.cadre { background: var(--carte); border: 1px solid var(--ligne); border-radius: 12px; overflow: auto; max-height: calc(100vh - 270px); min-height: 260px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--ligne); text-align: center; }
+thead th { position: sticky; top: 0; z-index: 2; background: #f2eaf3; color: var(--prune); font-weight: 700; font-size: 13px; }
+thead small { display: block; font-weight: 400; color: var(--doux); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--carte); min-width: 170px; }
+thead th:first-child { z-index: 3; background: #f2eaf3; }
+tr.fam td { background: #fbf8fc; color: var(--prune); font-weight: 700; font-size: 13px; padding: 5px 8px; }
+.nom { display: grid; grid-template-columns: 26px 1fr; gap: 9px; align-items: center; }
+.pastille { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--ligne); }
+.ref { display: block; font: 11px ui-monospace, monospace; color: var(--doux); }
+.epuise { color: var(--rouge); }
+input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--vert); cursor: pointer; }
+.ajout { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.ajout select { font: inherit; padding: 8px; border-radius: 10px; border: 1px solid var(--ligne); background: #fff; max-width: 100%; }
+.relier { background: #fff; border: 1.5px solid var(--prune); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; } .relier p { margin: 2px 0 10px; color: var(--doux); }
+.relier label { display: grid; grid-template-columns: 26px 150px minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 6px; } .relier select { font: inherit; padding: 7px; border-radius: 10px; border: 1px solid var(--ligne); background: #fff; min-width: 0; }
+.barre { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--ligne); padding: 10px 16px; display: flex; gap: 12px; align-items: center; z-index: 5; }
+.barre span { color: var(--doux); flex: 1; }
+button { font: inherit; border: 0; border-radius: 10px; padding: 9px 16px; background: var(--prune); color: #fff7c6; cursor: pointer; font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+.alerte { background: #fbf0f0; color: var(--rouge); border-radius: 10px; padding: 10px 14px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<main>
+  <h1>🎨 Couleurs par partie</h1>
+  <p class="aide">Une nouvelle référence de perle est proposée d'office sur toutes les parties. Décoche une case pour retirer la couleur
+    de cette partie, recoche pour la remettre. « Partout » agit sur toute la ligne.</p>
+  <div class="puces" id="modeles"></div>
+  <div id="contenu"><p class="aide">Chargement…</p></div>
+</main>
+<div class="barre"><span id="etat" role="status"></span><button id="btEnregistrer" disabled>Enregistrer</button></div>
+
+<script type="module">
+import {
+  CATALOGUE_DEMO, FERMOIRS_DEMO, modeleDemo, modeleAreteDemo, listerModelesPublies, chargerCatalogueBoutique, chargerFermoirsBoutique, chargerBijouxBoutique,
+  completerCatalogue, resoudreDefauts, couleursProposees, couleursDeBase, appliquerCouleursParPartie, cleCouleur, estReglageCouleur, familleCouleur, FAMILLES_PASTILLES,
+  ordreModeles, chargerRuptures, enregistrerRuptures, chargerLiens, enregistrerLiens, liensAutomatiques, estExemple, appliquerLiens, relierModele, chargerMateriauxParRefs,
+} from './bead-core.js?v=2fe5fd67';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './perles-config.js?v=b2c9a685';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);   // même session que l'app de gestion
+const { data: sess } = await sb.auth.getSession();
+if (!sess.session) {
+  $('#contenu').innerHTML = '<p class="alerte">Connecte-toi d\'abord dans ton app de gestion (e-mail + mot de passe), puis recharge cet onglet.</p>';
+  throw new Error('non connectée');
+}
+const [m, c, f, bj, r, li] = await Promise.allSettled([listerModelesPublies(sb), chargerCatalogueBoutique(sb), chargerFermoirsBoutique(sb), chargerBijouxBoutique(sb), chargerRuptures(sb), chargerLiens(sb)]);
+if (r.status === 'rejected' || c.status === 'rejected') {      // sans les réglages actuels, enregistrer les effacerait
+  $('#contenu').innerHTML = `<p class="alerte">La base ne répond pas : ${esc((r.reason || c.reason)?.message || 'erreur')}. Recharge cet onglet.</p>`;
+  throw new Error('lecture impossible');
+}
+const bijoux = bj.value || [], liens = li.value || {};
+let catalogue = completerCatalogue(c.value?.length ? c.value : CATALOGUE_DEMO, bijoux), fermoirs = f.value?.length ? f.value : FERMOIRS_DEMO;
+const manquantes = Object.values(liens).filter(x => !catalogue.some(y => y.ref === x) && !fermoirs.some(y => y.ref === x) && !bijoux.some(y => y.ref === x));
+const enBase = catalogue.filter(x => !estExemple(x.ref) && !x.bijou && !['argile', 'chainmail'].includes(x.finition)), auto = liensAutomatiques(liens, catalogue);
+({ catalogue, fermoirs } = appliquerLiens(auto.liens, { catalogue, fermoirs, bijoux, lignesEnPlus: await chargerMateriauxParRefs(sb, manquantes).catch(() => []) }));
+const modeles = (m.value?.length ? m.value : [modeleDemo(), modeleAreteDemo()]).sort(ordreModeles)
+  .filter(x => (x.groupes || []).some(g => ['poisson', 'arete'].includes(g.technique)))
+  .map(x => resoudreDefauts(relierModele(x, auto.modele), catalogue, fermoirs));
+const regles = new Set(r.value.filter(estReglageCouleur));
+let slug = modeles[0]?.slug;
+const nom = x => (x.nom || x.slug).replace(/\s*\(exemple\)\s*$/i, '').replace(/\s*«.*$/, '');
+const grand = t => t.charAt(0).toUpperCase() + t.slice(1);
+const zonesDe = mo => (mo.zones || []).filter(z => z.client !== false);
+const active = (mo, z) => new Set(couleursProposees(appliquerCouleursParPartie(mo, [...regles]).zones.find(x => x.id === z.id), catalogue).map(x => x.ref));
+
+function regler(mo, z, ref, on) {
+  const base = couleursDeBase(z, catalogue).some(x => x.ref === ref), moins = cleCouleur('-', mo.slug, z.id, ref), plus = cleCouleur('+', mo.slug, z.id, ref);
+  regles.delete(moins); regles.delete(plus);
+  if (on && !base) regles.add(plus);
+  if (!on && base) regles.add(moins);
+}
+function modifie(msg = 'Modifications non enregistrées') { $('#btEnregistrer').disabled = false; $('#etat').textContent = msg; }
+
+function rendre() {
+  const mo = modeles.find(x => x.slug === slug); if (!mo) { $('#contenu').innerHTML = '<p class="aide">Aucun modèle en perles publié.</p>'; return; }
+  const haut = $('.cadre')?.scrollTop || 0;
+  $('#modeles').innerHTML = modeles.map(x => `<button type="button" data-m="${esc(x.slug)}" aria-pressed="${x.slug === slug}">${esc(nom(x))}</button>`).join('');
+  $('#modeles').querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { slug = b.dataset.m; rendre(); }));
+  const Z = zonesDe(mo).map(z => ({ z, vus: active(mo, z), base: new Set(couleursDeBase(z, catalogue).map(x => x.ref)) }));
+  // lignes : tout ce qui est (ou peut être) proposé sur une partie ; une case n'existe que si la perle va sur cette partie
+  const lignes = catalogue.filter(x => Z.some(k => k.base.has(x.ref) || k.vus.has(x.ref)));
+  const special = x => x.double || /plat|heishi|verre/i.test([x.categorie, x.designation, x.nom].join(' ')) ? 'Yeux : perles plates et heishi' : familleCouleur(x);
+  const fams = [...FAMILLES_PASTILLES, 'Yeux : perles plates et heishi'].map(t => [t, lignes.filter(x => special(x) === t)]).filter(([, l]) => l.length);
+  const petites = Z.filter(k => !k.z.choixNoms?.length);           // parties en rocaille (tout sauf la perle plate de l'œil)
+  const ajoutables = catalogue.filter(x => !lignes.includes(x) && !['argile', 'chainmail', 'oeil'].includes(x.finition) && !x.bijou && !/-ex\d/.test(x.ref) && !/lettre/i.test([x.categorie, x.designation].join(' ')));
+  // perles d'exemple encore proposées : sans vraie référence, leur stock n'est pas compté
+  const exemples = lignes.filter(x => estExemple(x.ref));
+  const relier = exemples.length ? `<div class="relier"><b>${exemples.length} perle${exemples.length > 1 ? 's' : ''} d'exemple à relier</b><p>Choisis ta vraie perle : elle prend sa place partout, et ton stock est alors compté. Si tu ne l'as pas, décoche-la dans le tableau.</p>
+    ${exemples.map(x => `<label><span class="pastille" style="background:${esc(x.hex || '#ccc')}"></span><span>${esc(grand(x.nom))}</span><select data-lier="${esc(x.ref)}"><option value="">Choisir ma perle…</option>${enBase.filter(y => !Object.values(liens).includes(y.ref)).map(y => `<option value="${esc(y.ref)}">${esc(y.ref)} · ${esc([y.designation, y.nom].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>`).join('')}</div>` : '';
+  $('#contenu').innerHTML = relier + `<div class="cadre"><table>
+    <thead><tr><th>Perle</th><th>Partout</th>${Z.map(k => `<th>${esc(k.z.nom)}<small>${k.vus.size} couleurs</small></th>`).join('')}</tr></thead>
+    <tbody>${fams.map(([t, l]) => `<tr class="fam"><td colspan="${Z.length + 2}">${esc(t)}</td></tr>` + l.map(x => {
+      const cases = Z.filter(k => k.base.has(x.ref) || k.vus.has(x.ref) || (petites.includes(k) && !x.double && petites.some(p => p.vus.has(x.ref) || p.base.has(x.ref)))), n = cases.filter(k => k.vus.has(x.ref)).length;
+      return `<tr><td><span class="nom"><span class="pastille" style="background:${x.swatch ? `url('${esc(x.swatch)}') center/cover` : esc(x.hex || '#ccc')}"></span><span>${esc(grand(x.nom))}
+          <span class="ref">${esc(x.ref)}${/-ex\d/.test(x.ref) ? ' · exemple' : ''}${x.enStock === false ? ' <span class="epuise">épuisée</span>' : ''}</span></span></span></td>
+        <td><input type="checkbox" data-tout="${esc(x.ref)}" ${n === cases.length ? 'checked' : ''} data-mi="${n && n < cases.length ? 1 : ''}" aria-label="${esc(x.nom)}, partout"></td>
+        ${Z.map(k => `<td>${cases.includes(k) ? `<input type="checkbox" data-ref="${esc(x.ref)}" data-z="${esc(k.z.id)}" ${k.vus.has(x.ref) ? 'checked' : ''} aria-label="${esc(x.nom)}, ${esc(k.z.nom)}">` : ''}</td>`).join('')}</tr>`; }).join('')).join('')}</tbody></table></div>
+    ${ajoutables.length ? `<div class="ajout"><label for="aj">Ajouter une perle rangée dans une autre catégorie :</label><select id="aj"><option value="">Choisir…</option>${ajoutables.map(x => `<option value="${esc(x.ref)}">${esc(x.ref)} · ${esc([x.designation, x.nom].filter(Boolean).join(' · '))}</option>`).join('')}</select></div>` : ''}`;
+  $('.cadre').scrollTop = haut;
+  $('#contenu').querySelectorAll('[data-mi="1"]').forEach(x => { x.indeterminate = true; });
+  const appliquer = (ref, zs, on) => {
+    const vides = [];
+    for (const k of zs) { if (!on && k.vus.has(ref) && k.vus.size <= 1) { vides.push(k.z.nom); continue; } regler(mo, k.z, ref, on); }
+    modifie(vides.length ? `« ${vides.join(' », « ')} » doit garder au moins une couleur.` : undefined); rendre();
+  };
+  $('#contenu').querySelectorAll('[data-z]').forEach(x => x.addEventListener('change', () => appliquer(x.dataset.ref, Z.filter(k => k.z.id === x.dataset.z), x.checked)));
+  $('#contenu').querySelectorAll('[data-tout]').forEach(x => x.addEventListener('change', () => {
+    const ids = [...$('#contenu').querySelectorAll(`[data-z][data-ref="${CSS.escape(x.dataset.tout)}"]`)].map(y => y.dataset.z);
+    appliquer(x.dataset.tout, Z.filter(k => ids.includes(k.z.id)), x.checked); }));
+  $('#contenu').querySelectorAll('[data-lier]').forEach(x => x.addEventListener('change', async () => {
+    if (!x.value) return; $('#etat').textContent = 'Enregistrement du lien…';
+    try { await enregistrerLiens(sb, { ...(await chargerLiens(sb)), [x.dataset.lier]: x.value });      // relit la base : les liens faits ailleurs sont gardés
+      if (!$('#btEnregistrer').disabled) { await enregistrerRuptures(sb, [...regles], estReglageCouleur); $('#btEnregistrer').disabled = true; }
+      location.reload(); } catch (e) { $('#etat').textContent = 'Erreur : ' + e.message; }
+  }));
+  $('#aj')?.addEventListener('change', e => { if (e.target.value) appliquer(e.target.value, petites, true); });
+}
+rendre();
+addEventListener('beforeunload', e => { if (!$('#btEnregistrer').disabled) e.preventDefault(); });
+$('#btEnregistrer').addEventListener('click', async () => {
+  $('#btEnregistrer').disabled = true; $('#etat').textContent = 'Enregistrement…';
+  try {
+    const l = await enregistrerRuptures(sb, [...regles], estReglageCouleur);
+    window.parent?.postMessage({ type: 'bona-nodi:reglages', liste: l }, location.origin);
+    $('#etat').textContent = 'Enregistré ✓ Le configurateur et la fiche produit en tiennent compte au prochain chargement.';
+  } catch (e) { $('#etat').textContent = 'Erreur : ' + e.message; $('#btEnregistrer').disabled = false; }
+});
+</script>
+</body>
+</html>

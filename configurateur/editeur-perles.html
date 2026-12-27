@@ -560,7 +560,7 @@ import {
   couleursProposees, chargerCatalogueBoutique, affinerCouleursDepuisPhotos, resoudreDefauts, TAILLES_MOUSQUETON,
   FERMOIRS_DEMO, chargerFermoirsBoutique, prixConfiguration,
   genArete, PATRON_TETE_ARETE, estAccroche, modeleAreteDemo, modeleLettresDemo, modeleArgileDemo, modeleChainmailDemo, modelePerleCultureDemo, modeleChaineSacDemo, chargerModeleBoutique, listerModelesBoutique, enregistrerModeleBoutique,
-} from './bead-core.js?v=a8061116';
+} from './bead-core.js?v=2fe5fd67';
 const raisonConnexion = e => /invalid login/i.test(e.message) ? 'e-mail ou mot de passe incorrect'
   : /not confirmed/i.test(e.message) ? 'adresse e-mail pas encore confirmée (Supabase › Authentication › Users)'
   : e.message;
@@ -1020,7 +1020,7 @@ function afficherZones() {
       </div>
       <label>Couleur par défaut<select data-defaut>${optionsCatalogue(z.defaut, z)}</select></label>
       <details data-choix-det>
-        <summary>Couleurs proposées au client · ${z.choix?.length ? z.choix.length + ' choisies' : 'comme le configurateur boutique'}</summary>
+        <summary>Couleurs proposées au client · ${z.choix?.length ? z.choix.length + ' choisies' : 'toutes (réglage fin : 🎨 Couleurs par partie)'}</summary>
         <div class="ligne" style="margin:8px 0">
           <button class="btn" data-tout>Toutes</button>
           <button class="btn" data-aucune>Aucune</button>
@@ -1050,7 +1050,7 @@ function afficherZones() {
       z.choix = refs.length === total ? undefined : refs;          // tout coché = pas de restriction
       if (!z.choix) delete z.choix;
       ecrire(CLE_MODELE, modele);
-      el.querySelector('summary').textContent = 'Couleurs proposées au client · ' + (z.choix ? z.choix.length + ' choisies' : 'comme le configurateur boutique');
+      el.querySelector('summary').textContent = 'Couleurs proposées au client · ' + (z.choix ? z.choix.length + ' choisies' : 'toutes (réglage fin : 🎨 Couleurs par partie)');
     };
     el.querySelectorAll('[data-ref]').forEach(i => i.addEventListener('change', majChoix));
     el.querySelector('[data-tout]').addEventListener('click', () => { el.querySelectorAll('[data-ref]').forEach(i => i.checked = true); majChoix(); });

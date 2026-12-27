@@ -881,6 +881,7 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
       <button type="button" data-c3="cmp" onclick="switchC3dTab('cmp')">⛓ Composer</button>
       <div class="c3-nav-t">Gestion</div>
       <button type="button" data-c3="g:breloques" onclick="switchC3dTab('g:breloques')">🧸 Breloques <span class="n"></span></button>
+      <button type="button" data-c3="cou" onclick="switchC3dTab('cou')">🎨 Couleurs par partie</button>
       <button type="button" data-c3="g:idees" onclick="switchC3dTab('g:idees')">💡 Idées de couleurs <span class="n"></span></button>
       <button type="button" data-c3="g:bundles" onclick="switchC3dTab('g:bundles')">🎁 Bundles <span class="n"></span></button>
       <button type="button" data-c3="g:chaines" onclick="switchC3dTab('g:chaines')">⛓ Chaînes de sac <span class="n"></span></button>
@@ -889,6 +890,7 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
       <button type="button" data-c3="rup" onclick="switchC3dTab('rup')">📦 Ruptures</button>
       <div class="c3-nav-pied">
         <a href="configurateur/configurateur-3d.html" target="_blank" rel="noopener">↗ Ouvrir le configurateur</a>
+        <a href="configurateur/configurateur-3d.html?module=poisson-sardine" target="_blank" rel="noopener">↗ Module petit poisson</a>
         <a href="configurateur/configurateur-3d.html?diag=1" target="_blank">🔎 Diagnostic</a>
       </div>
     </nav>
@@ -903,6 +905,7 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
       <div id="c3panel-m3d"><iframe id="c3frame-m3d" title="Modèles 3D"></iframe></div>
       <div id="c3panel-cmp"><iframe id="c3frame-cmp" title="Composer une chaîne chainmail"></iframe></div>
       <div id="c3panel-ref"><div id="c3-ctrl"></div><iframe id="c3frame-ref" title="Références du configurateur"></iframe></div>
+      <div id="c3panel-cou"><iframe id="c3frame-cou" title="Couleurs proposées pour chaque partie"></iframe></div>
       <div id="c3panel-rup"><iframe id="c3frame-rup" title="Ruptures du configurateur"></iframe></div>
     </section>
   </div>
@@ -3458,6 +3461,8 @@ function succesAtelier() {
 // 📸 photo de fiche prise depuis la vue 3D du configurateur (Conception 3D › aperçu) : la fiche est mise à jour tout de suite
 // 🔗 Références enregistrées : l'aperçu client et la gestion relisent les liens
 window.addEventListener('message',e=>{ const d=e.data; if(d&&d.type==='bona-nodi:liens-maj'){ CTRL_PRIX=null; const f=document.getElementById('c3frame-cfg'); if(f?.getAttribute('src')) rafraichirApercu(true); toast('Liens enregistrés : aperçu client rechargé ✓','ok'); } });
+// ruptures / couleurs par partie enregistrées dans leur page : l'app garde la même liste (sinon un clic sur 👁 / 🚫 effacerait ces réglages)
+window.addEventListener('message',e=>{ const d=e.data; if(e.origin===location.origin&&d&&d.type==='bona-nodi:reglages'&&Array.isArray(d.liste)){ RUPTURES_3D=d.liste.map(String); const f=document.getElementById('c3frame-cfg'); if(f?.getAttribute('src')) rafraichirApercu(true); } });
 window.addEventListener('message',e=>{ const d=e.data; if(d&&d.type==='bona-nodi:photo-fiche'&&d.id){ const b=getBij(d.id); if(b){ b.photo=d.url; renderBij(); toast('📸 Photo 3D enregistrée sur la fiche ✓','ok'); } } });
 // Molette / pavé tactile : ne jamais changer une quantité en faisant défiler la page (un champ nombre qui a le focus perd le focus au défilement)
 document.addEventListener('wheel',e=>{ const a=document.activeElement; if(a&&((a.tagName==='INPUT'&&a.type==='number')||a.tagName==='SELECT')&&(e.target===a||a.contains(e.target))) a.blur(); },{passive:true,capture:true});
@@ -4968,7 +4973,7 @@ function switchCreatTab(tab, numeroPerso) {
    avec le n° de personnalisation (perso) et la note atelier (perso_note, avec les références). */
 const ouvrirPerso = numero => switchCreatTab('perso', numero);
 /* ── Conception 3D : configurateur, modèles, références, ruptures (pages du dossier configurateur/) ── */
-const C3D_PAGES = { cfg: 'configurateur-3d.html?apercu=1', m3d: 'editeur-perles.html', cmp: 'compositeur-chainmail.html', ref: 'references-configurateur.html', rup: 'stock-configurateur.html' };
+const C3D_PAGES = { cfg: 'configurateur-3d.html?apercu=1', m3d: 'editeur-perles.html', cmp: 'compositeur-chainmail.html', ref: 'references-configurateur.html', rup: 'stock-configurateur.html', cou: 'couleurs-configurateur.html' };
 // Breloques proposées aux clientes, séparément pour « breloque seule » et « bundle ».
 // Masquée dans un parcours = entrée « breloque:<slug> » / « bundle:<slug> » dans configurateur_ruptures (déjà lisible par le configurateur) ;
 // masquée partout = modèle non publié.
@@ -5265,7 +5270,7 @@ const C3_GEST = { breloques:['🧸 Breloques','Affiché / Masqué : l\'aperçu c
 let C3_VUE = (()=>{ try{ return localStorage.getItem('c3_vue')||'g:breloques'; }catch(e){ return 'g:breloques'; } })();
 function switchC3dTab(tab, recharger) {
   if(tab==='cfg' || (!C3D_PAGES[tab] && !String(tab).startsWith('g:'))) tab='g:breloques';   // l'aperçu client est affiché à côté de la gestion
-  if(tab==='m3d'||tab==='cmp'||tab==='ref'||tab==='rup'||tab==='cfg'||tab.startsWith('g:')) C3_VUE=tab;
+  if(tab==='m3d'||tab==='cmp'||tab==='ref'||tab==='rup'||tab==='cou'||tab==='cfg'||tab.startsWith('g:')) C3_VUE=tab;
   try{ localStorage.setItem('c3_vue', tab); }catch(e){}
   const gest = tab.startsWith('g:'), voir = gest ? ['gest','cfg'] : [tab];
   if(tab==='ref'){ const c=document.getElementById('c3-ctrl'); if(c) c.innerHTML=`<details class="c3p-det" style="margin:8px 0"><summary><b>💶 Contrôle des prix</b> <span class="dim">· rentabilité de chaque fiche, des suppléments et des offres</span> <span class="c3p-gerer">Voir ▾</span></summary><div id="c3-ctrl-corps">${renderControlePrix()}</div></details>`; }
@@ -5275,7 +5280,7 @@ function switchC3dTab(tab, recharger) {
   document.querySelectorAll('.c3-nav [data-c3]').forEach(b => b.classList.toggle('on', b.dataset.c3===tab));
   const cle = gest ? 'cfg' : tab, f = document.getElementById('c3frame-'+cle);
   // références et ruptures : toujours rechargées (données à jour) ; les autres au premier affichage
-  if (recharger || cle==='rup' || !f.getAttribute('src'))
+  if (recharger || cle==='rup' || cle==='cou' || !f.getAttribute('src'))
     f.setAttribute('src', 'configurateur/' + C3D_PAGES[cle] + (C3D_PAGES[cle].includes('?') ? '&' : '?') + 't=' + Date.now());
 }
 // l'aperçu client se recharge (une fois) après un changement de gestion

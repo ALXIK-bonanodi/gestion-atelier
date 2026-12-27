@@ -1,0 +1,157 @@
+{% comment %}
+  Bona Nodi : personnalisation 3D sur une fiche produit, reliée au panier Shopify.
+  Thème › Modifier le code › Sections › Ajouter une section › nom : bona-nodi-personnalisation › coller tout ce fichier.
+  La section n'apparaît que sur les fiches choisies dans son réglage « Fiches personnalisables ».
+{% endcomment %}
+{%- liquid
+  assign bn_ok = false
+  for p in section.settings.fiches
+    if p.id == product.id
+      assign bn_ok = true
+    endif
+  endfor
+  assign bn_variante = product.selected_or_first_available_variant
+  assign bn_supp = all_products[section.settings.supplements]
+-%}
+{%- if bn_ok -%}
+<div class="bn-perso-section">
+<details class="bn-perso" id="bn-perso-{{ section.id }}" {% if section.settings.ouvert %}open{% endif %}>
+  <summary><span>{{ section.settings.titre | escape }}</span></summary>
+  <div class="bn-perso-cadre">
+    {%- if bn_variante.available -%}
+      <iframe title="{{ section.settings.titre | escape }}" allow="clipboard-write"
+        data-src="https://alxik-bonanodi.github.io/gestion-atelier/configurateur/configurateur-3d.html?module={{ section.settings.modele }}&amp;fiche={{ product.handle | url_encode }}"></iframe>
+    {%- else -%}
+      <p>Cette création n'est pas disponible pour le moment.</p>
+    {%- endif -%}
+  </div>
+</details>
+</div>
+{%- if request.design_mode and bn_supp.id == blank -%}
+  <p class="bn-perso-aide">Visible seulement ici : le produit « {{ section.settings.supplements | escape }} » est introuvable. Tant qu'il n'existe pas, les étoiles ne sont pas proposées.</p>
+{%- endif -%}
+<script type="application/json" id="bn-donnees-{{ section.id }}">
+{
+  "variante": {{ bn_variante.id | json }},
+  "prix": {{ bn_variante.price | json }},
+  "ajout": {{ routes.cart_add_url | append: '.js' | json }},
+  "panier": {{ routes.cart_url | json }},
+  "complements": [
+    {%- assign bn_virgule = '' -%}
+    {%- for block in section.blocks -%}
+      {%- assign bn_c = block.settings.produit -%}
+      {%- if bn_c != blank and bn_c.id != product.id -%}
+        {{ bn_virgule }}{ "titre": {{ block.settings.nom | default: bn_c.title | json }}, "choix": [
+        {%- if block.settings.variantes and bn_c.has_only_default_variant != true -%}
+          {%- for v in bn_c.variants -%}{%- unless forloop.first -%},{%- endunless -%}{%- assign bn_img = v.featured_image | default: bn_c.featured_image -%}
+            { "id": {{ v.id | json }}, "sku": {{ v.sku | json }}, "nom": {{ v.title | json }}, "prix": {{ v.price | json }}, "dispo": {{ v.available | json }}, "image": {% if bn_img %}{{ bn_img | image_url: width: 320, height: 320, crop: 'center' | json }}{% else %}null{% endif %} }
+          {%- endfor -%}
+        {%- else -%}
+          {%- assign v = bn_c.selected_or_first_available_variant -%}
+          { "id": {{ v.id | json }}, "sku": {{ v.sku | json }}, "nom": "", "prix": {{ v.price | json }}, "dispo": {{ v.available | json }}, "image": {% if bn_c.featured_image %}{{ bn_c.featured_image | image_url: width: 320, height: 320, crop: 'center' | json }}{% else %}null{% endif %} }
+        {%- endif -%}
+        ] }{%- assign bn_virgule = ',' -%}
+      {%- endif -%}
+    {%- endfor -%}
+  ],
+  "supplements": {
+    {%- assign bn_virgule = '' -%}
+    {%- for v in bn_supp.variants -%}
+      {%- if v.sku != blank -%}{{ bn_virgule }}{{ v.sku | remove: '#' | strip | upcase | json }}: { "id": {{ v.id | json }}, "prix": {{ v.price | json }}, "dispo": {{ v.available | json }} }{%- assign bn_virgule = ',' -%}{%- endif -%}
+    {%- endfor -%}
+  }
+}
+</script>
+<script>
+  (function () {
+    var d = document.getElementById('bn-perso-{{ section.id }}'), f = d && d.querySelector('iframe'); if (!f || d.dataset.pret) return; d.dataset.pret = '1';
+    var D = JSON.parse(document.getElementById('bn-donnees-{{ section.id }}').textContent), ORIGINE = 'https://alxik-bonanodi.github.io';
+    var perso = new URLSearchParams(location.search).get('perso'), occupe = false;
+    function charger() { if (!f.src) f.src = f.dataset.src; }
+    d.addEventListener('toggle', function () { if (d.open) voir(); });
+    /* chargé seulement quand l'onglet est ouvert et proche de l'écran : la fiche reste rapide */
+    function voir() {
+      if (!('IntersectionObserver' in window)) return charger();
+      var o = new IntersectionObserver(function (l) { if (l[0].isIntersecting) { o.disconnect(); charger(); } }, { rootMargin: '400px' }); o.observe(f);
+    }
+    if (perso) { d.open = true; charger(); setTimeout(function () { d.scrollIntoView({ block: 'start' }); }, 300); } else if (d.open) voir();
+    function dire(m) { f.contentWindow.postMessage(m, ORIGINE); }
+    window.addEventListener('message', function (e) {
+      if (e.origin !== ORIGINE || e.source !== f.contentWindow || !e.data) return;
+      var m = e.data;
+      if (m.type === 'bona-nodi:pret') {
+        var s = {}; Object.keys(D.supplements).forEach(function (k) { s[k] = { prix: D.supplements[k].prix / 100, dispo: D.supplements[k].dispo }; });
+        dire({ type: 'bona-nodi:page', url: location.origin + location.pathname, perso: perso, panier: true, prix: D.prix / 100, supplements: s,
+          complements: D.complements.map(function (c) { return { titre: c.titre, choix: c.choix.map(function (v) { return { id: v.id, sku: v.sku, nom: v.nom, prix: v.prix / 100, dispo: v.dispo, image: v.image && v.image.replace(/^\/\//, 'https://') }; }) }; }) });
+        perso = null;
+      }
+      if (m.type === 'bona-nodi:panier' && !occupe) {
+        var items = [{ id: D.variante, quantity: 1, properties: m.proprietes }], manque = null, permis = {};
+        (m.supplements || []).forEach(function (x) { var v = D.supplements[x.ref]; if (v && v.dispo) items.push({ id: v.id, quantity: 1, parent_id: D.variante }); else manque = x.nom; });
+        D.complements.forEach(function (c) { c.choix.forEach(function (v) { if (v.dispo) permis[v.id] = 1; }); });
+        (m.extras || []).forEach(function (x) { var q = Math.min(20, Math.max(1, Math.floor(+x.qty) || 1));
+          if (permis[x.id]) items.push({ id: x.id, quantity: q, properties: { 'Fabrication': 'Créé à la commande' } }); else manque = 'Une création du bundle'; });
+        if (manque) return dire({ type: 'bona-nodi:erreur', numero: m.numero, message: manque + ' n\'est plus disponible : change ton choix.' });
+        occupe = true;
+        var CLE = 'Personnalisation sur mesure';
+        function lire() { return fetch(D.panier + '.js', { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.json(); }); }
+        function ligne(p) { return (p.items || []).filter(function (l) { return l.properties && l.properties[CLE] === m.numero; })[0]; }
+        function manquants(p) { return items.slice(1).filter(function (x) { return !(p.items || []).some(function (y) { return String(y.variant_id) === String(x.id); }); }); }
+        function ajouter(l) { return fetch(D.ajout, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ items: l }) })
+          .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.description || j.message || 'panier'); }); }); }
+        lire().then(function (avant) {
+          var deja = ligne(avant); if (!deja) return ajouter(items);
+          var reste = manquants(avant).map(function (x) {             /* déjà dedans (double clic, nouvel essai) : pas de doublon, on complète seulement */
+            if (!x.parent_id) return x; return { id: x.id, quantity: x.quantity, parent_line_key: deja.key }; });
+          return reste.length ? ajouter(reste) : null;
+        }).then(lire).then(function (apres) {                         /* on relit le panier : bonne variante, bonne note, tous les ajouts */
+          var l = ligne(apres);
+          if (!l || String(l.variant_id) !== String(D.variante) || manquants(apres).length) throw new Error('contenu du panier différent de la personnalisation');
+        }).then(function () { dire({ type: 'bona-nodi:ajoute', numero: m.numero }); setTimeout(function () { location.href = D.panier; }, 900); })
+          .catch(function (x) { console.error(x); dire({ type: 'bona-nodi:erreur', numero: m.numero, message: 'Le panier n\'a pas confirmé l\'ajout. Vérifie ton panier, puis réessaie.' }); })
+          .then(function () { occupe = false; });
+      }
+    });
+  })();
+</script>
+<style>
+  .bn-perso-section { max-width: 1320px; margin-inline: auto; padding: 24px clamp(16px, 3vw, 40px); }
+  .bn-perso { container-type: inline-size; border-block: 1px solid rgb(60 17 75 / .25); color: #3c114b; }
+  .bn-perso summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; cursor: pointer; list-style: none; font-size: 1.1em; }
+  .bn-perso summary::-webkit-details-marker { display: none; }
+  .bn-perso summary::after { content: ""; width: 9px; height: 9px; margin-right: 5px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .25s; }
+  .bn-perso[open] summary::after { transform: translateY(2px) rotate(225deg); }
+  .bn-perso summary:focus-visible { outline: 2px solid #3c114b; outline-offset: 3px; }
+  .bn-perso-cadre { padding-bottom: 18px; }
+  .bn-perso iframe { display: block; width: 100%; height: min(820px, 86vh); height: min(820px, 86svh); border: 0; background: #fffaf7; }
+  @container (min-width: 681px) { .bn-perso iframe { height: min(700px, 86vh); } }
+  .bn-perso-aide { max-width: 1240px; margin: 16px auto; padding: 14px 18px; border: 1.5px dashed #a7365b; color: #a7365b; }
+</style>
+{%- elsif request.design_mode -%}
+  <p style="max-width:1240px;margin:16px auto;padding:14px 18px;border:1.5px dashed #a7365b;color:#a7365b">Visible seulement ici : cette fiche n'est pas dans « Fiches personnalisables ». Ajoute-la dans les réglages de la section pour afficher le configurateur.</p>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Personnalisation 3D",
+  "tag": "section",
+  "enabled_on": { "templates": ["product"] },
+  "settings": [
+    { "type": "product_list", "id": "fiches", "label": "Fiches personnalisables", "limit": 50, "info": "Le configurateur s'affiche uniquement sur ces fiches." },
+    { "type": "select", "id": "modele", "label": "Modèle 3D", "default": "poisson-sardine",
+      "options": [ { "value": "poisson-sardine", "label": "Petit poisson" }, { "value": "arete", "label": "Arête" } ] },
+    { "type": "text", "id": "supplements", "label": "Produit des suppléments (fin de son adresse)", "default": "supplement-personnalisation" },
+    { "type": "text", "id": "titre", "label": "Titre de l'onglet", "default": "Personnaliser les couleurs" },
+    { "type": "checkbox", "id": "ouvert", "label": "Onglet ouvert à l'arrivée", "default": true }
+  ],
+  "max_blocks": 12,
+  "blocks": [
+    { "type": "complement", "name": "Produit du bundle", "settings": [
+      { "type": "product", "id": "produit", "label": "Produit" },
+      { "type": "text", "id": "nom", "label": "Nom affiché", "info": "Vide : le nom du produit." },
+      { "type": "checkbox", "id": "variantes", "label": "Proposer chaque variante", "default": true, "info": "Décoché : le produit seul, sans choix (ex. arête)." }
+    ] }
+  ],
+  "presets": [ { "name": "Personnalisation 3D" } ]
+}
+{% endschema %}

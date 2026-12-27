@@ -52,9 +52,9 @@ import {
   CATALOGUE_DEMO, FERMOIRS_DEMO, modeleDemo, modeleAreteDemo, modeleLettresDemo, modeleArgileDemo, modeleChainmailDemo, modelePerleCultureDemo,
   listerModelesPublies, chargerCatalogueBoutique, chargerFermoirsBoutique, chargerPartiesConfigurateur, chargerBijouxBoutique,
   completerCatalogue, resoudreDefauts, couleursProposees, correspondCategorie, texteCatalogue, ordreModeles, bijouBreloque,
-  chargerRuptures, enregistrerRuptures, apercuArgile, apercuChainmail, estLettres, accrochesProposees,
+  chargerRuptures, enregistrerRuptures, appliquerCouleursParPartie, apercuArgile, apercuChainmail, estLettres, accrochesProposees,
   chargerLiens, appliquerLiens, relierModele, chargerMateriauxParRefs,
-} from './bead-core.js?v=a8061116';
+} from './bead-core.js?v=2fe5fd67';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './perles-config.js?v=b2c9a685';
 
 const $ = s => document.querySelector(s);
@@ -79,7 +79,7 @@ const manquantes = Object.values(liens).filter(x => !catalogue.some(y => y.ref =
 ({ catalogue, fermoirs } = appliquerLiens(liens, { catalogue, fermoirs, bijoux, lignesEnPlus: await chargerMateriauxParRefs(sb, manquantes).catch(() => []) }));
 const parties = p.value?.length ? p.value : null;
 let modeles = m.value?.length ? m.value : [modeleDemo(), modeleAreteDemo(), modeleLettresDemo(), modeleArgileDemo(), modeleChainmailDemo(), modelePerleCultureDemo()];
-modeles = modeles.sort(ordreModeles).map(x => resoudreDefauts(relierModele(x, liens), catalogue, fermoirs));
+modeles = modeles.sort(ordreModeles).map(x => appliquerCouleursParPartie(resoudreDefauts(relierModele(x, liens), catalogue, fermoirs), r.value || []));
 const ruptures = new Set(r.value || []);
 const parRef = new Map(catalogue.map(x => [x.ref, x]));
 const fermParRef = new Map(fermoirs.map(x => [x.ref, x]));
@@ -134,11 +134,14 @@ function rendre() {
   }));
 }
 rendre();
-{ const nb = [...ruptures].filter(k => !/^(breloque|bundle|idee|chaine|activer):/.test(k)).length;   // « breloque: / bundle: » = choix des breloques proposées, pas des ruptures
+{ const nb = [...ruptures].filter(k => !/^(breloque|bundle|idee|chaine|activer|forme|couleur[+-]):/.test(k)).length;   // « breloque: / bundle: » = choix des breloques proposées, pas des ruptures
   $('#etat').textContent = nb ? nb + ' élément(s) en rupture' : 'Tout est disponible'; }
 $('#btEnregistrer').addEventListener('click', async () => {
   $('#btEnregistrer').disabled = true; $('#etat').textContent = 'Enregistrement…';
-  try { await enregistrerRuptures(sb, [...ruptures]); $('#etat').textContent = 'Enregistré ✓ — le configurateur en tient compte au prochain chargement'; }
+  try {
+    const gere = k => /^modele:/.test(k) || !/^[a-z]+[+-]?:/.test(k);        // cette page : breloques et références ; le reste (couleurs par partie, idées…) est gardé tel quel
+    const l = await enregistrerRuptures(sb, [...ruptures], gere); window.parent?.postMessage({ type: 'bona-nodi:reglages', liste: l }, location.origin);
+    $('#etat').textContent = 'Enregistré ✓ — le configurateur en tient compte au prochain chargement'; }
   catch (e) { $('#etat').textContent = 'Erreur : ' + e.message; $('#btEnregistrer').disabled = false; }
 });
 </script>

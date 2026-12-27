@@ -403,7 +403,7 @@ export const COULEURS_PAR_NOM = {
   ...Object.fromEntries(PLANCHE_ROCAILLES.map(([n, hex]) => [norm(n), hex])),
   'rouge': '#c0392b', 'orange': '#e2470e', 'jaune': '#f1c40f', 'peche': '#ff9a7a', 'bleu': '#1f86a8', 'rose': '#e91e8c',
   'vert': '#27ae60', 'violet': '#8e44ad', 'argent': '#cfd0cc', 'dore': '#c9973a', 'or': '#c9973a', 'gris': '#808080',
-  'turquoise': '#16a6a0', 'beige': '#e8d5b7', 'bronze': '#8a6a3a',
+  'olive': '#7d8232', 'vert olive': '#7d8232', 'turquoise': '#16a6a0', 'beige': '#e8d5b7', 'bronze': '#8a6a3a',
 };
 export function couleurParNom(nom) {
   const l = norm(nom);
@@ -1102,7 +1102,21 @@ export const texteCatalogue = c => norm([c.categorie, c.designation, c.nom].filt
 /* « étoile », « verre|heishi »… trouvé dans la sous-catégorie, la désignation ou le nom (accents ignorés) */
 export const correspondCategorie = (c, cats) => norm(cats).split('|').some(k => texteCatalogue(c).includes(k));
 
+/* Les perles proposées sont les mêmes pour TOUTES les parties : une nouvelle référence apparaît partout, d'office.
+   On ajuste ensuite partie par partie dans l'app (Conception 3D › 🎨 Couleurs) :
+   zone.retires = refs retirées de cette partie, zone.ajouts = refs ajoutées (voir appliquerCouleursParPartie).
+   `parties` (liste figée de l'ancien configurateur boutique : dos, ventre, queue seulement) n'est plus prise en compte :
+   c'est elle qui empêchait les nouvelles perles d'arriver ailleurs que sur la bouche. */
 export function couleursProposees(zone, catalogue, parties = null) {
+  const base = couleursDeBase(zone, catalogue);
+  if (!zone.retires?.length && !zone.ajouts?.length) return base;
+  const non = new Set(zone.retires || []), plus = new Set(zone.ajouts || []), vus = new Set(base.map(c => c.ref));
+  const enPlus = catalogue.filter(c => plus.has(c.ref) && !vus.has(c.ref));
+  const liste = enPlus.length ? catalogue.filter(c => vus.has(c.ref) || plus.has(c.ref)) : base;   // rangées dans l'ordre des couleurs
+  return liste.filter(c => !non.has(c.ref));
+}
+/* couleurs d'une partie avant les réglages de l'app */
+export function couleursDeBase(zone, catalogue) {
   let dispo = catalogue.filter(c => (c.finition === 'oeil') === !!zone.oeil)
     .filter(c => (c.finition === 'argile') === /argile/i.test(zone.categorie || ''))
     .filter(c => (c.finition === 'chainmail') === /chainmail|chaine/i.test(norm(zone.categorie || '')));
@@ -1120,10 +1134,37 @@ export function couleursProposees(zone, catalogue, parties = null) {
   }
   if (zone.categorie) dispo = dispo.filter(c => !c.categorie || correspondCategorie(c, zone.categorie));
   if (zone.choix?.length) { const set = new Set(zone.choix); return dispo.filter(c => set.has(c.ref)); }
-  // sinon : mêmes perles que la partie du configurateur boutique (enabled_mats)
-  const partie = parties?.find(p => p.id === zone.id);
-  if (partie?.enabled_mats?.length) { const set = new Set(partie.enabled_mats.map(String)); return dispo.filter(c => set.has(String(c.mat_id))); }
   return dispo;
+}
+/* --------------------------------------------------------------------------
+   COULEURS PAR PARTIE (app › Conception 3D › 🎨 Couleurs)
+   Rangées avec les autres réglages, dans config « configurateur_ruptures » (déjà lue par le configurateur) :
+     couleur-:<modèle>:<partie>:<ref> = retirée de cette partie
+     couleur+:<modèle>:<partie>:<ref> = ajoutée à cette partie
+   -------------------------------------------------------------------------- */
+export const cleCouleur = (signe, slug, zone, ref) => `couleur${signe}:${slug}:${zone}:${ref}`;
+export const estReglageCouleur = k => /^couleur[+-]:/.test(k);
+export function appliquerCouleursParPartie(modele, reglages = []) {
+  const zones = {};
+  for (const k of reglages) {
+    const t = /^couleur([+-]):([^:]+):([^:]+):(.+)$/.exec(k); if (!t || t[2] !== modele.slug) continue;
+    const z = zones[t[3]] ||= { retires: [], ajouts: [] }; (t[1] === '-' ? z.retires : z.ajouts).push(t[4]);
+  }
+  if (!Object.keys(zones).length) return modele;
+  return { ...modele, zones: (modele.zones || []).map(z => zones[z.id] ? { ...z, ...zones[z.id] } : z) };
+}
+/* Famille d'une couleur, pour ranger les pastilles : d'après son nom, sinon d'après sa teinte */
+export const FAMILLES_PASTILLES = ['Rouges', 'Roses', 'Orangés', 'Jaunes', 'Verts', 'Bleus', 'Violets', 'Bruns', 'Métallisées', 'Noir et blanc'];
+export function familleCouleur(c) {
+  const n = norm(c.nom);
+  for (const [f, re] of [['Métallisées', /^(argent|dore|or\b|bronze|cuivre|hematite|metal)/], ['Rouges', /rouge|bordeaux|grenat/], ['Roses', /rose|fuchsia|magenta/],
+    ['Orangés', /orange|peche|corail|saumon|abricot/], ['Jaunes', /jaune|moutarde|citron/], ['Verts', /vert|olive|menthe|kaki/], ['Bleus', /bleu|turquoise|cyan|marine/],
+    ['Violets', /violet|mauve|lilas|prune|lavande/], ['Bruns', /marron|brun|beige|chocolat|caramel|terre/], ['Noir et blanc', /noir|blanc|gris|ivoire|creme|transparent|cristal/]]) if (re.test(n)) return f;
+  const h = {}; new THREE.Color(c.hex || '#999999').getHSL(h, THREE.SRGBColorSpace);
+  if (h.s < 0.14 || h.l > 0.93 || h.l < 0.08) return 'Noir et blanc';
+  const d = h.h * 360;
+  if (d >= 10 && d < 45 && h.l < 0.4) return 'Bruns';
+  return d < 12 || d >= 345 ? 'Rouges' : d < 42 ? 'Orangés' : d < 68 ? 'Jaunes' : d < 165 ? 'Verts' : d < 255 ? 'Bleus' : d < 300 ? 'Violets' : 'Roses';
 }
 
 const chargeurTex = new THREE.TextureLoader();
@@ -3888,9 +3929,14 @@ export async function chargerRuptures(sb) {
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = []; } }
   return Array.isArray(v) ? v.map(String) : [];
 }
-export async function enregistrerRuptures(sb, liste) {
-  const { error } = await sb.from('config').upsert({ key: CLE_RUPTURES, value: [...new Set(liste)] });
+/* Même config que d'autres réglages (couleurs par partie, idées et breloques masquées…) : `possede` dit quelles entrées
+   cette page gère ; les autres sont relues dans la base et gardées, même si un autre onglet les a changées entre-temps. */
+export async function enregistrerRuptures(sb, liste, possede = null) {
+  if (possede) liste = [...(await chargerRuptures(sb)).filter(k => !possede(k)), ...liste.filter(possede)];
+  liste = [...new Set(liste)];
+  const { error } = await sb.from('config').upsert({ key: CLE_RUPTURES, value: liste });
   if (error) throw error;
+  return liste;
 }
 export function appliquerRuptures(liste, catalogue, fermoirs) {
   const r = new Set(liste);
@@ -3932,6 +3978,29 @@ export async function chargerMateriauxParRefs(sb, refs) {
 export function relierModele(modele, liens = {}) {
   if (!Object.keys(liens).length && !ALIAS_VARIANTES.size) return modele;
   return JSON.parse(JSON.stringify(modele), (k, v) => typeof v === 'string' && (liens[v] || ALIAS_VARIANTES.has(v)) ? refGardee(liens[v] || v) : v);
+}
+/* Références d'exemple → tes vraies perles, sans rien faire : par le nom, sinon la couleur la plus proche dans la même famille.
+   Tes liens (🔗 Références) passent toujours avant. Ainsi la commande, le stock et la production comptent la vraie perle.
+   Rend { liens (pour appliquerLiens), modele (pour relierModele) }. */
+export function liensAutomatiques(liens = {}, catalogue = []) {
+  const reels = catalogue.filter(c => !/-ex\d/.test(c.ref) && !c.bijou && c.finition !== 'argile' && c.finition !== 'chainmail');
+  const lab = h => { const c = new THREE.Color(h || '#999999'), v = {}; c.getHSL(v, THREE.SRGBColorSpace); const a = v.h * 2 * Math.PI, s = v.s * (1 - Math.abs(2 * v.l - 1)); return [s * Math.cos(a), s * Math.sin(a), v.l * 1.3]; };
+  const ecart = (a, b) => { const x = lab(a), y = lab(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  const proche = (l, hex, max = Infinity) => l.map(c => [ecart(c.hex, hex), c]).filter(x => x[0] <= max).sort((a, b) => (a[1].enStock === false) - (b[1].enStock === false) || a[0] - b[0])[0]?.[1];
+  const autre = /rocaille|etoile|lettre|culture|fermoir/, T = texteCatalogue;
+  const rocailles = reels.filter(c => /rocaille/.test(T(c))), heishi = reels.filter(c => /heishi/.test(T(c)));
+  const plates = reels.filter(c => /\bplat|\bverre\b|rondelle|disque|pastille|\boeil\b|\byeux\b/.test(T(c)) && !autre.test(T(c)) && !/heishi/.test(T(c)));
+  const special = {}, modele = {}, pris = new Set(Object.values(liens));
+  for (const d of CATALOGUE_DEMO) {
+    if (liens[d.ref]) continue;
+    let r = null;
+    if (/^#PR-/.test(d.ref)) { r = reels.find(c => c.ref === refParNom(d.nom, rocailles)) || proche(rocailles, d.hex); if (r) modele[d.ref] = r.ref; continue; }
+    if (d.ref === '#PV-ex01') r = plates.find(c => /noir/.test(norm(c.nom)) && !pris.has(c.ref));
+    if (d.ref === '#PV-ex03') r = plates.find(c => /blanc/.test(norm(c.nom)) && !/\b4\b/.test(norm(c.nom)) && !pris.has(c.ref));
+    if (/^#PH-/.test(d.ref)) { const l = heishi.filter(c => !pris.has(c.ref)), mot = norm(d.nom).split(' ').pop(); r = l.find(c => norm(c.nom).includes(mot)) || proche(l, d.hex, .35); }
+    if (r) { special[d.ref] = r.ref; pris.add(r.ref); }
+  }
+  return { liens: { ...special, ...liens }, modele: { ...modele, ...special, ...liens } };
 }
 /* La vraie référence reprend le rôle de l'exemple ; l'entrée d'exemple disparaît */
 export function appliquerLiens(liens = {}, { catalogue, fermoirs, bijoux = [], lignesEnPlus = [] }) {
