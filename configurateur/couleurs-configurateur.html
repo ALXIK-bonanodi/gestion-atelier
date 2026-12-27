@@ -61,7 +61,7 @@ import {
   CATALOGUE_DEMO, FERMOIRS_DEMO, modeleDemo, modeleAreteDemo, listerModelesPublies, chargerCatalogueBoutique, chargerFermoirsBoutique, chargerBijouxBoutique,
   completerCatalogue, resoudreDefauts, couleursProposees, couleursDeBase, appliquerCouleursParPartie, cleCouleur, estReglageCouleur, familleCouleur, FAMILLES_PASTILLES,
   ordreModeles, chargerRuptures, enregistrerRuptures, chargerLiens, enregistrerLiens, liensAutomatiques, estExemple, appliquerLiens, relierModele, chargerMateriauxParRefs,
-} from './bead-core.js?v=2fe5fd67';
+} from './bead-core.js?v=cbe6add9';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './perles-config.js?v=b2c9a685';
 
 const $ = s => document.querySelector(s);
@@ -124,7 +124,7 @@ function rendre() {
           <span class="ref">${esc(x.ref)}${/-ex\d/.test(x.ref) ? ' · exemple' : ''}${x.enStock === false ? ' <span class="epuise">épuisée</span>' : ''}</span></span></span></td>
         <td><input type="checkbox" data-tout="${esc(x.ref)}" ${n === cases.length ? 'checked' : ''} data-mi="${n && n < cases.length ? 1 : ''}" aria-label="${esc(x.nom)}, partout"></td>
         ${Z.map(k => `<td>${cases.includes(k) ? `<input type="checkbox" data-ref="${esc(x.ref)}" data-z="${esc(k.z.id)}" ${k.vus.has(x.ref) ? 'checked' : ''} aria-label="${esc(x.nom)}, ${esc(k.z.nom)}">` : ''}</td>`).join('')}</tr>`; }).join('')).join('')}</tbody></table></div>
-    ${ajoutables.length ? `<div class="ajout"><label for="aj">Ajouter une perle rangée dans une autre catégorie :</label><select id="aj"><option value="">Choisir…</option>${ajoutables.map(x => `<option value="${esc(x.ref)}">${esc(x.ref)} · ${esc([x.designation, x.nom].filter(Boolean).join(' · '))}</option>`).join('')}</select></div>` : ''}`;
+    ${ajoutables.length ? `<div class="ajout"><label for="aj">Ajouter une perle (masquée pour le moment, ou d'une autre catégorie) :</label><select id="aj"><option value="">Choisir…</option>${ajoutables.map(x => `<option value="${esc(x.ref)}">${esc(x.ref)} · ${esc([x.designation, x.nom].filter(Boolean).join(' · '))}</option>`).join('')}</select></div>` : ''}`;
   $('.cadre').scrollTop = haut;
   $('#contenu').querySelectorAll('[data-mi="1"]').forEach(x => { x.indeterminate = true; });
   const appliquer = (ref, zs, on) => {

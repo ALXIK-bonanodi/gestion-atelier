@@ -1115,9 +1115,12 @@ export function couleursProposees(zone, catalogue, parties = null) {
   const liste = enPlus.length ? catalogue.filter(c => vus.has(c.ref) || plus.has(c.ref)) : base;   // rangées dans l'ordre des couleurs
   return liste.filter(c => !non.has(c.ref));
 }
+/* Perles gardées dans les matériaux mais pas proposées à la vente pour le moment.
+   Pour en remettre une : app › Conception 3D › 🎨 Couleurs par partie › « Ajouter une perle » (rien à changer ici). */
+export const PERLES_MASQUEES = ['#PR030'];                  // Vert olive opaque
 /* couleurs d'une partie avant les réglages de l'app */
 export function couleursDeBase(zone, catalogue) {
-  let dispo = catalogue.filter(c => (c.finition === 'oeil') === !!zone.oeil)
+  let dispo = catalogue.filter(c => !PERLES_MASQUEES.includes(c.ref)).filter(c => (c.finition === 'oeil') === !!zone.oeil)
     .filter(c => (c.finition === 'argile') === /argile/i.test(zone.categorie || ''))
     .filter(c => (c.finition === 'chainmail') === /chainmail|chaine/i.test(norm(zone.categorie || '')));
   if (zone.choixNoms?.length) {

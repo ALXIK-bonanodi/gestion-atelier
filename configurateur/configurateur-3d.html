@@ -393,8 +393,8 @@ html.integre.module .panneau { padding-top: 0; overflow-anchor: none; }
 .pas.ouvert .n { background: var(--prune); color: #fffaf7; box-shadow: none; }
 .pas-bt .t { font: 600 17px/1.2 var(--f-titre); }
 .pas-bt .c { display: flex; align-items: center; justify-content: flex-end; gap: 7px; min-width: 0; font-size: 14.5px; line-height: 1.2; color: var(--prune-doux); text-align: right; }
-.pas-bt .c i { width: 20px; height: 20px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px var(--ligne-forte); }
-.pas-bt .c i + i { margin-left: -13px; }
+.pas-bt .c i { width: 28px; height: 28px; border-radius: 50%; flex: none; }
+.pas-bt .c i + i { margin-left: -16px; }
 .pas-bt .f { width: 9px; height: 9px; border: solid var(--prune); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .25s; }
 .pas.ouvert .f { transform: translateY(2px) rotate(225deg); }
 .pas-bt:hover .t { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
@@ -408,8 +408,10 @@ html.integre.module .panneau { padding-top: 0; overflow-anchor: none; }
 .fams { display: flex; flex-wrap: wrap; gap: 14px 24px; }
 .fam > span { display: block; font-size: 13.5px; line-height: 1; color: var(--prune-doux); }
 html.module .pastilles { gap: 9px; margin-top: 9px; }
-html.module .pastille { width: 40px; height: 40px; border-color: #fff; box-shadow: 0 0 0 1px var(--ligne-forte); }
-html.module .pastille[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--prune); }
+/* la photo de la perle en grand, sans bordure : seule l'étoile marque le choix */
+html.module .pastille, html.module .pastille[aria-pressed="true"] { width: 56px; height: 56px; border: 0; box-shadow: none; }
+html.module .pastille .etoile { width: 30px; height: 30px; right: -8px; top: -8px; }
+@media (max-width: 680px) { html.module .pastille, html.module .pastille[aria-pressed="true"] { width: 52px; height: 52px; } }
 .noms .pastilles { gap: 12px 6px; } .noms .un { display: grid; justify-items: center; gap: 6px; width: 74px; font-size: 13px; line-height: 1.15; text-align: center; color: var(--prune-doux); }
 .sous-choix + .sous-choix { padding-top: 14px; border-top: 1.5px solid var(--ligne); }
 .sous-choix h3 { margin: 0 0 4px; font: 600 15px var(--f-titre); }
@@ -660,7 +662,7 @@ import {
   chargerLiens, appliquerLiens, relierModele, chargerMateriauxParRefs,
   chargerFichesConfig, chargerOffres, definirLiensFormes, lienModele, appliquerLienModele, formeLiee, composerCompos, definirFichesConfig, ficheCfg, refsCouleurFiche, famillesFiche,
   clientCatalogue,
-} from './bead-core.js?v=2fe5fd67';
+} from './bead-core.js?v=cbe6add9';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigure, INFOS_ATELIER, PANIER_SHOPIFY, ADOBE_FONTS_KIT } from './perles-config.js?v=b2c9a685';
 // Erotica (Adobe Fonts) : chargée depuis ton kit si son adresse est renseignée dans perles-config.js
 if (ADOBE_FONTS_KIT) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ADOBE_FONTS_KIT; document.head.appendChild(l); }

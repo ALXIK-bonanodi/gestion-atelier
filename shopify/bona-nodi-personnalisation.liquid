@@ -1,10 +1,18 @@
 {% comment %}
   Bona Nodi : personnalisation 3D sur une fiche produit, reliée au panier Shopify.
   Thème › Modifier le code › Sections › Ajouter une section › nom : bona-nodi-personnalisation › coller tout ce fichier.
-  La section n'apparaît que sur les fiches choisies dans son réglage « Fiches personnalisables ».
+  Elle s'affiche sur les produits qui utilisent le modèle de page où tu l'ajoutes (ex. « personnalisable »).
+  Dans le modèle de page par défaut, rien ne s'affiche tant que tu n'as pas choisi de fiches dans ses réglages.
 {% endcomment %}
 {%- liquid
   assign bn_ok = false
+  assign bn_n = 0
+  for p in section.settings.fiches
+    assign bn_n = bn_n | plus: 1
+  endfor
+  if bn_n == 0 and template.suffix != blank
+    assign bn_ok = true
+  endif
   for p in section.settings.fiches
     if p.id == product.id
       assign bn_ok = true
@@ -128,7 +136,7 @@
   .bn-perso-aide { max-width: 1240px; margin: 16px auto; padding: 14px 18px; border: 1.5px dashed #a7365b; color: #a7365b; }
 </style>
 {%- elsif request.design_mode -%}
-  <p style="max-width:1240px;margin:16px auto;padding:14px 18px;border:1.5px dashed #a7365b;color:#a7365b">Visible seulement ici : cette fiche n'est pas dans « Fiches personnalisables ». Ajoute-la dans les réglages de la section pour afficher le configurateur.</p>
+  <p style="max-width:1240px;margin:16px auto;padding:14px 18px;border:1.5px dashed #a7365b;color:#a7365b">Visible seulement ici : choisis cette fiche dans « Fiches personnalisables » (réglages de la section) pour afficher le configurateur.</p>
 {%- endif -%}
 
 {% schema %}
@@ -137,7 +145,7 @@
   "tag": "section",
   "enabled_on": { "templates": ["product"] },
   "settings": [
-    { "type": "product_list", "id": "fiches", "label": "Fiches personnalisables", "limit": 50, "info": "Le configurateur s'affiche uniquement sur ces fiches." },
+    { "type": "product_list", "id": "fiches", "label": "Fiches personnalisables", "limit": 50, "info": "Laisse vide dans un modèle de page dédié (ex. personnalisable). Sinon, choisis les fiches où l'afficher." },
     { "type": "select", "id": "modele", "label": "Modèle 3D", "default": "poisson-sardine",
       "options": [ { "value": "poisson-sardine", "label": "Petit poisson" }, { "value": "arete", "label": "Arête" } ] },
     { "type": "text", "id": "supplements", "label": "Produit des suppléments (fin de son adresse)", "default": "supplement-personnalisation" },
