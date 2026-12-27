@@ -3596,16 +3596,16 @@ function etapesLancement(){
   const sh=SHOPIFY.etat?.configure, A=(ok,det)=>({ok:!!ok, det}), duree=(nb,m)=>Math.min(60,Math.max(10,Math.ceil(nb*m/5)*5));
   return [
     ['📝','Administratif',[
-      ['adm-regime','Poser tes questions à l\'Urssaf',20,'Demander dans quelle catégorie entre la vente de tes créations, et l\'effet sur tes cotisations et la TVA.'],
-      ['adm-choix','Choisir une société de domiciliation',45,'Vérifier l\'agrément préfectoral, la réexpédition du courrier et l\'engagement (3 mois minimum).'],
-      ['adm-contrat','Signer le contrat de domiciliation',30,'Garder l\'attestation : elle sert de justificatif pour la démarche suivante.',{apres:['adm-choix']}],
-      ['adm-dossier','Déclarer l\'activité et la nouvelle adresse',60,'Sur formalites.entreprises.gouv.fr, modifier l\'entreprise : « ajouter une activité », sans remplacer l\'actuelle, puis changer l\'adresse. Demander aussi que l\'adresse personnelle ne soit pas publique.',{apres:['adm-regime','adm-contrat']}],
+      ['adm-regime','Confirmer la catégorie à l\'Urssaf',10,'Un message suffit : « Je suis artiste-auteur et j\'ajoute une micro-entreprise. Je fabrique et vends mes bijoux fantaisie avec des matières que j\'achète. Est-ce bien de la vente de marchandises (BIC) ? »'],
+      ['adm-choix','Poser 3 questions au domiciliataire',15,'Accepte-t-il une artiste-auteur en BNC avec une micro-entreprise artisanale ? Reçoit-il les colis de retour ? Quel est son agrément en cours ? Comparatif dans le doc.'],
+      ['adm-contrat','Signer la domiciliation et activer FranceConnect+',30,'Au mois pour commencer. Télécharger l\'attestation en PDF. FranceConnect+ peut prendre quelques jours.',{apres:['adm-choix']}],
+      ['adm-dossier','Déposer la modification au Guichet unique',60,'Suivre la liste du doc : statut micro-entrepreneur « Oui », artiste-auteur en principale, bijoux en secondaire. Si le site refuse, ne pas signer et appeler La Maison des Artistes.',{apres:['adm-contrat']}],
       ['adm-ok','Confirmation reçue : activité et adresse à jour',10,'À cocher à réception. Le délai dépend de l\'administration : la suite se placera toute seule dans le calendrier.',{apres:['adm-dossier'],attente:true}],
     ]],
     ['🌐','Site',[
       ['v8','App et configurateur à jour sur GitHub',0,'',{deja:true}],
       ['theme-import','Thème corrigé importé dans Shopify',0,'',{deja:true}],
-      ['theme','Vérifier l\'aperçu du nouveau thème, puis le publier',15,'Shopify › Thèmes › « bona-nodi-theme-shopify » › Aperçu, sur ordinateur et téléphone.'],
+      ['theme','Nouveau thème publié',0,'',{deja:true}],
       ['site-textes','Descriptions des 5 produits corrigées',0,'',{deja:true}],
       ['site-menu','Menu du pied de page complété',0,'',{deja:true}],
       ['site-prix','Afficher les prix à la française',5,'Paramètres › Général › format de la devise.'],
@@ -3615,7 +3615,7 @@ function etapesLancement(){
       ['leg-politiques','Mettre à jour les règles de retour et d\'expédition',30,'Retours à 14 jours, libre-service, vrai délai de fabrication, France seulement (étape 5b du doc).'],
     ]],
     ['🧵','Produits',[
-      ['prod-argile','Breloques argile et chainmail dans Shopify',45,'Une variante par modèle, avec photo, prix et SKU ; stock éteint (étape 2c du doc).'],
+      ['prod-argile','Compléter les brouillons argile et chainmail',30,'Shopify › Produits › Brouillons : prix et matière du chainmail, photos par variante, puis passer en Actif.'],
       ['prod-bundle','Ajouter argile et chainmail au bundle',10,'Section Personnalisation 3D : deux blocs « Produit du bundle ». L\'arête y est déjà ; éteindre son suivi de stock si elle est faite à la commande.',{apres:['theme','prod-argile']}],
       ['perles-ex','Relier les perles d\'exemple',10,'Conception 3D › Couleurs par partie, si un encadré les liste.',{go:"goTabNom('c3d');switchC3dTab('cou')"}],
       ['temps','Noter le temps de fabrication',duree(sansTemps,2),'Sur chaque fiche, ⏱.',{auto:A(!sansTemps, sansTemps?sansTemps+' sans temps':'✓'),go:"goTabNom('bij');switchCreatTab('bij')"}],
