@@ -23,7 +23,7 @@
 -%}
 {%- if bn_ok -%}
 <link rel="preconnect" href="https://alxik-bonanodi.github.io" crossorigin>
-<div class="bn-perso-section">
+<div class="bn-perso-section" id="personnaliser">
 <details class="bn-perso" id="bn-perso-{{ section.id }}" {% if section.settings.ouvert %}open{% endif %}>
   <summary><span>{{ section.settings.titre | escape }}</span></summary>
   <div class="bn-perso-cadre">
@@ -125,7 +125,7 @@
   })();
 </script>
 <style>
-  .bn-perso-section { padding: 24px 16px; }
+  .bn-perso-section { padding: 24px 16px; scroll-margin-top: 80px; }
   @media (min-width: 750px) { .bn-perso-section { padding-inline: 40px; } }
   .bn-perso { container-type: inline-size; border-block: 1px solid rgb(60 17 75 / .25); color: #3c114b; }
   .bn-perso summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; cursor: pointer; list-style: none; font-family: var(--font-h4--family, inherit); font-weight: var(--font-h4--weight, 700); font-size: 18px; line-height: 1.2; }
