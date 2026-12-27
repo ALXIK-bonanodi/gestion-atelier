@@ -334,6 +334,22 @@ input[type=checkbox]{width:18px;height:18px;cursor:pointer;accent-color:var(--pu
 .lanc-barre{flex:1;min-width:80px;height:8px;background:var(--purpleP);border-radius:6px;overflow:hidden}.lanc-barre span{display:block;height:100%;background:var(--purple)}
 .lanc-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:10px}.lanc-t{font-weight:700;font-size:13px;color:var(--purple);margin-bottom:4px}
 .lanc-l{display:flex;gap:6px;align-items:flex-start;font-size:12px;padding:3px 0;cursor:pointer}.lanc-l input{width:16px;height:16px;padding:0;flex:0 0 auto;appearance:auto;-webkit-appearance:checkbox;accent-color:var(--purple);margin-top:1px}
+.plan-info{margin-top:10px;padding:9px 12px;border-radius:12px;background:var(--goldP);color:var(--purple);font-size:13px}
+.plan-titre{font-family:var(--serif);font-weight:600;font-size:16px;color:var(--purple);margin:14px 0 6px}.plan-titre .dim{font-family:var(--sans);font-size:12px;font-weight:400}
+.plan-lot{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.plan-t{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--border);border-radius:14px;padding:12px;font-size:13px}
+.plan-t>input{width:22px;height:22px;padding:0;flex:0 0 auto;appearance:auto;-webkit-appearance:checkbox;accent-color:var(--purple)}
+.plan-c{flex:1;min-width:0}.plan-c b{color:var(--purple);font-size:14px}.plan-c p{margin:4px 0 0;line-height:1.4}
+.plan-min{display:inline-block;background:var(--purpleP);color:var(--purple);border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.plan-b{display:flex;gap:6px}.plan-b:not(:empty){margin-top:8px}
+.plan-sous{margin-top:14px}.plan-sous>summary{font-weight:600;font-size:13px;color:var(--purple)}
+.plan-reg{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:8px 0;font-size:12px}.plan-reg button{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--border);background:#fff;color:var(--muted);font-weight:700;cursor:pointer}
+.plan-reg button.on{background:var(--purple);border-color:var(--purple);color:var(--gold)}.plan-reg select{width:auto;font-size:12px;padding:6px 26px 6px 10px}
+.plan-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.plan-j{border:1px solid var(--border);border-radius:10px;padding:6px;min-height:74px;display:flex;flex-direction:column;gap:4px;min-width:0}.plan-j.vide{background:#FBF9FB}.plan-j.passe{opacity:.6}.plan-j.auj{border:2px solid var(--purple)}
+.plan-d{font-size:11px;color:var(--muted);font-weight:600}.plan-d i{font-style:normal}
+.plan-p{background:var(--purpleP);color:var(--purple);border-radius:7px;padding:4px 6px;font-size:11px;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}.plan-p em{font-style:normal;white-space:nowrap;opacity:.75}.plan-p.ok{background:#EAF5EE;color:#2C6E4A}
+@media (max-width:700px){.plan-cal{grid-template-columns:1fr}.plan-j{min-height:0}.plan-j.vide{display:none}.plan-p{font-size:13px;padding:6px 8px}.plan-d{font-size:12px}}
 .lanc-l span:nth-child(2){flex:1}.lanc-l.fait span:nth-child(2){color:var(--muted)}.lanc-auto{flex:0 0 auto;font-size:12px}
 .note-carte{cursor:default;background:#FFFDF5;border-color:#E8D9B0}.note-carte textarea{width:100%;font-size:12px;padding:6px;border-radius:var(--rx);border:1px solid var(--border);resize:vertical;margin-top:6px;background:#fff}
 .note-titre{flex:1;min-width:0;border:none;background:transparent;font-weight:700;font-size:14px;color:var(--purple);padding:2px 4px}
@@ -3568,61 +3584,136 @@ let NOTES_ACCUEIL=[{id:'n1', titre:'À faire', texte:'', todo:[
   {id:'t1', t:'Remplir les fiches matériaux laine', fait:false},
   {id:'t2', t:'Gérer les matériaux des modèles sac et tapestry', fait:false}]}];
 let ACCUEIL_ORDRE=[], ACCUEIL_TRI='perso', LANCEMENT_FAIT={};
-// ── 🚀 Feuille de route du lancement (boutique Shopify) : les étapes vérifiables se cochent toutes seules d'après tes données
+// ── 🚀 Mise en ligne de la boutique : calendrier (1 ou 2 tâches par jour, durées estimées), qui se recale tout seul
+// Une tâche : [id, titre, minutes, comment faire, {apres:[ids], auto:{ok,det}, go:'…', deja:true, attente:true}]. Rien n'est jamais « en retard » : ce qui n'est pas fait glisse au jour suivant.
+// Réglages gardés dans la même config que les coches : lancement.__plan = { jours:[1..7], par:1|2, reports:{id:'AAAA-MM-JJ'} }
 function etapesLancement(){
   const vend=BIJS.filter(b=>!compoPure(b)&&!b.no_sell&&!isDraft(b));
   const sansPhoto=vend.filter(b=>!b.photo&&!b.parent_id).length, sansTemps=vend.filter(b=>tempsBij(b)==null&&!b.parent_id).length;
   const sousPrix=vend.filter(b=>{ const pv=+(b.pv||getBij(b.parent_id)?.pv||0); return pv&&pv<prixConseille(b)-0.01; }).length;
   const sansPoids=vend.filter(b=>poidsBij(b)==null).length, sansKit=vend.filter(b=>!kitBij(b)).length;
   const enLigne=BIJS.filter(venduEnLigne), nonRelies=enLigne.filter(b=>!b.shopify_variant_id).length;
-  const sh=SHOPIFY.etat?.configure;
-  const A=(ok,det)=>({auto:true, ok:!!ok, det});
+  const sh=SHOPIFY.etat?.configure, A=(ok,det)=>({ok:!!ok, det}), duree=(nb,m)=>Math.min(60,Math.max(10,Math.ceil(nb*m/5)*5));
   return [
-    ['📸 Catalogue prêt',[
-      ['temps','Temps de fabrication noté (⏱) sur les fiches', A(!sansTemps, sansTemps?sansTemps+' sans temps':'✓'), "goTabNom('bij');switchCreatTab('bij')"],
-      ['prix','Prix au moins au prix conseillé', A(!sousPrix, sousPrix?sousPrix+' sous le conseillé':'✓'), "goTabNom('c3d');switchC3dTab('g:offres')"],
-      ['poids','Poids et kit d\'emballage de chaque article', A(!sansPoids&&!sansKit, [sansPoids?sansPoids+' sans poids':'',sansKit?sansKit+' kit à tester':''].filter(Boolean).join(' · ')||'✓'), "switchCfgTab('emballages')"],
-      ['livraison','Modes de livraison et leurs tarifs', A(EMB.modes.length, EMB.modes.length?EMB.modes.length+' mode(s)':'aucun'), "switchCfgTab('emballages')"],
+    ['📝','Administratif',[
+      ['adm-regime','Poser tes questions à l\'Urssaf',20,'Demander dans quelle catégorie entre la vente de tes créations, et l\'effet sur tes cotisations et la TVA.'],
+      ['adm-choix','Choisir une société de domiciliation',45,'Vérifier l\'agrément préfectoral, la réexpédition du courrier et l\'engagement (3 mois minimum).'],
+      ['adm-contrat','Signer le contrat de domiciliation',30,'Garder l\'attestation : elle sert de justificatif pour la démarche suivante.',{apres:['adm-choix']}],
+      ['adm-dossier','Déclarer l\'activité et la nouvelle adresse',60,'Sur formalites.entreprises.gouv.fr, modifier l\'entreprise : « ajouter une activité », sans remplacer l\'actuelle, puis changer l\'adresse. Demander aussi que l\'adresse personnelle ne soit pas publique.',{apres:['adm-regime','adm-contrat']}],
+      ['adm-ok','Confirmation reçue : activité et adresse à jour',10,'À cocher à réception. Le délai dépend de l\'administration : la suite se placera toute seule dans le calendrier.',{apres:['adm-dossier'],attente:true}],
     ]],
-    ['🛍 Shopify',[
-      ['sh-forfait','Forfait Shopify et nom de domaine relié à la boutique', null, ''],
-      ['sh-app','App « Bona Nodi atelier » créée et installée (Client ID / secret)', null, ''],
-      ['sh-sql','SQL sql-boutique-en-ligne.sql lancé dans Supabase', null, ''],
-      ['sh-fonction','Fonction Supabase « shopify » déployée avec ses secrets', A(sh, sh?'reliée à '+(SHOPIFY.etat.boutique||''):SHOPIFY.etat?'pas encore reliée':'à vérifier (onglet Boutique en ligne)'), "goTabNom('bij');switchCreatTab('boutique')"],
-      ['sh-webhook','Webhook « Création de commande » vers la fonction', null, ''],
-      ['sh-relies','Créations reliées à leur produit Shopify', A(sh&&!nonRelies, sh?(nonRelies?nonRelies+' à relier':'✓'):'après la connexion'), "goTabNom('bij');switchCreatTab('boutique')"],
-      ['sh-stock','Stock envoyé à Shopify (🔄 Envoyer tout le stock)', null, "goTabNom('bij');switchCreatTab('boutique')"],
+    ['🌐','Site',[
+      ['v8','Installer la V.8',20,'Envoyer le contenu de V.8 sur GitHub, puis coller la section et le CSS du thème (étape 5a du doc).'],
+      ['site-collec','Réparer le lien « Collection Poisson »',10,'Accueil du site : le bloc mène à une page introuvable. Dans Personnaliser, choisir à nouveau la collection, et vérifier qu\'elle est active sur la boutique en ligne.'],
+      ['acces','Brancher le thème sur GitHub',30,'Une seule fois : Claude prépare ensuite les changements de design sur une copie du thème, et tu publies d\'un clic. Marche à suivre dans le doc.'],
+      ['site-langue','Passer en français les textes restés en anglais',20,'Cart, Submit, You may also like, View all, Disclosures.'],
+      ['site-textes','Corriger les textes',30,'Tableau 5c du doc : bandeau, accueil, fiches poisson, Rond Bundle.'],
+      ['site-prix','Afficher les prix à la française',5,'Paramètres › Général › format de la devise.'],
+      ['site-mep','Bestsellers, pied de page et newsletter',30,'Étape 5d du doc : 4 bestsellers, liens utiles en bas, titre plus court.'],
+      ['site-photo','Nouvelle photo pour le poisson à personnaliser',30,'Il a la même photo que la Petite sardine.'],
+      ['perles-photos','Reprendre les photos des perles',60,'Sur les pastilles, presque toutes les couleurs paraissent plus sombres que le poisson en 3D.'],
+      ['leg-politiques','Mettre à jour les règles de retour et d\'expédition',30,'Retours à 14 jours, libre-service, vrai délai de fabrication, France seulement (étape 5b du doc).'],
     ]],
-    ['🌐 Site Shopify',[
-      ['wx-theme','Thème choisi et aux couleurs Bona Nodi (logo, polices, menu)', null, ''],
-      ['wx-config','Section « Configurateur Bona Nodi » sur la page Personnaliser, testée sur téléphone', null, ''],
-      ['wx-pages','Pages livraison, CGV, mentions légales, contact (Paramètres › Politiques)', null, ''],
-      ['wx-seo','Fiches produits complètes et envoyées (référencement)', A(enLigne.length&&!seoManque(), enLigne.length?(seoManque()?seoManque()+' à compléter':'✓'):'aucune création en ligne'), "goTabNom('bij');switchCreatTab('boutique');vueBoutique('wix')"],
+    ['🧵','Produits',[
+      ['prod-argile','Breloques argile et chainmail dans Shopify',45,'Une variante par modèle, avec photo, prix et SKU ; stock éteint (étape 2c du doc).'],
+      ['prod-bundle','Ajouter les 3 blocs du bundle',15,'Section Personnalisation 3D : arête, argile, chainmail (étape 3c du doc).',{apres:['prod-argile']}],
+      ['perles-ex','Relier les perles d\'exemple',10,'Conception 3D › Couleurs par partie, si un encadré les liste.',{go:"goTabNom('c3d');switchC3dTab('cou')"}],
+      ['temps','Noter le temps de fabrication',duree(sansTemps,2),'Sur chaque fiche, ⏱.',{auto:A(!sansTemps, sansTemps?sansTemps+' sans temps':'✓'),go:"goTabNom('bij');switchCreatTab('bij')"}],
+      ['prix','Vérifier les prix sous le conseillé',duree(sousPrix,2),'Comparer le prix de vente au prix conseillé.',{auto:A(!sousPrix, sousPrix?sousPrix+' sous le conseillé':'✓'),go:"goTabNom('c3d');switchC3dTab('g:offres')"}],
+      ['poids','Poids et kit d\'emballage',duree(sansPoids+sansKit,2),'Pour calculer la livraison.',{auto:A(!sansPoids&&!sansKit, [sansPoids?sansPoids+' sans poids':'',sansKit?sansKit+' kit à tester':''].filter(Boolean).join(' · ')||'✓'),go:"goTabNom('cfg');switchCfgTab('emballages')"}],
+      ['livraison','Modes de livraison et tarifs',20,'À recopier ensuite dans Shopify › Expédition.',{auto:A(EMB.modes.length, EMB.modes.length?EMB.modes.length+' mode(s)':'aucun'),go:"goTabNom('cfg');switchCfgTab('emballages')"}],
     ]],
-    ['✅ Tests et lancement',[
-      ['t-piece','Commande test d\'une pièce prête (code promo 100 %)', null, ''],
-      ['t-perso','Commande test sur mesure avec 2 personnalisations', null, ''],
-      ['t-sauv','Sauvegarde de l\'app faite', A(joursDepuisSauv()!==null&&joursDepuisSauv()<=7, joursDepuisSauv()===null?'jamais':'il y a '+joursDepuisSauv()+' j'), "goTabNom('cfg');switchCfgTab('sauvegarde')"],
-      ['t-drop','Drop de lancement préparé', A(DROPS.some(d=>(d.items||[]).length), DROPS.length?DROPS.length+' drop(s)':'aucun'), "goTabNom('bij');switchCreatTab('drops')"],
-      ['t-post','Post d\'annonce prévu', A(POSTS.some(p=>p.statut==='prevu'), POSTS.some(p=>p.statut==='prevu')?'✓':'aucun prévu'), "goTabNom('res');switchResTab('posts')"],
+    ['🔗','App et Shopify',[
+      ['sh-forfait','Forfait Shopify et nom de domaine',0,'',{deja:true}],
+      ['wx-theme','Thème aux couleurs Bona Nodi',0,'',{deja:true}],
+      ['wx-config','Module petit poisson installé sur sa fiche',0,'',{deja:true}],
+      ['sh-app','Créer l\'app « Bona Nodi atelier »',30,'Dans Shopify. Son identifiant et son secret se collent seulement dans Supabase, jamais dans une conversation.'],
+      ['sh-sql','Lancer sql-boutique-en-ligne.sql',10,'Supabase › SQL Editor.'],
+      ['sh-fonction','Déployer la fonction Supabase « shopify »',30,'Avec ses secrets, puis vérifier la connexion.',{apres:['sh-app','sh-sql'],auto:A(sh, sh?'reliée à '+(SHOPIFY.etat.boutique||''):SHOPIFY.etat?'pas encore reliée':'à vérifier (onglet Boutique en ligne)'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
+      ['sh-webhook','Webhook « Création de commande »',10,'Il fait arriver les commandes dans l\'app.',{apres:['sh-fonction']}],
+      ['sh-relies','Relier les créations à leur produit',20,'Onglet Boutique en ligne.',{apres:['sh-fonction'],auto:A(sh&&!nonRelies, sh?(nonRelies?nonRelies+' à relier':'✓'):'après la connexion'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
+      ['sh-stock','Envoyer tout le stock',5,'🔄 Envoyer tout le stock.',{apres:['sh-relies'],go:"goTabNom('bij');switchCreatTab('boutique')"}],
+      ['wx-seo','Compléter les fiches pour Google',30,'Titre, description, mots-clés.',{auto:A(enLigne.length&&!seoManque(), enLigne.length?(seoManque()?seoManque()+' à compléter':'✓'):'aucune création en ligne'),go:"goTabNom('bij');switchCreatTab('boutique');vueBoutique('wix')"}],
+    ]],
+    ['✅','Ouverture',[
+      ['t-tel','Parcourir le site sur téléphone',20,'Accueil, fiche, module, panier.',{apres:['v8']}],
+      ['t-perso','Commande test du poisson personnalisé',20,'Avec une étoile et un bundle, en mode test : la production arrive dans l\'app et le stock de perles baisse.',{apres:['prod-bundle','sh-webhook']}],
+      ['adm-adresse','Mettre la nouvelle adresse partout',10,'Shopify › Paramètres › Général, et la page Coordonnées, qui affiche encore l\'ancienne.',{apres:['adm-ok']}],
+      ['adm-mediateur','Choisir un médiateur de la consommation',30,'Son nom va dans les conditions de vente.',{apres:['adm-ok']}],
+      ['wx-pages','Publier mentions légales et conditions de vente',40,'Claude les rédige avec tes informations ; tu relis et tu colles.',{apres:['adm-adresse','adm-mediateur']}],
+      ['adm-payer','Activer les paiements',30,'Aujourd\'hui, la boutique ne peut pas encore encaisser.',{apres:['adm-ok']}],
+      ['t-piece','Vraie commande test',20,'Une pièce prête, avec un code promo 100 %.',{apres:['adm-payer']}],
+      ['t-sauv','Sauvegarder l\'app',5,'Moins de 7 jours avant l\'ouverture.',{apres:['adm-ok'],auto:A(joursDepuisSauv()!==null&&joursDepuisSauv()<=7, joursDepuisSauv()===null?'jamais':'il y a '+joursDepuisSauv()+' j'),go:"goTabNom('cfg');switchCfgTab('sauvegarde')"}],
+      ['t-drop','Préparer le drop de lancement',30,'Les pièces du premier jour.',{auto:A(DROPS.some(d=>(d.items||[]).length), DROPS.length?DROPS.length+' drop(s)':'aucun'),go:"goTabNom('bij');switchCreatTab('drops')"}],
+      ['t-post','Prévoir le post d\'annonce',20,'Onglet Réseaux.',{apres:['adm-ok'],auto:A(POSTS.some(p=>p.statut==='prevu'), POSTS.some(p=>p.statut==='prevu')?'✓':'aucun prévu'),go:"goTabNom('res');switchResTab('posts')"}],
+      ['ouvrir','Retirer le mot de passe : la boutique ouvre',10,'Shopify › Boutique en ligne › Préférences.',{apres:['adm-ok','wx-pages','adm-payer','t-piece','t-perso','t-tel']}],
     ]],
   ];
 }
 function cocherLancement(id,v){ if(v) LANCEMENT_FAIT[id]=today(); else delete LANCEMENT_FAIT[id]; sauverNoteAccueil(); renderAccueil(); }
+const isoLoc = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const jourPlus = (iso,n) => { const d=new Date(iso+'T12:00'); d.setDate(d.getDate()+n); return isoLoc(d); };
+const jourSem = iso => new Date(iso+'T12:00').getDay()||7;                 // 1 = lundi … 7 = dimanche
+const dureeTxt = m => m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
+function planLancement(){ const p=LANCEMENT_FAIT.__plan||{}; return { jours:Array.isArray(p.jours)&&p.jours.length?p.jours:[1,2,3,4,5], par:p.par===1?1:2, reports:p.reports||{} }; }
+function reglerPlan(x){ LANCEMENT_FAIT.__plan={...planLancement(),...x}; sauverNoteAccueil(); renderAccueil(); }
+function jourPlan(j){ const p=planLancement(), l=p.jours.includes(j)?p.jours.filter(x=>x!==j):[...p.jours,j].sort(); if(l.length) reglerPlan({jours:l}); else toast('Garde au moins un jour','err'); }
+function reporterLancement(id,depuis){ const p=planLancement(); reglerPlan({reports:{...p.reports,[id]:jourPlus(depuis,1)}}); }
+// place chaque tâche restante : au plus « par » par jour et environ 1 h 15, une seule tâche administrative par jour si autre chose peut se faire
+function calculerPlan(taches,auj){
+  const p=planLancement(), fait=new Set(taches.filter(t=>t.fait).map(t=>t.id)), date={}, bloque=new Set();
+  const attente=t=>!t.fait&&(t.attente||t.apres.some(a=>bloque.has(a)));
+  for(let k=0;k<taches.length;k++) taches.forEach(t=>{ if(attente(t)) bloque.add(t.id); });   // dépend d'une réponse extérieure : sans date
+  let reste=taches.filter(t=>!t.fait&&!bloque.has(t.id)); const jours=[];
+  for(let n=0,d=auj;reste.length&&n<200;n++,d=jourPlus(d,1)){
+    if(!p.jours.includes(jourSem(d))) continue;
+    // rien d'autre à faire ce jour-là que ce qui était déjà coché aujourd'hui : on compte aussi le déjà-fait
+    const l=[]; let nb=d===auj?taches.filter(t=>t.quand===auj).length:0, min=d===auj?taches.filter(t=>t.quand===auj).reduce((s,t)=>s+t.min,0):0;
+    while(nb<p.par){
+      const ok=reste.filter(t=>(p.reports[t.id]||'')<=d&&t.apres.every(a=>fait.has(a)||(date[a]&&date[a]<d))&&(nb===0||min+t.min<=75));
+      const t=ok.find(t=>t.phase==='Administratif'&&!l.some(x=>x.phase==='Administratif'))||ok.find(t=>t.phase!=='Administratif'); if(!t) break;
+      l.push(t); date[t.id]=d; nb++; min+=t.min; reste=reste.filter(x=>x!==t);
+    }
+    if(l.length) jours.push([d,l]);
+  }
+  return { jours, date, sansDate:taches.filter(t=>bloque.has(t.id)) };
+}
 function blocLancement(){
-  if(LANCEMENT_FAIT.__masque) return `<div style="margin:0 0 10px"><button class="btn btn-xs btn-ghost" onclick="cocherLancement('__masque',false)">🚀 Afficher la feuille de route du lancement</button></div>`;
-  const E=etapesLancement(), tout=E.flatMap(([,l])=>l), fait=x=>x[2]?x[2].ok:!!LANCEMENT_FAIT[x[0]];
-  const nb=tout.filter(fait).length, pc=Math.round(nb/tout.length*100);
-  let ouvert=false; try{ ouvert=localStorage.getItem('lancement_ouvert')!=='0'; }catch(e){}
-  return `<details class="card home-lancement" ${ouvert?'open':''} ontoggle="try{localStorage.setItem('lancement_ouvert',this.open?'1':'0')}catch(e){}">
-    <summary><b>🚀 Feuille de route · lancement de la boutique Shopify</b> <span class="dim">${nb}/${tout.length} étapes</span>
+  if(LANCEMENT_FAIT.__masque) return `<div style="margin:0 0 10px"><button class="btn btn-xs btn-ghost" onclick="cocherLancement('__masque',false)">🚀 Afficher la mise en ligne</button></div>`;
+  const auj=isoLoc(new Date()), p=planLancement();
+  const T=etapesLancement().flatMap(([ic,phase,l])=>l.map(([id,t,min,aide,o={}])=>({id,t,min,aide,ic,phase,apres:o.apres||[],auto:o.auto,go:o.go,attente:o.attente,deja:o.deja,
+    fait:o.auto?o.auto.ok:!!(o.deja||LANCEMENT_FAIT[id]), quand:o.auto?'':LANCEMENT_FAIT[id]||''})));
+  const {jours,sansDate}=calculerPlan(T,auj), parJour=Object.fromEntries(jours);
+  const faits=T.filter(t=>t.fait), pc=Math.round(faits.length/T.length*100), min=T.filter(t=>!t.fait).reduce((s,t)=>s+t.min,0);
+  if(faits.length===T.length) return `<div class="home-bravo">🎉 Tout est fait : la boutique est en ligne ! <button class="btn btn-xs btn-ghost" onclick="cocherLancement('__masque',true)">Masquer</button></div>`;
+  const [prochain,lot]=jours[0]||['',[]], attendu=T.find(t=>t.attente&&!t.fait&&t.apres.every(a=>T.find(x=>x.id===a)?.fait));
+  const nomJ=(d,o)=>new Date(d+'T12:00').toLocaleDateString('fr-FR',o);
+  const titreJ=!prochain?'':prochain===auj?'Aujourd\'hui':prochain===jourPlus(auj,1)?'Demain':(x=>x.charAt(0).toUpperCase()+x.slice(1))(nomJ(prochain,{weekday:'long',day:'numeric',month:'long'}));
+  const coche=t=>t.auto?`<span class="lanc-auto" title="Se coche tout seul d'après tes données">${t.fait?'✅':'⬜'}</span>`:`<input type="checkbox" aria-label="${escA(t.t)}" ${t.fait?'checked':''} onchange="cocherLancement('${t.id}',this.checked)">`;
+  const carte=(t,d)=>`<div class="plan-t">${coche(t)}<div class="plan-c"><b>${t.t}</b> <span class="plan-min">${dureeTxt(t.min)}</span>
+      <div class="dim">${t.ic} ${t.phase}${t.auto?' · '+escA(t.auto.det||''):''}</div><p>${t.aide}</p>
+      <div class="plan-b">${t.go?`<button class="btn btn-xs btn-p" onclick="${t.go}">Ouvrir ›</button>`:''}${d?`<button class="btn btn-xs btn-ghost" onclick="reporterLancement('${t.id}','${d}')">Plus tard</button>`:''}</div></div></div>`;
+  const base=prochain&&!T.some(t=>t.quand>=jourPlus(auj,1-jourSem(auj)))?prochain:auj, lundi=jourPlus(base,1-jourSem(base)), dern=jours.length?jours[jours.length-1][0]:auj, nbJ=Math.max(14,Math.ceil((new Date(dern+'T12:00')-new Date(lundi+'T12:00'))/864e5/7+.01)*7);
+  const cases=Array.from({length:nbJ},(_,i)=>jourPlus(lundi,i)).map(d=>{ const l=parJour[d]||[], f=faits.filter(t=>t.quand===d);
+    return `<div class="plan-j ${d===auj?'auj':''} ${d<auj?'passe':''} ${l.length||f.length?'':'vide'}"><span class="plan-d"><i>${nomJ(d,{weekday:'short'})} </i>${nomJ(d,{day:'numeric',month:'short'})}</span>
+      ${f.map(t=>`<span class="plan-p ok">✓ ${t.t}</span>`).join('')}${l.map(t=>`<span class="plan-p" title="${escA(t.aide)}">${t.ic} ${t.t} <em>${dureeTxt(t.min)}</em></span>`).join('')}</div>`; }).join('');
+  let ouvert=true, cal=true; try{ ouvert=localStorage.getItem('lancement_ouvert')!=='0'; cal=localStorage.getItem('lancement_cal')!=='0'; }catch(e){}
+  return `<details class="card home-lancement" ${ouvert?'open':''} ontoggle="if(event.target===this)try{localStorage.setItem('lancement_ouvert',this.open?'1':'0')}catch(e){}">
+    <summary><b>🚀 Mise en ligne de la boutique</b> <span class="dim">${faits.length}/${T.length} · reste ≈ ${dureeTxt(min)}</span>
       <span class="lanc-barre"><span style="width:${pc}%"></span></span></summary>
-    <div class="lanc-grille">${E.map(([titre,l])=>`<div class="lanc-phase"><div class="lanc-t">${titre} <span class="dim">${l.filter(fait).length}/${l.length}</span></div>
-      ${l.map(x=>{ const [id,t,a,go]=x, ok=fait(x);
-        return `<label class="lanc-l ${ok?'fait':''}">${a?`<span class="lanc-auto" title="Vérifié automatiquement d'après tes données">${ok?'✅':'⬜'}</span>`:`<input type="checkbox" ${ok?'checked':''} onchange="cocherLancement('${id}',this.checked)">`}
-          <span>${t}${a?` <span class="dim">· ${escA(a.det||'')}</span>`:LANCEMENT_FAIT[id]?` <span class="dim">· ${dateCourte(LANCEMENT_FAIT[id])}</span>`:''}</span>
-          ${go?`<button type="button" class="btn btn-xs btn-ghost" onclick="event.preventDefault();${go}">›</button>`:''}</label>`; }).join('')}</div>`).join('')}</div>
-    <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="dim" style="font-size:11px">Le détail de chaque étape est dans le LISEZMOI (« Boutique Shopify »).</span>
+    ${T.find(t=>t.id==='adm-ok').fait?'':`<div class="plan-info">🔒 L'ouverture attend l'adjonction d'activité et la domiciliation. D'ici là, tout le reste peut avancer.</div>`}
+    ${lot.length?`<div class="plan-titre">${titreJ} <span class="dim">${dureeTxt(lot.reduce((s,t)=>s+t.min,0))}</span></div><div class="plan-lot">${lot.map(t=>carte(t,prochain)).join('')}</div>`
+      :`<div class="plan-titre">Rien à faire de ton côté pour le moment</div>`}
+    ${attendu?`<div class="plan-titre">En attente d'une réponse</div><div class="plan-lot">${carte(attendu)}</div>`:''}
+    <details class="plan-sous" ${cal?'open':''} ontoggle="try{localStorage.setItem('lancement_cal',this.open?'1':'0')}catch(e){}"><summary>📅 Calendrier</summary>
+      <div class="plan-reg"><span>Je peux avancer le</span>${['L','M','M','J','V','S','D'].map((x,i)=>`<button type="button" class="${p.jours.includes(i+1)?'on':''}" aria-pressed="${p.jours.includes(i+1)}" aria-label="${['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'][i]}" onclick="jourPlan(${i+1})">${x}</button>`).join('')}
+        <select aria-label="Tâches par jour" onchange="reglerPlan({par:+this.value})"><option value="1" ${p.par===1?'selected':''}>1 tâche par jour</option><option value="2" ${p.par===2?'selected':''}>1 à 2 tâches par jour</option></select></div>
+      <div class="plan-cal">${cases}</div></details>
+    ${sansDate.length?`<details class="plan-sous"><summary>🔒 Après la confirmation administrative · ${sansDate.filter(t=>!t.attente).length} tâches, ≈ ${dureeTxt(sansDate.filter(t=>!t.attente).reduce((s,t)=>s+t.min,0))}</summary>
+      ${sansDate.filter(t=>!t.attente).map(t=>`<div class="lanc-l">${coche(t)}<span>${t.t} <span class="dim">· ${dureeTxt(t.min)}</span></span></div>`).join('')}</details>`:''}
+    <details class="plan-sous"><summary>☑️ Toutes les tâches</summary><div class="lanc-grille">${etapesLancement().map(([ic,ph])=>{ const l=T.filter(t=>t.phase===ph);
+      return `<div><div class="lanc-t">${ic} ${ph} <span class="dim">${l.filter(t=>t.fait).length}/${l.length}</span></div>${l.map(t=>`<div class="lanc-l ${t.fait?'fait':''}">${t.deja?'<span class="lanc-auto">✅</span>':coche(t)}<span>${t.t}${t.fait?'':` <span class="dim">· ${dureeTxt(t.min)}</span>`}</span></div>`).join('')}</div>`; }).join('')}</div></details>
+    <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:10px"><span class="dim" style="font-size:12px">Une tâche non faite glisse toute seule au jour suivant. Les durées sont des estimations.</span>
       <button class="btn btn-xs btn-ghost" onclick="cocherLancement('__masque',true)">Masquer</button></div>
   </details>`;
 }

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Syne:wght@700;800&family=Josefin+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
 <script>/* ?module=<breloque> : version compacte pour une fiche produit (une seule breloque, étapes dépliantes, charte du site) */
   (function () { var q = new URLSearchParams(location.search), c = document.documentElement.classList;
-    if (q.get('module')) c.add('module', 'charte-site'); })();</script>
+    if (q.get('module')) { c.add('module', 'charte-site'); if (window.parent !== window) c.add('integre'); } })();</script>
 <style>
 /* Mise en page : poisson 3D à gauche, 3 étapes à droite (empilés sur téléphone).
    Pensé pour un cadre intégré dans la boutique Shopify : rien de fixé à l'écran, pas de défilement capturé.
@@ -372,7 +372,13 @@ html.charte-site .carte-parcours:hover, html.charte-site .chaine[aria-pressed="t
 html.charte-site .scene.violet, html.charte-site .scene.rose { --creme-fonce: #f6eaa8; }
 
 /* ---- module d'une fiche produit : aperçu à gauche, choix à droite (miroir de la fiche, dont la photo est à droite) ; empilés si la place manque ---- */
-html.module .panneau > :not(.mod):not(.reprise) { display: none !important; }
+html.module .panneau > :not(.mod):not(.reprise):not(.mod-attente) { display: none !important; }
+html.module .panneau > .reprise { order: -1; margin: 2px 0 0; border: 0; border-radius: 0; padding: 10px 4px; background: none; }
+.mod-attente { display: none; }
+html.module .mod-attente { display: grid; }
+.mod-attente i { height: 57px; border-top: 1px solid var(--ligne-forte); background: linear-gradient(var(--ligne), var(--ligne)) 4px 50%/26px 26px no-repeat, linear-gradient(var(--ligne), var(--ligne)) 44px 50%/38% 13px no-repeat; animation: attente 1.4s ease-in-out infinite alternate; }
+@keyframes attente { from { opacity: .45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mod-attente i { animation: none; } }
 html.module .perso { max-width: 1240px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
 html.module .panneau { order: 1; gap: 14px; align-content: start; }
 html.module .scene { order: 0; border: 0; border-radius: 0; }
@@ -475,7 +481,7 @@ html.sans-3d .scene-aide { display: none; } html.sans-3d #vue3d { display: grid;
   html.module .panneau, html.integre.module .panneau { order: 1; display: grid; }
   html.integre.module .scene { height: 100%; aspect-ratio: auto; }
 }
-html.integre.module .perso { padding: 0; } 
+html.integre.module .perso { padding: 0; max-width: none; }
 @media (max-width: 680px) { html.integre.module .perso { padding: 0 4px; } html.integre.module .scene { width: calc(100% + 8px); margin-inline: -4px; } }
 @media (max-width: 420px) { .pas-bt .c span { max-width: 118px; } }
 
@@ -487,9 +493,9 @@ html.integre.module .perso { padding: 0; }
   (function () {
     const montrer = (m, conseil = true) => {
       const el = document.getElementById('charge');
-      if (document.documentElement.classList.contains('module')) { if (el && !el.hidden) console.error(m); m = 'Réessaie dans quelques instants.'; conseil = false; }   // cliente : pas de détail technique
+      if (document.documentElement.classList.contains('module')) { if (el && !el.hidden) console.error(m); m = 'Réessayez dans quelques instants.'; conseil = false; }   // cliente : pas de détail technique
       if (el && !el.hidden) el.innerHTML = '<span style="max-width:34ch;text-align:center;color:#a1272d">Le configurateur n\'a pas pu se charger.<br><small>' +
-        String(m).replace(/[<>&]/g, '') + '</small>' + (conseil ? '<br><small>Recharge la page avec Cmd+Maj+R.</small>' : '') + '</span>';
+        String(m).replace(/[<>&]/g, '') + '</small>' + (conseil ? '<br><small>Rechargez la page avec Cmd+Maj+R.</small>' : '') + '</span>';
     };
     addEventListener('error', e => montrer(e.message || e.error || 'erreur de chargement'));
     addEventListener('unhandledrejection', e => montrer(e.reason?.message || e.reason));
@@ -517,9 +523,9 @@ html.integre.module .perso { padding: 0; }
     <script>/* fond choisi (gardé de la dernière visite) : appliqué tout de suite, pendant « Préparation des perles » */
       (function () { var f = 'violet', l = 30; try { var v = JSON.parse(localStorage.getItem('bn-fond') || 'null'); if (v) { f = v.f || f; l = v.l || l; } } catch (e) {}
         var el = document.getElementById('scene'); if (f !== 'creme') el.classList.add(f); if (+l === 100) el.classList.add('logo-plein'); })();</script>
-    <div id="vue3d" aria-label="Aperçu 3D de ton bijou"></div>
+    <div id="vue3d" aria-label="Aperçu 3D de votre bijou"></div>
     <div class="scene-charge" id="charge">Préparation des perles…</div>
-    <div class="scene-aide">Fais-le tourner du bout du doigt</div>
+    <div class="scene-aide">Faites-le tourner du bout du doigt</div>
     <button class="bt-idees" id="btIdees" type="button" hidden aria-expanded="false"><span class="ic-etoile"></span>Idées</button>
     <div class="idees" id="idees" hidden></div>
     <p class="indicatif" id="indicatif"></p>
@@ -527,28 +533,29 @@ html.integre.module .perso { padding: 0; }
   </div>
 
   <div class="panneau">
+    <div class="mod-attente" id="modAttente" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="mod" id="mod" hidden></div>
     <header class="entete">
       <img src="logo-bona-nodi.png" alt="Bona Nodi" width="64" height="64">
       <div>
-        <h1 id="titre">Crée ta breloque</h1>
-        <p id="sousTitre">Choisis comment commencer, tout se met à jour en direct.</p>
+        <h1 id="titre">Créez votre breloque</h1>
+        <p id="sousTitre">Choisissez comment commencer, tout se met à jour en direct.</p>
       </div>
     </header>
 
     <!-- Accueil : deux parcours -->
-    <section class="parcours" id="accueil" aria-label="Choisis ton parcours">
+    <section class="parcours" id="accueil" aria-label="Choisissez votre parcours">
       <button class="carte-parcours" type="button" data-parcours="breloque">
-        <span class="n">1.</span><b>Personnalise ta breloque</b>
-        <span>Petit poisson, arête, lettre, argile, chainmail ou perle de culture : une breloque à ton goût. Tu pourras ensuite en faire un bundle.</span>
+        <span class="n">1.</span><b>Personnalisez votre breloque</b>
+        <span>Petit poisson, arête, lettre, argile, chainmail ou perle de culture : une breloque à votre goût. Vous pourrez ensuite en faire un bundle.</span>
       </button>
       <button class="carte-parcours" type="button" data-parcours="bundle">
-        <span class="n">2.</span><b>Crée ton bundle</b>
+        <span class="n">2.</span><b>Créez votre bundle</b>
         <span>Un porte-clés avec plusieurs breloques (poisson, arête, lettre, argile…), chacune personnalisée.</span>
       </button>
       <button class="carte-parcours" type="button" data-parcours="chaine" hidden>
-        <span class="n">3.</span><b>Ta chaîne de sac</b>
-        <span>Une chaîne de sac en perles, aux couleurs de ton choix.</span>
+        <span class="n">3.</span><b>Votre chaîne de sac</b>
+        <span>Une chaîne de sac en perles, aux couleurs de votre choix.</span>
       </button>
     </section>
 
@@ -558,30 +565,30 @@ html.integre.module .perso { padding: 0; }
     <!-- En haut de page : en faire un porte-clés (breloque seule), ajouter une chaîne de sac, puis les idées de bundle (dépliables) -->
     <div class="suite" id="suite" hidden>
       <b>Envie d'en faire un porte-clés ?</b>
-      <p id="suiteTexte">Garde cette breloque et ajoutes-en d'autres sur un mousqueton ou un fermoir rond.</p>
+      <p id="suiteTexte">Gardez cette breloque et ajoutez-en d'autres sur un mousqueton ou un fermoir rond.</p>
       <button class="btn-second" type="button" id="btVersBundle">Créer un bundle avec cette breloque</button>
     </div>
     <div class="suite" id="suiteChaine" hidden>
-      <b>Envie de la porter sur ton sac ?</b>
-      <p>Accroche ta création sur une chaîne de sac en double byzantine.</p>
+      <b>Envie de la porter sur votre sac ?</b>
+      <p>Accrochez votre création sur une chaîne de sac en double byzantine.</p>
       <button class="btn-second" type="button" id="btVersChaine">Ajouter une chaîne de sac</button>
     </div>
     <div class="idees-inline" id="ideesBundle" hidden><h3><span class="ic-etoile"></span>Nos idées de composition</h3><div class="idees-g" id="ideesBundleG"></div></div>
 
     <!-- Bundle : accroche puis breloques -->
     <section class="etape" aria-labelledby="tC" id="etapeChaine" hidden>
-      <h2 id="tC"><span class="num">1</span>Choisis ta chaîne</h2>
+      <h2 id="tC"><span class="num">1</span>Choisissez votre chaîne</h2>
       <p class="collection" id="collectionChaine"></p>
       <div class="chaines" id="chaines"></div>
       <p class="longueur-chaine" id="longueurChaine"></p>
     </section>
     <section class="etape" aria-labelledby="tA" id="etapeAccroche" hidden>
-      <h2 id="tA"><span class="num">1</span>Ton porte-clés</h2>
+      <h2 id="tA"><span class="num">1</span>Votre porte-clés</h2>
       <div class="offre" id="offre" hidden></div>
       <div id="accroches"></div>
     </section>
     <section class="etape" aria-labelledby="tB" id="etapeBreloques" hidden>
-      <h2 id="tB"><span class="num">2</span>Tes breloques</h2>
+      <h2 id="tB"><span class="num">2</span>Vos breloques</h2>
       <div class="liste-breloques" id="listeBreloques"></div>
       <div class="ajouts" id="ajouts"></div>
       <p class="note-bundle" id="noteBundle"></p>
@@ -591,12 +598,12 @@ html.integre.module .perso { padding: 0; }
     <!-- Personnalisation d'une breloque (seule, ou celle choisie dans le bundle) -->
     <div class="edition" id="edition" hidden></div>
     <section class="etape" aria-labelledby="t1" id="etapeModele" hidden>
-      <h2 id="t1"><span class="num">1</span>Ton modèle</h2>
+      <h2 id="t1"><span class="num">1</span>Votre modèle</h2>
       <div class="modeles" id="modeles"></div>
     </section>
     <div class="idees-inline" id="ideesInline" hidden></div>
     <section class="etape" aria-labelledby="tT" id="etapeTexte" hidden>
-      <h2 id="tT"><span class="num">2</span>Ton texte</h2>
+      <h2 id="tT"><span class="num">2</span>Votre texte</h2>
       <div class="texte">
         <div class="palette-titre"><span>Sens des lettres</span></div>
         <div class="segments" id="sensTexte"></div>
@@ -608,7 +615,7 @@ html.integre.module .perso { padding: 0; }
       </div>
     </section>
     <section class="etape" aria-labelledby="t2" id="etapeCouleurs" hidden>
-      <h2 id="t2"><span class="num">2</span>Tes couleurs</h2>
+      <h2 id="t2"><span class="num">2</span>Vos couleurs</h2>
       <div class="parties" id="parties" role="group" aria-label="Parties du bijou"></div>
       <div class="palette" id="palette"></div>
     </section>
@@ -619,12 +626,12 @@ html.integre.module .perso { padding: 0; }
 
 
     <section class="etape" aria-labelledby="t5" id="etapeCommande" hidden>
-      <h2 id="t5"><span class="num">5</span>Ta personnalisation</h2>
+      <h2 id="t5"><span class="num">5</span>Votre personnalisation</h2>
       <div class="recap" id="recap"></div>
       <div class="note-perso">
-        <div class="palette-titre"><span>Ta note « Personnalisation sur mesure »</span></div>
+        <div class="palette-titre"><span>Votre note « Personnalisation sur mesure »</span></div>
         <div class="note-texte" id="note"></div>
-        <p class="aide-note">Elle est jointe automatiquement à ta commande et reste visible dans ton compte client.</p>
+        <p class="aide-note">Elle est jointe automatiquement à votre commande et reste visible dans votre compte client.</p>
       </div>
       <p class="delai" id="delai"></p>
       <p class="erreur" id="erreur" role="alert" hidden></p>
@@ -738,7 +745,7 @@ if (sb) {
   if (echecs.length) { alerteBase = echecs.join(' · '); console.warn('Lecture de la base :', alerteBase); }
   if (MODULE_URL && window.parent !== window && !(c.value?.length && bj.status === 'fulfilled')) {   // fiche produit : sans tes vraies couleurs, on ne vend pas les couleurs d'exemple
     document.getElementById('scene').hidden = true;
-    document.querySelector('.panneau').innerHTML = '<div class="mod mod-panne" role="status"><h1>On prépare tes couleurs…</h1><p>C\'est un peu plus long que d\'habitude. Le configurateur s\'ouvrira tout seul, tu n\'as rien à faire.</p></div>';
+    document.querySelector('.panneau').innerHTML = '<div class="mod mod-panne" role="status"><h1>On prépare vos couleurs…</h1><p>C\'est un peu plus long que d\'habitude. Le configurateur s\'ouvrira tout seul, vous n\'avez rien à faire.</p></div>';
     let essais = 0; try { essais = +sessionStorage.getItem('bn-essais') || 0; sessionStorage.setItem('bn-essais', essais + 1); } catch {}
     setTimeout(() => location.reload(), Math.min(30, 3 * 2 ** essais) * 1000);          // 3 s, 6 s, 12 s, 24 s puis toutes les 30 s
     await new Promise(() => {});
@@ -965,7 +972,7 @@ let scene;
 try { scene = new ScenePerles($('#vue3d'), { catalogue, autoRotation: true }); }
 catch (e) {
   if (!MODULE) throw e;
-  document.documentElement.classList.add('sans-3d'); $('#vue3d').innerHTML = '<p>L\'aperçu 3D ne fonctionne pas sur cet appareil. Tes choix et ta commande marchent normalement.</p>';
+  document.documentElement.classList.add('sans-3d'); $('#vue3d').innerHTML = '<p>L\'aperçu 3D ne fonctionne pas sur cet appareil. Vos choix et votre commande marchent normalement.</p>';
   scene = new Proxy({ controls: { addEventListener() {} }, plates: [], modele: null }, { get: (t, k) => k in t ? t[k] : () => undefined });
 }
 if (MODULE && !document.documentElement.classList.contains('sans-3d')) $('#vue3d canvas').style.touchAction = 'pan-y';   // au doigt : à l'horizontale on tourne, à la verticale la page défile
@@ -1099,6 +1106,7 @@ function fond(c) {
   // url('…') entre apostrophes : des guillemets fermeraient l'attribut style="…" et la pastille resterait blanche
   if (c.finition === 'chainmail') return `center/cover url('${apercuChainmail(c.forme)}')`;
   if (c.finition === 'argile') return `center/cover url('${apercuArgile(c.motif, c.hex)}')`;
+  if (MODULE && c.swatch && /^#?PR/i.test(c.ref || '')) return `center/170% url('${c.swatch}')`;      // photo du bocal : on zoome pour voir les perles
   if (c.swatch || c.texture) return `center/cover url('${c.swatch || c.texture}')`;
   switch (c.finition) {
     case 'metallique': case 'hematite': return `linear-gradient(135deg, #fff9 0%, ${c.hex} 38%, ${c.hex} 62%, #0005 100%)`;
@@ -1201,25 +1209,25 @@ function rendreCadre() {
   document.querySelector('[data-parcours="bundle"]').hidden = !accroches;
   document.querySelector('[data-parcours="chaine"]').hidden = !(CHAINE_ACTIVE && modelesDu('chaine').length);
   $('#ariane').hidden = !p;
-  $('#titre').textContent = p === 'bundle' ? 'Crée ton bundle' : p === 'breloque' ? 'Personnalise ta breloque' : p === 'chaine' ? 'Personnalise ta chaîne de sac' : 'Crée ta breloque';
-  $('#sousTitre').textContent = p === 'bundle' ? 'Choisis ton porte-clés, ajoute tes breloques et personnalise chacune.'
-    : p === 'breloque' || p === 'chaine' ? 'Choisis ton modèle et tes couleurs, ton bijou se met à jour en direct.'
-    : 'Choisis comment commencer, tout se met à jour en direct.';
+  $('#titre').textContent = p === 'bundle' ? 'Créez votre bundle' : p === 'breloque' ? 'Personnalisez votre breloque' : p === 'chaine' ? 'Personnalisez votre chaîne de sac' : 'Créez votre breloque';
+  $('#sousTitre').textContent = p === 'bundle' ? 'Choisissez votre porte-clés, ajoutez vos breloques et personnalisez chacune.'
+    : p === 'breloque' || p === 'chaine' ? 'Choisissez votre modèle et vos couleurs, votre bijou se met à jour en direct.'
+    : 'Choisissez comment commencer, tout se met à jour en direct.';
   $('#arianeTexte').textContent = p === 'bundle' ? '2. Bundle' : p === 'chaine' ? '3. Chaîne de sac' : '1. Breloque seule';
   $('#etapeAccroche').hidden = !accroches || !((p === 'bundle' && principal() < 0) || (p === 'chaine' && auMousqueton().length));
   $('#etapeBreloques').hidden = !(p === 'chaine' || (p === 'bundle' && accroches));
-  $('#tB').lastChild.textContent = p === 'chaine' ? 'Tes breloques sur la chaîne' : 'Tes breloques';
+  $('#tB').lastChild.textContent = p === 'chaine' ? 'Vos breloques sur la chaîne' : 'Vos breloques';
   $('#etapeModele').hidden = !p || p === 'bundle' || p === 'chaine' || modelesDu(p).length < 2;   // bundle : on choisit le modèle avec « + ajouter »
   // bundle : 1 porte-clés · 2 modèle de la breloque choisie (cartes, une seule fois) · 3 tes breloques · puis couleurs et finitions
   const em = $('#etapeModele');
   if (p === 'bundle') { if (em.nextElementSibling !== $('#etapeBreloques')) $('#etapeBreloques').before(em); }
   else if (em.previousElementSibling !== $('#edition')) $('#edition').after(em);
-  $('#t1').lastChild.textContent = p === 'bundle' ? `Modèle de la breloque ${etat.actif + 1}` : 'Ton modèle';
+  $('#t1').lastChild.textContent = p === 'bundle' ? `Modèle de la breloque ${etat.actif + 1}` : 'Votre modèle';
   $('#edition').hidden = !multi() || (p === 'chaine' && etat.actif === 0);
-  if (multi()) $('#edition').innerHTML = p === 'chaine' && etat.actif === 0 ? `Personnalise ta chaîne · ${esc(nomCourt(modeleActif()))}` : `Personnalise la breloque ${etat.actif + (p === 'chaine' ? 0 : 1)} · ${esc(nomCourt(modeleActif()))}`;
+  if (multi()) $('#edition').innerHTML = p === 'chaine' && etat.actif === 0 ? `Personnalisez votre chaîne · ${esc(nomCourt(modeleActif()))}` : `Personnalisez la breloque ${etat.actif + (p === 'chaine' ? 0 : 1)} · ${esc(nomCourt(modeleActif()))}`;
   $('#suite').hidden = p !== 'breloque' || !accroches;
   $('#suiteChaine').hidden = !(CHAINE_ACTIVE && modelesDu('chaine').length && (p === 'breloque' || p === 'bundle'));
-  if (offre) $('#suiteTexte').textContent = `Garde cette breloque et ajoutes-en d'autres sur un porte-clés. Offre : le ${nomFermoir(offre.piece).toLowerCase()} est offert dès ${offre.min} breloques à ${euros(offre.prixMin)}.`;
+  if (offre) $('#suiteTexte').textContent = `Gardez cette breloque et ajoutez-en d'autres sur un porte-clés. Offre : le ${nomFermoir(offre.piece).toLowerCase()} est offert dès ${offre.min} breloques à ${euros(offre.prixMin)}.`;
   $('#etapeCommande').hidden = !p;
 }
 
@@ -1240,7 +1248,7 @@ function rendreAccroches() {
     <div class="compo">${n > 1 ? `<div class="compo-titre"><b>Porte-clés ${k + 1}</b>${k ? `<button class="x" type="button" data-retirer="${k}" aria-label="Retirer le porte-clés ${k + 1}">×</button>` : ''}</div>` : ''}
       <div class="segments">${segs(k)}</div>
       ${n > 1 ? (() => { const ind = etat.breloques.map((b, i) => i).filter(i => !(etat.parcours === 'chaine' && i === 0) && !surChaine(etat.breloques[i], i) && !surMousqSeule(etat.breloques[i], i) && compoDe(etat.breloques[i], i) === k);
-        return `<p class="compo-contenu">${ind.length ? 'Breloques : ' + ind.map(i => esc((i + (etat.parcours === 'chaine' ? 0 : 1)) + ' · ' + nomCourt(modeleDe(etat.breloques[i].slug)))).join(', ') : 'Aucune breloque pour l\'instant'} <span class="dim">— change-les avec les pastilles « Porte-clés 1, 2… » dans Tes breloques</span></p>`; })() : ''}
+        return `<p class="compo-contenu">${ind.length ? 'Breloques : ' + ind.map(i => esc((i + (etat.parcours === 'chaine' ? 0 : 1)) + ' · ' + nomCourt(modeleDe(etat.breloques[i].slug)))).join(', ') : 'Aucune breloque pour l\'instant'} <span class="dim">— changez-les avec les pastilles « Porte-clés 1, 2… » dans Vos breloques</span></p>`; })() : ''}
       ${peutSurSac ? `<div class="puces"><button type="button" class="puce" data-csur="${k}" data-v="0" aria-pressed="${!c.surChaine}">Au mousqueton de la chaîne</button><button type="button" class="puce" data-csur="${k}" data-v="1" aria-pressed="${!!c.surChaine}">Sur la chaîne <span class="dim">(anneau de 10 mm)</span></button></div>` : ''}
     </div>`).join('')
     + `<button class="ajout-compo" type="button" id="btCompo">＋ Ajouter un porte-clés</button>`
@@ -1249,13 +1257,13 @@ function rendreAccroches() {
   const nomR = nomFermoir(offre?.piece).toLowerCase(), manque = offre ? Math.max(0, (offre.min ?? 2) - nbQualifiees()) : 0;
   const lignes = [];
   const dejaO = offresDuPanier();
-  if (dejaO['porte-cles']) lignes.push(esc(`L'offre porte-clés (rond ou mousqueton) est déjà utilisée dans ton panier (${dejaO['porte-cles']}) : une seule par commande.`));
-  else if (f.rondOk && f.mqOk) lignes.push(`Tu as droit à deux offres, non cumulables : <label><input type="radio" name="offreChoix" value="mousqueton" ${f.choisie === 'mousqueton' ? 'checked' : ''}> ${esc(OFFRES.mousqueton.libelle || 'mousqueton offert')}</label> <label><input type="radio" name="offreChoix" value="rond" ${f.choisie === 'rond' ? 'checked' : ''}> ${esc(offre.libelle || nomR + ' offert')}</label>`);
-  else if (f.choisie === 'rond') lignes.push(esc(`Offre appliquée : ton ${nomR} est offert.`));
+  if (dejaO['porte-cles']) lignes.push(esc(`L'offre porte-clés (rond ou mousqueton) est déjà utilisée dans votre panier (${dejaO['porte-cles']}) : une seule par commande.`));
+  else if (f.rondOk && f.mqOk) lignes.push(`Vous avez droit à deux offres, non cumulables : <label><input type="radio" name="offreChoix" value="mousqueton" ${f.choisie === 'mousqueton' ? 'checked' : ''}> ${esc(OFFRES.mousqueton.libelle || 'mousqueton offert')}</label> <label><input type="radio" name="offreChoix" value="rond" ${f.choisie === 'rond' ? 'checked' : ''}> ${esc(offre.libelle || nomR + ' offert')}</label>`);
+  else if (f.choisie === 'rond') lignes.push(esc(`Offre appliquée : votre ${nomR} est offert.`));
   else if (f.choisie === 'mousqueton') lignes.push(esc(`Offre appliquée : ${OFFRES.mousqueton.libelle || 'mousqueton offert'}.`));
   else {
     if (offre && manque) lignes.push(esc(`Offre : ${nomR} offert dès ${offre.min} breloques à ${euros(offre.prixMin)}. Encore ${manque} à ajouter.`));
-    else if (offre && !f.items.some(a => a.pieces.includes(offre.piece))) lignes.push(esc(`Tu as droit au ${nomR} offert : choisis « ${choixOffre()?.libelle || 'Rond'} » pour en profiter.`));
+    else if (offre && !f.items.some(a => a.pieces.includes(offre.piece))) lignes.push(esc(`Vous avez droit au ${nomR} offert : choisissez « ${choixOffre()?.libelle || 'Rond'} » pour en profiter.`));
 
   }
   if (!f.mqOk && !dejaO['porte-cles']) {
@@ -1263,10 +1271,10 @@ function rendreAccroches() {
     const om = OFFRES.mousqueton, minA = om.minAchat ?? 25, manqueA = Math.max(0, minA - achatHorsMousqueton(f.items));
     if (om.active !== false && choixPivot() && (n > 1 || etat.mousq))
       lignes.push(esc(`Offre : ${(om.libelle || 'mousqueton offert').toLowerCase()} avec ${om.minBundles ?? 2} porte-clés (au choix) montés dessus, dès ${euros(minA)} de breloques (porte-clés non compris).`)
-        + (manqueA > 0 ? esc(` Encore ${euros(manqueA)} de breloques.`) : !etat.mousq ? esc(' Choisis « Sur un mousqueton ».') : ''));
+        + (manqueA > 0 ? esc(` Encore ${euros(manqueA)} de breloques.`) : !etat.mousq ? esc(' Choisissez « Sur un mousqueton ».') : ''));
   }
   { const o = OFFRES.lettres, rp = remisesLettres(); if (o && o.active !== false && etat.breloques.some(b => estLettres(modeleDe(b.slug))))
-    lignes.push(dejaO.lettres ? esc(`La breloque lettre offerte est déjà utilisée dans ton panier (${dejaO.lettres}) : une par commande.`)
+    lignes.push(dejaO.lettres ? esc(`La breloque lettre offerte est déjà utilisée dans votre panier (${dejaO.lettres}) : une par commande.`)
       : rp.length ? esc(`Offre appliquée : ${rp[0].libelle}.`) : esc(`Offre : une breloque lettre offerte dès ${o.min ?? 3} breloques à ${euros(o.prixMin ?? 15)} ou plus (une par commande).`)); }
   $('#offre').hidden = !lignes.length || (!offre && OFFRES.mousqueton.active === false && OFFRES.lettres.active === false);
   $('#offre').className = 'offre' + (f.choisie ? '' : ' attente');
@@ -1322,10 +1330,10 @@ function rendreListeBreloques() {
   $('#ajouts').className = 'ajouts cases';
   $('#ajouts').innerHTML = n < max ? modelesDu('bundle').map(m => `<button class="ajout-case" type="button" data-ajout="${esc(m.slug)}">${ICONES[typeIcone(m)]}<b>+ ${esc(nomCourt(m))}</b><span>${prixModeleTxt(m)}</span></button>`).join('') : '';
   const peut = chaineAccueil() >= 0;
-  $('#noteBundle').textContent = ch ? 'Ajoute des breloques : elles s\'accrochent au mousqueton de la chaîne' + (peut ? ', ou coche « sur la chaîne » pour les répartir le long de la chaîne' : '') + '. Touche une pièce pour la personnaliser.'
-    : peut && n < max ? 'Coche « sur la chaîne » pour accrocher une breloque à ta mini chaîne plutôt qu\'au porte-clés. Touche une breloque pour la personnaliser.'
-    : n >= max ? `Ton porte-clés est complet (${max} breloques).`
-    : (max === Infinity ? 'Ajoute autant de breloques que tu veux. ' : `Jusqu'à ${max} breloques. `) + 'Touche une breloque pour la personnaliser.';
+  $('#noteBundle').textContent = ch ? 'Ajoutez des breloques : elles s\'accrochent au mousqueton de la chaîne' + (peut ? ', ou cochez « sur la chaîne » pour les répartir le long de la chaîne' : '') + '. Touchez une pièce pour la personnaliser.'
+    : peut && n < max ? 'Cochez « sur la chaîne » pour accrocher une breloque à votre mini chaîne plutôt qu\'au porte-clés. Touchez une breloque pour la personnaliser.'
+    : n >= max ? `Votre porte-clés est complet (${max} breloques).`
+    : (max === Infinity ? 'Ajoutez autant de breloques que vous voulez. ' : `Jusqu'à ${max} breloques. `) + 'Touchez une breloque pour la personnaliser.';
   $('#listeBreloques').querySelectorAll('[data-i]').forEach(el => {
     const choisir = () => { etat.actif = +el.dataset.i; toutRendre(); defiler($('#edition'), { behavior: 'smooth', block: 'start' }); };
     el.addEventListener('click', e => { if (!e.target.closest('[data-suppr]')) choisir(); });
@@ -1606,7 +1614,7 @@ function rendreIdeesInline(liste) {
   if (nouvelles) rendre3D();
   const actuelles = brel().couleurs;
   el.innerHTML = `<h3><span class="ic-etoile">${ETOILE}</span>Idées · ${esc(nomCourt(m))} : nos modèles</h3><div class="idees-g">${liste.map((x, i) =>
-    carteIdee(imgs[i], x.nom, fichePanier ? null : x.prix, `data-idee-b="${i}"`).replace('class="idee"', `class="idee${memeCouleurs(x.breloque.couleurs, actuelles) ? ' choisie' : ''}"`)).join('')}</div>`
+    carteIdee(imgs[i], nomIdee(x), fichePanier ? null : x.prix, `data-idee-b="${i}"`).replace('class="idee"', `class="idee${memeCouleurs(x.breloque.couleurs, actuelles) ? ' choisie' : ''}"`)).join('')}</div>`
     + (peutCreer ? `<button type="button" class="bt-alt" id="btAlt">＋ Enregistrer ces couleurs comme nouvelle idée</button>` : '');
   $('#btAlt')?.addEventListener('click', () => enregistrerAlternative(false));
   el.querySelectorAll('[data-idee-b]').forEach(b => b.addEventListener('click', () => {
@@ -1683,7 +1691,7 @@ function rendreTexte() {
     .map(([v, l, d]) => `<button class="segment" type="button" data-mode="${v}" aria-pressed="${t.mode === v}"><b>${l}</b><span>${d}</span></button>`).join('');
   const champ = (i, ph) => `<input id="mot${i}" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="${max}" placeholder="${ph}" value="${esc(t.mots[i] || '')}" aria-label="Mot ${i + 1}">`;
   $('#mots').className = 'mots' + (t.mode === 1 ? ' un' : '');
-  $('#mots').innerHTML = t.mode === 1 ? champ(0, 'Ton mot') : champ(0, 'Mot 1') + `<span class="sep">${ETOILE.replace('class="etoile"', '')}</span>` + champ(1, 'Mot 2');
+  $('#mots').innerHTML = t.mode === 1 ? champ(0, 'Votre mot') : champ(0, 'Mot 1') + `<span class="sep">${ETOILE.replace('class="etoile"', '')}</span>` + champ(1, 'Mot 2');
   const majCompteur = () => {
     const v = verifierTexte(t, max);
     $('#compteur').innerHTML = `<span class="${v.erreur ? 'ko' : ''}">${esc(v.erreur || 'Lettres A à Z, sans accents ni chiffres.')}</span><b class="${v.n > max ? 'ko' : ''}">${v.n} / ${max}</b>`;
@@ -1743,7 +1751,7 @@ function rendrePalette() {
       ${(() => { const l = couleursProposees(z, catalogue, parties), fam = [...new Set(l.map(c => c.famille).filter(Boolean))];
         return fam.length > 1 ? fam.map((f, k) => `${k ? `<div class="famille-titre">${esc(f)}</div>` : ''}<div class="pastilles" data-zone="${esc(z.id)}">${pastilles(l.filter(c => c.famille === f), b.couleurs[z.id], 'data-ref')}</div>`).join('')
           : `<div class="pastilles" data-zone="${esc(z.id)}">${pastilles(l, b.couleurs[z.id], 'data-ref')}</div>`; })()}
-      ${parRef[b.couleurs[z.id]]?.enStock === false ? '<p class="legende-rupture">Cette couleur est en rupture de stock : choisis-en une autre pour commander.</p>'
+      ${parRef[b.couleurs[z.id]]?.enStock === false ? '<p class="legende-rupture">Cette couleur est en rupture de stock : choisissez-en une autre pour commander.</p>'
         : couleursProposees(z, catalogue, parties).some(c => c.enStock === false) ? '<p class="legende-rupture">Les couleurs barrées sont en rupture de stock.</p>' : ''}
     </div>`).join('');
   $('#palette').querySelectorAll('[data-zone]').forEach(box => box.querySelectorAll('[data-ref]').forEach(p => p.addEventListener('click', () => {
@@ -1809,7 +1817,7 @@ function rendreOptions() {
    MODULE D'UNE FICHE PRODUIT (?module=poisson-sardine)
    Une seule breloque, une étape par choix : l'étape ouverte se referme quand on passe à la suivante.
    Les idées de couleurs, les prix, l'enregistrement et le panier sont ceux du configurateur complet.
-   Bundle : à la fin, des créations sans personnalisation (tes produits Shopify : arête, argile, chainmail…) ; la chaîne de sac jamais.
+   Bundle : à la fin, des créations sans personnalisation (vos produits Shopify : arête, argile, chainmail…) ; la chaîne de sac jamais.
    ------------------------------------------------------------------ */
 const mod = { ouverte: null, vues: new Set(), cles: [] };
 function demarrerModule() {
@@ -1833,10 +1841,10 @@ function etapesModule() {
 }
 function monterModule() {
   const m = modeleActif();
-  $('#mod').hidden = false;
+  $('#mod').hidden = false; $('#modAttente')?.remove();
   rendreOptions();
   const etapes = etapesModule();
-  $('#mod').innerHTML = `<div class="mod-tete"><h1>Personnalise ton ${esc(nomCourt(m).toLowerCase())}</h1></div>`
+  $('#mod').innerHTML = `<div class="mod-tete"><h1>Personnalisez votre ${esc(nomCourt(m).toLowerCase())}</h1></div>`
     + etapes.map((e, i) => `<section class="pas" data-pas="${esc(e.cle)}" data-court="${esc(e.court || e.nom.toLowerCase())}"><h2><button class="pas-bt" type="button" id="pb${i}" aria-expanded="false" aria-controls="pc${i}">
         <span class="n">${i + 1}</span><span class="t">${esc(e.nom)}</span><span class="c"></span><span class="f" aria-hidden="true"></span></button></h2>
       <div class="pas-corps" id="pc${i}" role="region" aria-labelledby="pb${i}"><div class="pas-in" inert><div class="pas-pad"><div class="contenu"></div></div></div></div></section>`).join('')
@@ -1845,7 +1853,7 @@ function monterModule() {
   corps('idees')?.append($('#ideesInline')); corps('options')?.append($('#options'));
   // dernière étape : récapitulatif, note repliée ; le total et le bouton principal restent toujours visibles dans la barre du bas
   const fin = corps('fin'), pli = document.createElement('details'); fin.classList.add('fin');
-  pli.className = 'note-pli'; pli.innerHTML = '<summary>Voir la note jointe à ta commande</summary>'; $('.note-perso .palette-titre').remove(); pli.append($('.note-perso'));
+  pli.className = 'note-pli'; pli.innerHTML = '<summary>Voir la note jointe à votre commande</summary>'; $('.note-perso .palette-titre').remove(); pli.append($('.note-perso'));
   const ok = document.createElement('p'); ok.id = 'valideOk'; ok.className = 'valide-ok'; ok.hidden = true; ok.setAttribute('role', 'status');
   fin.append($('#merci'), ok, $('#recap'), pli, $('#delai'), $('.actions-note'), $('#panierPerso'), $('#mesPerso'));
   $('.mod-erreur').append($('#erreur')); $('.mod-barre').append($('#btPanier'));
@@ -1886,6 +1894,7 @@ function pastillesRangees(liste, choisi) {
   return `<div class="fams">${FAMILLES_PASTILLES.map(f => [f, liste.filter(c => familleCouleur(c) === f)]).filter(([, l]) => l.length)
     .map(([f, l]) => `<div class="fam" role="group" aria-label="${f}"><span>${f}</span><div class="pastilles">${pastilles(l, choisi, 'data-ref')}</div></div>`).join('')}</div>`;
 }
+const nomIdee = i => { const n = String(i?.nom || '').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
 const nomPerle = c => { const n = String(c?.nom || '').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
 function rendreModule() {
   if (!mod.pret) return;
@@ -1896,7 +1905,7 @@ function rendreModule() {
     const p = document.querySelector(`.pas[data-pas="${CSS.escape(e.cle)}"]`); if (!p) continue;
     const c = p.querySelector('.c');
     if (e.cle === 'bundle') { const n = nbExtras(); c.innerHTML = `<span>${n ? n + (n > 1 ? ' créations' : ' création') : 'facultatif'}</span>`; } else if (e.cle === 'idees') {
-      c.innerHTML = `<span>${esc(idee ? idee.nom : 'Tes couleurs')}</span>`;
+      c.innerHTML = `<span>${esc(idee ? nomIdee(idee) : 'Vos couleurs')}</span>`;
       p.querySelectorAll('.idee.choisie').forEach(x => { if (!x.querySelector('.etoile')) x.insertAdjacentHTML('beforeend', ETOILE); });
     } else if (e.cle === 'options') {
       const optF = (m.options || []).find(o => o.type === 'fermoir'), ch = optF?.choix?.find(x => x.ref === b.options[optF.id]);
@@ -1911,7 +1920,7 @@ function rendreModule() {
       corps.dataset.sig = sig; corps.style.cssText = 'display:grid;gap:16px';
       corps.innerHTML = e.zones.map(z => { const l = couleursProposees(z, catalogue, parties), cur = parRef[b.couleurs[z.id]];
         return `<div class="sous-choix" data-zone="${esc(z.id)}">${e.zones.length > 1 ? `<h3>${esc(z.libelle || z.nom)}</h3>` : ''}
-          <p class="nuance"><b data-nuance>${esc(nomPerle(cur))}</b>${cur?.enStock === false ? '<span class="rupture">en rupture, choisis-en une autre</span>' : ''}</p>
+          <p class="nuance"><b data-nuance>${esc(nomPerle(cur))}</b>${cur?.enStock === false ? '<span class="rupture">en rupture, choisissez-en une autre</span>' : ''}</p>
           <div style="margin-top:12px">${pastillesRangees(l, b.couleurs[z.id])}</div>
           ${l.some(x => x.enStock === false) ? '<p class="legende-rupture">Les couleurs barrées sont en rupture de stock.</p>' : ''}</div>`; }).join('');
       if (foc && zf) corps.querySelector(`[data-zone="${CSS.escape(zf)}"] [data-ref="${CSS.escape(foc)}"]`)?.focus({ preventScroll: true });
@@ -1962,7 +1971,7 @@ function compteur(x, nom) {
 function rendreBundle() {
   const el = $('#bundleProduits'); if (!el) return;
   const act = el.contains(document.activeElement) ? document.activeElement : null, foc = act && [act.closest('[data-extra]')?.dataset.extra, act.dataset.q, act.dataset.menu];
-  el.innerHTML = `<p class="bundle-intro">Facultatif : ajoute des créations à ton ${esc(nomCourt(modeleActif()).toLowerCase())}. Elles sont fabriquées à la commande.</p><div class="bmenus">` + mod.complements.map((c, i) => {
+  el.innerHTML = `<p class="bundle-intro">Facultatif : ajoutez des créations à votre ${esc(nomCourt(modeleActif()).toLowerCase())}. Elles sont fabriquées à la commande.</p><div class="bmenus">` + mod.complements.map((c, i) => {
     if (c.choix.length === 1) { const x = c.choix[0], nom = x.nom ? c.titre + ' ' + x.nom : c.titre;      // sans variante : une simple ligne
       return `<div class="bmenu ${mod.extras[x.id] ? 'pris' : ''}"><div class="bl seul" data-extra="${esc(x.id)}">${vignetteProduit(x, c.titre)}<span class="bl-t"><b>${esc(nom)}</b><small>${euros(x.prix)}</small></span>${compteur(x, nom)}</div></div>`; }
     const o = mod.menu === i, pris = c.choix.filter(x => mod.extras[x.id]), prix = c.choix.map(x => x.prix), min = Math.min(...prix);
@@ -2033,7 +2042,7 @@ function recapModule() {
     <div class="total"><span>Total</span><b>${euros(total)}</b></div>`;
   if (!fichePanier) return;
   $('#btPanier').textContent = mod.valide ? 'Ajouter au panier' : 'Valider mes choix';
-  const ok = $('#valideOk'); ok.hidden = !mod.valide; if (mod.valide) ok.innerHTML = ETOILE + `<span><b>Personnalisation ${esc(valide?.numero || '')} validée</b>Vérifie le récapitulatif, puis ajoute-la à ton panier.</span>`;
+  const ok = $('#valideOk'); ok.hidden = !mod.valide; if (mod.valide) ok.innerHTML = ETOILE + `<span><b>Personnalisation ${esc(valide?.numero || '')} validée</b>Vérifiez le récapitulatif, puis ajoutez-la à votre panier.</span>`;
 }
 
 /* ---------- prix, récapitulatif, envoi ---------- */
@@ -2060,8 +2069,8 @@ function rendreRecap() {
     <ul>${lignes.map(([a, b]) => `<li><span>${esc(a)}</span><span>${esc(b)}</span></li>`).join('')}</ul>
     ${det.length > 1 ? `<details class="detail-prix" open><summary>Détail des prix</summary><ul>${det.map(d => `<li><span>${esc(d.libelle.trim())}</span><span>${d.prix < 0 ? '−' + euros(-d.prix) : euros(d.prix)}</span></li>`).join('')}</ul></details>` : ''}
     ${(() => { if (!PANIER_SHOPIFY || !shopifyPret || fichePanier) return ''; const mc = montantCommande(total), r = remisePalier(mc), suiv = palierSuivant(mc);
-      return (r ? `<p class="palier ok">−${r.pct} % sur ta commande dès ${euros(r.seuil)} : −${euros(r.montant)}${mc > total + 0.01 ? ' (avec ton panier)' : ''}, déduit au paiement</p>` : '')
-        + (suiv ? `<p class="palier">Encore ${euros(suiv.seuil - mc)} pour −${suiv.pct} % sur ta commande</p>` : ''); })()}
+      return (r ? `<p class="palier ok">−${r.pct} % sur votre commande dès ${euros(r.seuil)} : −${euros(r.montant)}${mc > total + 0.01 ? ' (avec votre panier)' : ''}, déduit au paiement</p>` : '')
+        + (suiv ? `<p class="palier">Encore ${euros(suiv.seuil - mc)} pour −${suiv.pct} % sur votre commande</p>` : ''); })()}
     <div class="total"><span>Total</span><b>${euros(total)}</b></div>`;
   if ($('#prixBouton')) $('#prixBouton').textContent = '· ' + euros(total);      // module : le bouton a son propre texte (valider / ajouter)
   // toute modification après enregistrement repart sur une nouvelle personnalisation
@@ -2078,7 +2087,7 @@ function rendreRecap() {
 function toutRendre() {
   const mA = modeleActif();
   { const bp = document.getElementById('btPhoto3D'); if (bp) bp.hidden = !sbAdmin || !etat.parcours; }   // dans l'app seulement
-  $('#t2').lastChild.textContent = estArgile(mA) ? 'Ton motif' : estChainmail(mA) ? 'Ton chainmail' : estPerleCulture(mA) ? 'Ta perle' : 'Tes couleurs';
+  $('#t2').lastChild.textContent = estArgile(mA) ? 'Votre motif' : estChainmail(mA) ? 'Votre chainmail' : estPerleCulture(mA) ? 'Votre perle' : 'Vos couleurs';
   rendreCadre(); rendreAccroches(); rendreListeBreloques();
   rendreChaines(); rendreModeles(); rendreTexte(); rendreParties(); rendrePalette(); rendreOptions(); rendreRecap(); rendreIdees();
   // numérotation des étapes visibles (le bandeau d'édition sépare bundle et breloque)
@@ -2190,7 +2199,7 @@ async function enregistrer() {
       etat.actif = i; const m = modeleDe(b.slug), z = (m.zones || []).find(x => x.id === ep[0].zone);
       b.actif = z?.groupe || z?.id || b.actif; toutRendre();
       if (MODULE) ouvrirEtape('z:' + b.actif); else defiler($('#palette'), { behavior: 'smooth', block: 'center' });
-      const e = new Error('rupture'); e.detail = `${ep.map(x => x.nom + ' (' + x.zoneNom + ')').join(', ')} : en rupture de stock, choisis une autre couleur.`; throw e;
+      const e = new Error('rupture'); e.detail = `${ep.map(x => x.nom + ' (' + x.zoneNom + ')').join(', ')} : en rupture de stock, choisissez une autre couleur.`; throw e;
     }
   }
   const choix = choixActuels(), lignes = calcul();
@@ -2270,7 +2279,7 @@ function afficherEnregistree(titre, texte) {
   $('#merci').hidden = false;
   $('#merci').innerHTML = `${ETOILE.replace('class="etoile"', 'width="44" height="44"')}<h3>${esc(titre)}</h3>
     <span class="numero">${esc(valide.numero)}</span><p>${esc(texte)}</p>
-    ${lien ? `<div class="lien-reprise">Ton lien pour la retrouver plus tard :<code id="lien">${esc(lien)}</code><button type="button" id="btLien">Copier le lien</button></div>` : ''}
+    ${lien ? `<div class="lien-reprise">Votre lien pour la retrouver plus tard :<code id="lien">${esc(lien)}</code><button type="button" id="btLien">Copier le lien</button></div>` : ''}
     ${sb ? '' : '<p><em>Aperçu : rien n\'a été enregistré.</em></p>'}`;
   $('#btLien')?.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(lien); $('#btLien').textContent = 'Lien copié'; }
@@ -2280,7 +2289,7 @@ function afficherEnregistree(titre, texte) {
 function rendreMesPerso() {
   const liste = lireLocal('bn-perso-enregistrees', []).map((x, i) => ({ ...x, i })).filter(x => !MODULE || (x.choix?.breloques?.length === 1 && x.choix.parcours !== 'bundle' && x.choix.breloques[0].modele === MODULE));
   $('#mesPerso').hidden = !liste.length;
-  $('#mesPerso').innerHTML = '<h3>Tes personnalisations enregistrées</h3>' + liste.map(x => `
+  $('#mesPerso').innerHTML = '<h3>Vos personnalisations enregistrées</h3>' + liste.map(x => `
     <div class="ligne-perso"><span>${esc(x.numero)} · ${esc(x.resume)} · ${euros(x.total)}</span><button class="btn-second" type="button" data-reprendre="${x.i}">Reprendre</button></div>`).join('');
   $('#mesPerso').querySelectorAll('[data-reprendre]').forEach(b => b.addEventListener('click', () => {
     const x = lireLocal('bn-perso-enregistrees', [])[+b.dataset.reprendre];
@@ -2290,8 +2299,8 @@ function rendreMesPerso() {
 const erreur = msg => { $('#erreur').textContent = msg; $('#erreur').hidden = !msg; };
 $('#btEnregistrer').addEventListener('click', async () => {
   erreur(''); $('#btEnregistrer').disabled = true;
-  try { await enregistrer(); afficherEnregistree('Personnalisation enregistrée', 'Tu peux la reprendre à tout moment, depuis ce lien ou depuis cet appareil.'); }
-  catch (x) { if (x.message === 'rupture') erreur(x.detail); else if (x.message !== 'texte') { console.error(x); erreur('L\'enregistrement n\'a pas abouti. Réessaie dans un instant.'); } else erreur('Le texte de ta breloque lettre est à corriger.'); }
+  try { await enregistrer(); afficherEnregistree('Personnalisation enregistrée', 'Vous pouvez la reprendre à tout moment, depuis ce lien ou depuis cet appareil.'); }
+  catch (x) { if (x.message === 'rupture') erreur(x.detail); else if (x.message !== 'texte') { console.error(x); erreur('L\'enregistrement n\'a pas abouti. Réessayez dans un instant.'); } else erreur('Le texte de votre breloque lettre est à corriger.'); }
   finally { $('#btEnregistrer').disabled = false; }
 });
 /* Paiement Shopify : la personnalisation devient une commande provisoire Shopify (prix calculé,
@@ -2315,7 +2324,7 @@ function rendrePanier() {
   el.hidden = !l.length || !PANIER_SHOPIFY || !sb || !shopifyPret || !!fichePanier;      // fiche produit : c'est le panier de la boutique
   if (el.hidden) return;
   const brut = Math.round(l.reduce((t, x) => t + (+x.total || 0), 0) * 100) / 100, rp = remisePalier(brut), tot = Math.round((brut - (rp?.montant || 0)) * 100) / 100;
-  el.innerHTML = `<h3>Ton panier · ${l.length} personnalisation${l.length > 1 ? 's' : ''}</h3>
+  el.innerHTML = `<h3>Votre panier · ${l.length} personnalisation${l.length > 1 ? 's' : ''}</h3>
     ${l.map(x => `<div class="ligne-perso"><span>${esc(x.numero)} · ${esc(x.resume)} · ${euros(x.total)}</span><button class="btn-second" type="button" data-retirer-panier="${esc(x.numero)}">Retirer</button></div>`).join('')}
     ${rp ? `<p class="palier ok">Remise sur la commande dès ${euros(rp.seuil)} : −${rp.pct} % (−${euros(rp.montant)})</p>` : ''}
     <p class="dim">Chaque personnalisation garde sa propre note. Les offres ne comptent qu'une fois par commande.</p>
@@ -2336,15 +2345,15 @@ function rendrePanier() {
       else if (onglet && !onglet.closed) onglet.location.href = d.url;
       ecrirePanier([]); rendrePanier();
       $('#merci').hidden = false;
-      $('#merci').innerHTML = `${ETOILE.replace('class="etoile"', 'width="44" height="44"')}<h3>Paiement ouvert</h3><p>${esc('Termine ta commande sur la page de paiement sécurisée qui vient de s\'ouvrir (' + (d.numeros || []).join(', ') + ').')}</p>
+      $('#merci').innerHTML = `${ETOILE.replace('class="etoile"', 'width="44" height="44"')}<h3>Paiement ouvert</h3><p>${esc('Terminez votre commande sur la page de paiement sécurisée qui vient de s\'ouvrir (' + (d.numeros || []).join(', ') + ').')}</p>
         <p><a class="btn-envoi" href="${esc(d.url)}" target="_blank" rel="noopener">Ouvrir le paiement</a></p>`;
-    } catch (x) { try { onglet?.close(); } catch {} console.error(x); erreur('Le paiement n\'a pas pu s\'ouvrir. Réessaie dans un instant.'); }
+    } catch (x) { try { onglet?.close(); } catch {} console.error(x); erreur('Le paiement n\'a pas pu s\'ouvrir. Réessayez dans un instant.'); }
   });
 }
 /* fiche produit : la note (couleur de chaque partie, n° BN-P-…) et les suppléments partent dans le VRAI panier Shopify */
 function lignePanier() {
   const b = brel(), m = modeleActif(), idee = ideesPour(m).find(x => memeCouleurs(x.breloque.couleurs, b.couleurs));
-  const p = { 'Personnalisation sur mesure': valide.numero, 'Modèle': idee ? idee.nom : 'Couleurs au choix' }, supplements = [];
+  const p = { 'Personnalisation sur mesure': valide.numero, 'Modèle': idee ? nomIdee(idee) : 'Couleurs au choix' }, supplements = [];
   for (const x of boutonsDe(m)) p[x.nom] = x.zones.map(z => nomPerle(parRef[b.couleurs[z.id]])).join(' et ');
   for (const o of m.options || []) {
     const ref = b.options[o.id]; if (!ref) continue;
@@ -2365,23 +2374,23 @@ $('#btPanier').addEventListener('click', async ev => {
     window.parent.postMessage(lignePanier(), '*');     // 2e temps : le panier Shopify, qui confirme en retour
     $('#btPanier').textContent = 'Ajout au panier…';
     clearTimeout(enregistrer.t);
-    enregistrer.t = setTimeout(() => { $('#btPanier').disabled = false; rendreModule(); erreur('Le panier ne répond pas. Réessaie dans un instant.'); }, 20000);
-  } catch (x) { $('#btPanier').disabled = false; if (x.message === 'rupture') erreur(x.detail); else { console.error(x); erreur('La validation n\'a pas abouti. Réessaie dans un instant.'); } }
+    enregistrer.t = setTimeout(() => { $('#btPanier').disabled = false; rendreModule(); erreur('Le panier ne répond pas. Réessayez dans un instant.'); }, 20000);
+  } catch (x) { $('#btPanier').disabled = false; if (x.message === 'rupture') erreur(x.detail); else { console.error(x); erreur('La validation n\'a pas abouti. Réessayez dans un instant.'); } }
 });
 $('#btPanier').addEventListener('click', async () => {
   erreur(''); $('#btPanier').disabled = true;
   if (PANIER_SHOPIFY && sb && shopifyPret) {
     try { await enregistrer(); ajouterAuPanierLocal();
-      afficherEnregistree('Ajoutée à ton panier', 'Tu peux payer maintenant, ou créer une autre personnalisation pour la même commande.'); }
-    catch (x) { if (x.message === 'rupture') erreur(x.detail); else if (x.message !== 'texte') { console.error(x); erreur('Le paiement n\'a pas pu s\'ouvrir. Réessaie dans un instant.'); } else erreur('Le texte de ta breloque lettre est à corriger.'); }
+      afficherEnregistree('Ajoutée à votre panier', 'Vous pouvez payer maintenant, ou créer une autre personnalisation pour la même commande.'); }
+    catch (x) { if (x.message === 'rupture') erreur(x.detail); else if (x.message !== 'texte') { console.error(x); erreur('Le paiement n\'a pas pu s\'ouvrir. Réessayez dans un instant.'); } else erreur('Le texte de votre breloque lettre est à corriger.'); }
     finally { $('#btPanier').disabled = false; }
     return;
   }
   try {
     await enregistrer();
     // paiement pas encore relié : la personnalisation est enregistrée (n° et lien de reprise)
-    afficherEnregistree('Personnalisation enregistrée', 'Le paiement en ligne arrive bientôt : garde ce numéro et ce lien pour la retrouver.');
-  } catch (x) { if (x.message === 'rupture') erreur(x.detail); else if (x.message !== 'texte') { console.error(x); erreur('L\'ajout n\'a pas abouti. Réessaie dans un instant.'); } else erreur('Le texte de ta breloque lettre est à corriger.'); }
+    afficherEnregistree('Personnalisation enregistrée', 'Le paiement en ligne arrive bientôt : gardez ce numéro et ce lien pour la retrouver.');
+  } catch (x) { if (x.message === 'rupture') erreur(x.detail); else if (x.message !== 'texte') { console.error(x); erreur('L\'ajout n\'a pas abouti. Réessayez dans un instant.'); } else erreur('Le texte de votre breloque lettre est à corriger.'); }
   finally { $('#btPanier').disabled = false; }
 });
 /* messages de la section Shopify : adresse de la page, lien de reprise (?perso=…) */
@@ -2391,7 +2400,7 @@ window.addEventListener('message', async e => {
   if (d.type === 'bona-nodi:ajoute' && valide && d.numero === valide.numero) {
     clearTimeout(enregistrer.t); $('#merci').dataset.ok = '1'; $('#btPanier').disabled = false;
     if (MODULE) { extrasLocal({}); rendreModule(); }
-    afficherEnregistree('C\'est dans ton panier !', 'Ta note de personnalisation suit ta commande et reste visible dans ton compte.');
+    afficherEnregistree('C\'est dans votre panier !', 'Votre note de personnalisation suit votre commande et reste visible dans votre compte.');
   }
   if (d.type === 'bona-nodi:erreur' && valide && d.numero === valide.numero) { clearTimeout(enregistrer.t); $('#btPanier').disabled = false; if (MODULE) rendreModule(); erreur(String(d.message || 'Le panier n\'a pas accepté l\'article.')); }
   if (d.type === 'bona-nodi:page') {
@@ -2455,7 +2464,7 @@ if (!(clePerso && await reprendre(clePerso)) && !params.get('parcours') && !para
   const b = brouillonDepart, memes = MODULE && b?.breloques?.[0] && JSON.stringify(b.breloques) === JSON.stringify(choixActuels().breloques);   // rien n'avait été changé
   if (b && !memes && restaurer(b)) {
     $('#reprise').hidden = false;
-    $('#reprise').innerHTML = `<span>On a gardé ta personnalisation en cours.</span><button type="button" id="btNeuf">Recommencer</button>`;
+    $('#reprise').innerHTML = `<span>On a gardé votre personnalisation en cours.</span><button type="button" id="btNeuf">Recommencer</button>`;
     $('#btNeuf').addEventListener('click', recommencer);
   }
 }

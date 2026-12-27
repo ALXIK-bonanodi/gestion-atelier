@@ -22,6 +22,7 @@
   assign bn_supp = all_products[section.settings.supplements]
 -%}
 {%- if bn_ok -%}
+<link rel="preconnect" href="https://alxik-bonanodi.github.io" crossorigin>
 <div class="bn-perso-section">
 <details class="bn-perso" id="bn-perso-{{ section.id }}" {% if section.settings.ouvert %}open{% endif %}>
   <summary><span>{{ section.settings.titre | escape }}</span></summary>
@@ -77,8 +78,9 @@
     var perso = new URLSearchParams(location.search).get('perso'), occupe = false;
     function charger() { if (!f.src) f.src = f.dataset.src; }
     d.addEventListener('toggle', function () { if (d.open) voir(); });
-    /* chargé seulement quand l'onglet est ouvert et proche de l'écran : la fiche reste rapide */
+    /* onglet ouvert : on prépare le module dès que la fiche est affichée, sans attendre que la cliente descende */
     function voir() {
+      if (document.readyState === 'complete') setTimeout(charger, 200); else window.addEventListener('load', function () { setTimeout(charger, 200); });
       if (!('IntersectionObserver' in window)) return charger();
       var o = new IntersectionObserver(function (l) { if (l[0].isIntersecting) { o.disconnect(); charger(); } }, { rootMargin: '400px' }); o.observe(f);
     }
@@ -99,7 +101,7 @@
         D.complements.forEach(function (c) { c.choix.forEach(function (v) { if (v.dispo) permis[v.id] = 1; }); });
         (m.extras || []).forEach(function (x) { var q = Math.min(20, Math.max(1, Math.floor(+x.qty) || 1));
           if (permis[x.id]) items.push({ id: x.id, quantity: q, properties: { 'Fabrication': 'Créé à la commande' } }); else manque = 'Une création du bundle'; });
-        if (manque) return dire({ type: 'bona-nodi:erreur', numero: m.numero, message: manque + ' n\'est plus disponible : change ton choix.' });
+        if (manque) return dire({ type: 'bona-nodi:erreur', numero: m.numero, message: manque + ' n\'est plus disponible : modifiez votre choix.' });
         occupe = true;
         var CLE = 'Personnalisation sur mesure';
         function lire() { return fetch(D.panier + '.js', { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.json(); }); }
@@ -116,23 +118,24 @@
           var l = ligne(apres);
           if (!l || String(l.variant_id) !== String(D.variante) || manquants(apres).length) throw new Error('contenu du panier différent de la personnalisation');
         }).then(function () { dire({ type: 'bona-nodi:ajoute', numero: m.numero }); setTimeout(function () { location.href = D.panier; }, 900); })
-          .catch(function (x) { console.error(x); dire({ type: 'bona-nodi:erreur', numero: m.numero, message: 'Le panier n\'a pas confirmé l\'ajout. Vérifie ton panier, puis réessaie.' }); })
+          .catch(function (x) { console.error(x); dire({ type: 'bona-nodi:erreur', numero: m.numero, message: 'Le panier n\'a pas confirmé l\'ajout. Vérifiez votre panier, puis réessayez.' }); })
           .then(function () { occupe = false; });
       }
     });
   })();
 </script>
 <style>
-  .bn-perso-section { max-width: 1320px; margin-inline: auto; padding: 24px clamp(16px, 3vw, 40px); }
+  .bn-perso-section { padding: 24px 16px; }
+  @media (min-width: 750px) { .bn-perso-section { padding-inline: 40px; } }
   .bn-perso { container-type: inline-size; border-block: 1px solid rgb(60 17 75 / .25); color: #3c114b; }
-  .bn-perso summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; cursor: pointer; list-style: none; font-size: 1.1em; }
+  .bn-perso summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; cursor: pointer; list-style: none; font-family: var(--font-h4--family, inherit); font-weight: var(--font-h4--weight, 700); font-size: 18px; line-height: 1.2; }
   .bn-perso summary::-webkit-details-marker { display: none; }
   .bn-perso summary::after { content: ""; width: 9px; height: 9px; margin-right: 5px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .25s; }
   .bn-perso[open] summary::after { transform: translateY(2px) rotate(225deg); }
   .bn-perso summary:focus-visible { outline: 2px solid #3c114b; outline-offset: 3px; }
   .bn-perso-cadre { padding-bottom: 18px; }
   .bn-perso iframe { display: block; width: 100%; height: min(820px, 86vh); height: min(820px, 86svh); border: 0; background: #fffaf7; }
-  @container (min-width: 681px) { .bn-perso iframe { height: min(700px, 86vh); } }
+  @container (min-width: 681px) { .bn-perso iframe { height: clamp(540px, 100vh - 150px, 720px); } }
   .bn-perso-aide { max-width: 1240px; margin: 16px auto; padding: 14px 18px; border: 1.5px dashed #a7365b; color: #a7365b; }
 </style>
 {%- elsif request.design_mode -%}

@@ -1,0 +1,18 @@
+/* Produit à personnaliser : pas d'ajout rapide depuis les listes (il partirait sans couleurs) */
+product-card:has(a[href*="petit-poisson-a-personnaliser"]) quick-add-component { display: none; }
+
+/* Panier : une personnalisation est unique, son supplément suit */
+.cart-items__nested-line .cart-items__quantity-controls,
+.cart-items__table-row:has(+ .cart-items__nested-line) .quantity-selector { display: none; }
+
+/* Pages légales : titres plus petits, mots jamais coupés */
+.shopify-policy__title h1 { font-size: clamp(28px, 4vw, 44px); }
+.shopify-policy__body :is(h1, h2, h3) { font-size: clamp(20px, 2.2vw, 26px); }
+.shopify-policy__title h1,
+.shopify-policy__body :is(h1, h2, h3) { overflow-wrap: normal; word-break: normal; hyphens: none; line-height: 1.15; }
+
+/* Barre de défilement horizontale des fiches produit */
+#MainContent { overflow-x: clip; }
+
+/* Prix lisibles */
+.price, .cart-items__price { font-family: "Josefin Sans", sans-serif; font-weight: 600; }
