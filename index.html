@@ -3597,9 +3597,11 @@ function etapesLancement(){
   return [
     ['📝','Administratif',[
       ['adm-regime','Confirmer la catégorie à l\'Urssaf',10,'Un message suffit : « Je suis artiste-auteur et j\'ajoute une micro-entreprise. Je fabrique et vends mes bijoux fantaisie avec des matières que j\'achète. Est-ce bien de la vente de marchandises (BIC) ? »'],
-      ['adm-choix','Poser 3 questions au domiciliataire',15,'Accepte-t-il une artiste-auteur en BNC avec une micro-entreprise artisanale ? Reçoit-il les colis de retour ? Quel est son agrément en cours ? Comparatif dans le doc.'],
-      ['adm-contrat','Signer la domiciliation et activer FranceConnect+',30,'Au mois pour commencer. Télécharger l\'attestation en PDF. FranceConnect+ peut prendre quelques jours.',{apres:['adm-choix']}],
-      ['adm-dossier','Déposer la modification au Guichet unique',60,'Suivre la liste du doc : statut micro-entrepreneur « Oui », artiste-auteur en principale, bijoux en secondaire. Si le site refuse, ne pas signer et appeler La Maison des Artistes.',{apres:['adm-contrat']}],
+      ['adm-choix','Questions envoyées aux domiciliataires',0,'',{deja:true}],
+      ['adm-rep','Réponses reçues : domiciliataire et Maison des Artistes',10,'Choisir le domiciliataire qui accepte tes deux activités et les colis. À cocher quand tu as les réponses par écrit.',{attente:true}],
+      ['adm-fc','Activer FranceConnect+',20,'Avec L\'Identité Numérique La Poste ou France Identité. Il faut parfois quelques jours : à faire dès maintenant.'],
+      ['adm-contrat','Signer la domiciliation',20,'Au mois pour commencer. Vérifier nom, SIREN et adresse, puis télécharger l\'attestation en PDF.',{apres:['adm-rep']}],
+      ['adm-dossier','Déposer la modification au Guichet unique',60,'Suivre le doc, onglet Guichet unique : statut micro-entrepreneur « Oui », artiste-auteur en principale, bijoux en secondaire. Si le site refuse, ne pas signer et appeler La Maison des Artistes.',{apres:['adm-contrat','adm-fc']}],
       ['adm-ok','Confirmation reçue : activité et adresse à jour',10,'À cocher à réception. Le délai dépend de l\'administration : la suite se placera toute seule dans le calendrier.',{apres:['adm-dossier'],attente:true}],
     ]],
     ['🌐','Site',[
@@ -3612,7 +3614,12 @@ function etapesLancement(){
       ['site-mep','Trier la collection Bundle',5,'Elle contient tous les produits : ne garder que les bundles.'],
       ['site-photo','Nouvelle photo pour le poisson à personnaliser',30,'Il a la même photo que la Petite sardine.'],
       ['perles-photos','Reprendre les photos des perles',60,'Sur les pastilles, presque toutes les couleurs paraissent plus sombres que le poisson en 3D.'],
-      ['leg-politiques','Mettre à jour les règles de retour et d\'expédition',30,'Retours à 14 jours, libre-service, vrai délai de fabrication, France seulement (étape 5b du doc).'],
+      ['tel','Acheter et brancher le téléphone fixe',30,'DECT avec répondeur, prise RJ11, sur le port « Tél » de la box. Détails : doc, onglet Téléphone, médiateur, légal.'],
+      ['tel-rouge','Passer le numéro en liste rouge',10,'Gratuit, dans l\'espace client de l\'opérateur. À faire avant d\'afficher le numéro, pour que l\'annuaire ne donne pas ton adresse.'],
+      ['leg-mediateur','Demander au CM2C s\'il couvre les bijoux',10,'Un message suffit. L\'inscription se fera après, avec le nouveau SIRET.'],
+      ['leg-choix','Choisir la zone de livraison',10,'Métropole, Corse, outre-mer. C\'est le dernier choix à faire pour les textes légaux.'],
+      ['kit-carte','Préparer la carte et les stickers du kit',45,'Environ 3 g au total pour rester sous 20 g : carte format carte de visite.'],
+      ['site-poids','Peser avec une balance précise, puis noter les poids',30,'Balance à 0,1 g. Peser aussi le kit fermé et son épaisseur : viser moins de 20 g et 3 cm. À reporter dans Shopify.'],
     ]],
     ['🧵','Produits',[
       ['prod-argile','Compléter les brouillons argile et chainmail',30,'Shopify › Produits › Brouillons : prix et matière du chainmail, photos par variante, puis passer en Actif.'],
@@ -3638,10 +3645,10 @@ function etapesLancement(){
     ['✅','Ouverture',[
       ['t-tel','Parcourir le site sur téléphone',20,'Accueil, fiche, module, panier.',{apres:['theme']}],
       ['t-perso','Commande test du poisson personnalisé',20,'Avec une étoile et un bundle, en mode test : la production arrive dans l\'app et le stock de perles baisse.',{apres:['prod-bundle','sh-webhook']}],
-      ['adm-adresse','Mettre la nouvelle adresse partout',10,'Shopify › Paramètres › Général, et la page Coordonnées, qui affiche encore l\'ancienne.',{apres:['adm-ok']}],
-      ['adm-mediateur','Choisir un médiateur de la consommation',30,'Son nom va dans les conditions de vente.',{apres:['adm-ok']}],
-      ['wx-pages','Publier mentions légales et conditions de vente',40,'Claude les rédige avec tes informations ; tu relis et tu colles.',{apres:['adm-adresse','adm-mediateur']}],
-      ['adm-payer','Activer les paiements',30,'Aujourd\'hui, la boutique ne peut pas encore encaisser.',{apres:['adm-ok']}],
+      ['adm-adresse','Informations de l\'entreprise dans Shopify',45,'Liste dans le doc, onglet Ouverture : Général, Emplacements, Politiques (l\'adresse personnelle y figure encore), Taxes, Expédition, bloc fabricant.',{apres:['adm-ok']}],
+      ['adm-mediateur','S\'inscrire chez le médiateur',20,'Avec le nouveau SIRET : 48 € pour 3 ans au CM2C. Garder l\'attestation et recopier ses coordonnées dans les CGV.',{apres:['adm-ok','leg-mediateur']}],
+      ['wx-pages','Publier mentions légales, CGV, retours et expédition',30,'Textes prêts : compléter les crochets, relire, coller dans Paramètres › Politiques.',{apres:['leg-choix','adm-adresse','adm-mediateur']}],
+      ['adm-payer','Activer les paiements',30,'Entreprise individuelle, nouveau SIRET, identité et banque : à saisir toi-même.',{apres:['adm-adresse']}],
       ['t-piece','Vraie commande test',20,'Une pièce prête, avec un code promo 100 %.',{apres:['adm-payer']}],
       ['t-sauv','Sauvegarder l\'app',5,'Moins de 7 jours avant l\'ouverture.',{apres:['adm-ok'],auto:A(joursDepuisSauv()!==null&&joursDepuisSauv()<=7, joursDepuisSauv()===null?'jamais':'il y a '+joursDepuisSauv()+' j'),go:"goTabNom('cfg');switchCfgTab('sauvegarde')"}],
       ['t-drop','Préparer le drop de lancement',30,'Les pièces du premier jour.',{auto:A(DROPS.some(d=>(d.items||[]).length), DROPS.length?DROPS.length+' drop(s)':'aucun'),go:"goTabNom('bij');switchCreatTab('drops')"}],
