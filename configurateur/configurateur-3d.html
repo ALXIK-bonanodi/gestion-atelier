@@ -2132,10 +2132,13 @@ const IDEES_LOT = [
 ];
 function ideesLot() {
   const tous = mod.complements.flatMap(c => c.choix.map(x => ({ c, x, n: normNom(c.titre + ' ' + (x.nom || '')).trim() }))).filter(y => maxDe(y.c, y.x) > 0 && !piece3D(y.c, y.x)?.accroche);
-  const mP = modeles.find(m => estPoisson(m) && persoDe(m.slug)?.dispo), neuve = (m, i) => ({ ...nouvelleBreloque(m.slug), ...i.breloque, couleurs: { ...i.breloque.couleurs } });
+  const mP = modeles.find(m => estPoisson(m) && persoDe(m.slug)?.dispo), mA = modeles.find(m => estArete(m) && persoDe(m.slug)?.dispo), neuve = (m, i) => ({ ...nouvelleBreloque(m.slug), ...i.breloque, couleurs: { ...i.breloque.couleurs } });
   const l = IDEES_LOT.map(d => {
     const po = d.poissons.map(n => mP && ideesPour(mP).find(i => normNom(i.nom).includes(n))), pr = d.produits.map(re => tous.find(y => re.test(y.n)));
-    return po.every(Boolean) && pr.every(Boolean) ? { nom: d.nom, breloques: po.map(i => neuve(mP, i)), extras: Object.fromEntries(pr.map(y => [y.x.id, 1])), attache: attachesDispo()[d.attache] ? d.attache : null } : null; });
+    // l'arête assortie au poisson (« version sardine », « version anchois ») quand sa fiche existe dans l'app ; sinon l'arête de la boutique
+    const iA = mA && d.poissons.length && ideesPour(mA).find(i => i.nom !== 'Classique' && normNom(i.nom).includes(d.poissons[0]));
+    const pr2 = iA ? pr.filter((y, k) => d.produits[k].source !== 'arete') : pr;
+    return po.every(Boolean) && pr2.every(Boolean) ? { nom: d.nom, breloques: [...po.map(i => neuve(mP, i)), ...(iA ? [neuve(mA, iA)] : [])], extras: Object.fromEntries(pr2.map(y => [y.x.id, 1])), attache: attachesDispo()[d.attache] ? d.attache : null } : null; });
   for (const a of bundlesAlternatifs()) if (a.breloques.every(b => persoDe(b.slug)?.dispo || (estChainmail(modeleDe(b.slug)) && toutFait(b)))) l.push({ nom: a.nom, breloques: a.breloques.map(b => ({ ...b, couleurs: { ...b.couleurs }, options: { ...b.options } })), extras: {}, attache: null });
   return l.filter(Boolean);
 }
