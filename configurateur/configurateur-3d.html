@@ -669,7 +669,7 @@ import {
   chargerLiens, appliquerLiens, relierModele, chargerMateriauxParRefs,
   chargerFichesConfig, chargerOffres, definirLiensFormes, lienModele, appliquerLienModele, formeLiee, composerCompos, definirFichesConfig, ficheCfg, refsCouleurFiche, famillesFiche,
   clientCatalogue,
-} from './bead-core.js?v=8d93ec19';
+} from './bead-core.js?v=61b7d1a3';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigure, INFOS_ATELIER, PANIER_SHOPIFY, ADOBE_FONTS_KIT } from './perles-config.js?v=b2c9a685';
 // Erotica (Adobe Fonts) : chargée depuis ton kit si son adresse est renseignée dans perles-config.js
 if (ADOBE_FONTS_KIT) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ADOBE_FONTS_KIT; document.head.appendChild(l); }
@@ -1113,6 +1113,7 @@ function fond(c) {
     case 'metallique': case 'hematite': return `linear-gradient(135deg, #fff9 0%, ${c.hex} 38%, ${c.hex} 62%, #0005 100%)`;
     case 'petrole': return 'conic-gradient(from 20deg, #ecd27a, #e9a08c, #e98bb0, #d9a088, #ecd27a)';
     case 'irise': case 'irise-metal': return `conic-gradient(from 40deg, ${c.hex}, #7fd6c9, ${c.hex}, #d68fd0, ${c.hex})`;
+    case 'transparent-net':
     case 'transparent': return `radial-gradient(circle at 35% 30%, #fffc, ${c.hex}cc 62%)`;
     case 'transparent-irise': return `radial-gradient(circle at 35% 30%, #fffc, transparent 40%), conic-gradient(from 200deg, ${c.hex}, #6f8fe0aa, ${c.hex}, #b07ad6aa, ${c.hex})`;
     case 'translucide': return `radial-gradient(circle at 35% 30%, #fff9, ${c.hex}e6 55%)`;

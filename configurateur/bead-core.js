@@ -221,7 +221,7 @@ export const FINITIONS = {
   argente: 'Intérieur argenté', nacre: 'Nacré / ceylan',
   'transparent-metal': 'Transparent, reflet métal à l\'intérieur', 'transparent-metal-fort': 'Transparent métallisé (terne)',
   translucide: 'Translucide (moins transparent)', 'transparent-irise': 'Transparent irisé (reflets)',
-  'transparent-lustre': 'Transparent, léger reflet métal', 'opaque-irise': 'Opaque légèrement irisé',
+  'transparent-lustre': 'Transparent, léger reflet métal', 'transparent-net': 'Transparent net (sans métal)', 'opaque-irise': 'Opaque légèrement irisé',
   metallise: 'Métallisé doux', 'metallise-fort': 'Métallisé', 'opaque-vif': 'Opaque lumineux', 'opaque-fluo': 'Opaque presque fluo', 'opaque-pep': 'Opaque très vif', 'lustre-metal': 'Lustré métallisé', 'brun-reflet': 'Brun à reflets clairs',
   'translucide-metal': 'Translucide métallisé', 'transparent-irise-violet': 'Transparent, reflets métal violets', oeil: 'Perle œil (motif)', argile: 'Argile peinte (motif)',
 };
@@ -371,7 +371,7 @@ export const PLANCHE_ROCAILLES = [
   // orange 2 = orange clair lustré, orange 3 = orange-rouge doublé argent (références inversées)
   ['rouge 1', '#c8101a', 'opaque'],              ['rouge 2', '#a3122e', 'transparent-metal'],   ['rouge 3', '#cc1420', 'transparent-metal'],  ['rouge 4', '#c8182c', 'transparent-irise-violet'],
   ['orange 1', '#d24800', 'opaque-pep'],             ['orange 2', '#c8780c', 'transparent-lustre'],       ['orange 3', '#d8480c', 'transparent-metal'],  ['marron', '#3a1f0c', 'brun-reflet'],
-  ['jaune 1', '#ffb300', 'opaque-pep'],              ['jaune 2', '#eeb600', 'transparent-lustre'],  ['pêche 1', '#c87858', 'transparent-lustre'],        ['pêche 2', '#f0704a', 'opaque-irise'],
+  ['jaune 1', '#ffb300', 'opaque-pep'],              ['jaune 2', '#ffb400', 'transparent-net'],  ['pêche 1', '#c87858', 'transparent-lustre'],        ['pêche 2', '#f0704a', 'opaque-irise'],
   ['bleu 1', '#0aa39c', 'opaque'],               ['bleu 2', '#2fa6cc', 'transparent-metal'],    ['bleu 3', '#1426a0', 'opaque'],              ['bleu 4', '#15246e', 'opaque'],
   ['rose 1', '#f0288f', 'opaque'],               ['rose 2', '#d62fae', 'transparent-metal'],          ['vert 1', '#93b02a', 'transparent-metal'],   ['vert 2', '#2f7f3a', 'transparent'],
   ['violet 1', '#8a6c86', 'transparent-metal'],  ['violet 2', '#7c55bd', 'metallise'],          ['violet 3', '#b07892', 'transparent-metal-fort'], ['violet 4', '#722a66', 'opaque'],
@@ -1221,6 +1221,9 @@ export function creerMateriau(couleur) {
       Object.assign(p, { transmission: 0.68, thickness: 1.2, ior: 1.54, roughness: 0.07, metalness: 0.16,
         attenuationColor: c, attenuationDistance: 1.3, clearcoat: 1, clearcoatRoughness: 0.05,
         emissive: c.clone().multiplyScalar(0.2), envMapIntensity: 1.2 });
+      break;
+    case 'transparent-net':        // vrai verre teinté, sans reflet métal : on devine le fil et les perles derrière (jaune 2)
+      Object.assign(p, { transparent: true, opacity: 0.78, emissive: c.clone().multiplyScalar(0.2) });
       break;
     case 'opaque-irise':           // opaque avec un voile irisé (pêche 2)
       Object.assign(p, { roughness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.08, iridescence: 0.55, iridescenceIOR: 1.5,
