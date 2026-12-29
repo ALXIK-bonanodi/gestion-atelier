@@ -2856,16 +2856,35 @@ function groupesStock() {
   return Object.values(g).map(items=>{
     const tot=items.reduce((t,m)=>t+stockCumul(m)+stockSorti(m),0), dispo=items.reduce((t,m)=>t+stockDispo(m),0);
     const seuil=Math.max(0,...items.map(m=>+m.meta?.seuil||0));
-    const m0=items.find(m=>m.ref===baseRef(m.ref))||items[0];
+    const pref=prefereDe(items), m0=pref||items.find(m=>m.ref===baseRef(m.ref))||items[0];
     const bas=seuil>0 ? dispo<=seuil : (tot>0 && dispo<=0);
     const parJour=items.reduce((t,m)=>t+stockPris(m.ref,recentes),0)/JOURS_RYTHME;
     const jours=parJour>0?Math.max(0,Math.floor(dispo/parJour)):null;
-    return { items, m:m0, tot, dispo, seuil, bas, parJour, jours, bientot: !bas && jours!=null && jours<=30 };
+    return { items, m:m0, pref, tot, dispo, seuil, bas, parJour, jours, bientot: !bas && jours!=null && jours<=30 };
   });
 }
 const stocksBas = () => groupesStock().filter(g=>g.bas);
+// ⭐ référence à privilégier pour les réassorts, parmi les variantes d'un même stock (#AI002, #AI002b…) : rangée dans meta.prefere de sa fiche
+const variantesDe = m => MATS.filter(x=>baseRef(x.ref)===baseRef(m.ref));
+const prefereDe = items => items.find(m=>m.meta?.prefere)||null;
+// prix à l'unité du dernier achat (sinon celui de la fiche), pour comparer deux variantes
+function puAchat(m){ const ra=REAPPROS.filter(r=>r.mat_id===m.id&&(!r.statut||r.statut==='valide')&&+r.qty&&+r.prix).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+  return ra?ra.prix/ra.qty:(+m.qty&&+m.prix?m.prix/m.qty:null); }
+// variante la moins chère, seulement si toutes sont comparables (même unité, prix connus)
+function moinsChere(items){ if(items.length<2||new Set(items.map(m=>m.unite||'unite')).size>1) return null;
+  const l=items.map(m=>({m,pu:puAchat(m)})); if(l.some(x=>!x.pu)) return null;
+  l.sort((a,b)=>a.pu-b.pu); return l[0].pu<l[1].pu*0.995?{m:l[0].m, ecart:Math.round((1-l[0].pu/l[l.length-1].pu)*100)}:null; }
+async function privilegier(id){
+  const m=MATS.find(x=>x.id===id); if(!m) return;
+  const oter=!!m.meta?.prefere, objet=x=>x.meta&&typeof x.meta==='object'?{...x.meta}:{};
+  const maj=async(x,v)=>{ const meta=objet(x); if(v) meta.prefere=true; else delete meta.prefere; const val=Object.keys(meta).length?meta:null;
+    const ok=await sbUpdate('materiaux',x.id,{meta:val}); if(ok) x.meta=val; return ok; };
+  if(!await maj(m,!oter)) return;
+  if(!oter) for(const x of variantesDe(m)) if(x.id!==m.id&&x.meta?.prefere) await maj(x,false);
+  toast(oter?m.ref+' n\'est plus privilégiée':'⭐ '+m.ref+' sera proposée pour les réassorts','ok'); renderMat(); renderStock();
+}
 function qteConseillee(g) {                              // dernier réappro, sinon la quantité d'achat initiale
-  const ra=REAPPROS.filter(r=>g.items.some(m=>m.id===r.mat_id)&&(!r.statut||r.statut==='valide')).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+  const ra=REAPPROS.filter(r=>(g.pref?[g.pref]:g.items).some(m=>m.id===r.mat_id)&&(!r.statut||r.statut==='valide')).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
   return +(ra?.qty)||+(g.m.qty)||null;
 }
 function ouvrirCourses() {
@@ -2874,7 +2893,7 @@ function ouvrirCourses() {
     ov.innerHTML='<div class="modal"><div class="drag"></div><div class="modal-title">🛒 Liste de courses</div><div id="courses-body"></div><div class="mfoot"><button class="btn btn-ghost" onclick="closeModal(\'m-courses\')">Fermer</button><button class="btn btn-p" onclick="copierCourses()">📋 Copier la liste</button></div></div>';
     document.body.appendChild(ov); }
   const grp=groupesStock(), bas=[...grp.filter(g=>g.bas), ...grp.filter(g=>g.bientot)], parF={};
-  bas.forEach(g=>{ const f=g.items.map(m=>m.fournisseur).find(Boolean)||'Sans fournisseur'; (parF[f] ||= []).push(g); });
+  bas.forEach(g=>{ const f=g.pref?.fournisseur||g.items.map(m=>m.fournisseur).find(Boolean)||'Sans fournisseur'; (parF[f] ||= []).push(g); });
   document.getElementById('courses-body').innerHTML = !bas.length
     ? '<div class="empty"><div class="empty-icon">🌟</div><p>Rien à racheter : tous les stocks sont au-dessus de leur seuil, et rien ne s\'épuisera dans le mois au rythme actuel.</p></div>'
     : '<div class="info-box">Stocks au seuil d\'alerte ou épuisés (cochés), et ⏳ ceux qui seront épuisés dans moins de 30 jours au rythme de tes productions des 2 derniers mois (à cocher si tu veux anticiper). Quantité conseillée = ton dernier réappro.</div>'
@@ -2883,7 +2902,7 @@ function ouvrirCourses() {
         return `<div class="courses-f"><div class="courses-f-tete"><b>${f}</b><span>${gs.length} réf.${total?' · ≈ '+eur(total):''}</span></div>
         ${gs.map(g=>{ const q=qteConseillee(g), u=getUniteShort(g.m);
           return `<label class="courses-l"><input type="checkbox" ${g.bas?'checked':''} data-ligne="${g.m.ref}" data-f="${f.replace(/"/g,'&quot;')}">
-            <span class="courses-t">${g.m.meta?.image?`<img src="${g.m.meta.image}" alt="">`:''}<b>${g.m.variante||g.m.designation||g.m.ref}</b> <span class="dim">${g.m.variante?(g.m.designation||''):''} · ${g.items.map(m=>m.ref).join('/')}</span>
+            <span class="courses-t">${g.m.meta?.image?`<img src="${g.m.meta.image}" alt="">`:''}<b>${g.m.variante||g.m.designation||g.m.ref}</b> <span class="dim">${g.m.variante?(g.m.designation||''):''} · ${g.pref&&g.items.length>1?`<b style="color:var(--purple)">⭐ ${g.pref.ref}</b> <span style="font-size:10px">plutôt que ${g.items.filter(m=>m!==g.pref).map(m=>m.ref).join(', ')}</span>`:g.items.map(m=>m.ref).join('/')}</span>
               <span class="courses-s ${g.dispo<=0?'vide':''}">${g.bientot?`⏳ épuisé dans ≈ ${g.jours} j · `:''}reste ${n(Math.round(g.dispo*100)/100)} ${u}${g.seuil?' / seuil '+n(g.seuil):''}${estPerleAuPoids(g.m)?' (≈ '+n(Math.round(enPieces(g.m,Math.max(0,g.dispo))))+' perles)':''}</span></span>
             <input type="number" class="courses-q" value="${q||''}" placeholder="qté" title="Quantité à commander (${u})"> <span class="dim">${u}</span>
             <button type="button" class="btn btn-xs btn-ghost" onclick="event.preventDefault();closeModal('m-courses');openReappro('${g.m.id}')">↑ Reçu</button></label>`; }).join('')}</div>`;
@@ -4569,7 +4588,7 @@ let RA_MAT_ID=null;
 function openReappro(id) {
   RA_MAT_ID=id;
   const m=MATS.find(m=>m.id===id); if(!m) return;
-  const sc=stockCumul(m), pu=puMoyen(m);
+  const sc=stockCumul(m), pu=puMoyen(m), pref=prefereDe(variantesDe(m));
   document.getElementById('ra-info').innerHTML=`
     <div style="background:var(--purpleP);border-radius:var(--rs);padding:10px 12px;margin-bottom:10px">
       <div style="font-weight:700;color:var(--purple)">${m.ref} · ${m.designation||m.des||''} ${m.variante||''}</div>
@@ -4577,6 +4596,7 @@ function openReappro(id) {
         Stock actuel: <b>${n(sc)}</b> · PU moyen: <b>${pu?eur(pu,4):'--'}</b>
         ${m.fournisseur?` · Fournisseur habituel: <b>${m.fournisseur}</b>`:''}
       </div>
+      ${pref&&pref.id!==m.id?`<div style="font-size:12px;margin-top:6px">⭐ Tu privilégies <b>${pref.ref}</b>. <button type="button" class="btn btn-xs btn-p" onclick="openReappro('${pref.id}')">Passer à ${pref.ref}</button></div>`:''}
     </div>`;
   document.getElementById('ra-date').value=today();
   // Pré-remplir depuis la fiche (modifiable)
@@ -4965,7 +4985,7 @@ function buildCatBar() {
         <span class="chip" style="background:${MAIN_CLR[mc]||couleurMC(mc)};font-weight:700" onclick="jumpToMC('${escA(mc)}')">${escA(mc)}</span>
         ${active.map(sc=>`<span class="chip" style="background:${SC_CLR[sc]||couleurSC(sc)};color:var(--purple);${plein(sc)?'':'opacity:.5'}" onclick="jumpToSC('${escA(sc)}')" title="${plein(sc)?'':'aucune référence pour l\'instant'}">${escA(sc)}</span>`).join('')}
       </div>`;
-      opts+=`<optgroup label="${mc}"><option value="__mc__${mc}">◆ ${mc} (tout)</option>${active.map(sc=>`<option value="${sc}" ${sc===cur?'selected':''}>${sc}</option>`).join('')}</optgroup>`;
+      opts+=`<optgroup label="${escA(mc)}"><option value="${escA('__mc__'+mc)}">◆ ${escA(mc)} (tout)</option>${active.map(sc=>`<option value="${escA(sc)}">${escA(sc)}</option>`).join('')}</optgroup>`;
     });
   });
   if(orphelines.length){
@@ -4975,6 +4995,7 @@ function buildCatBar() {
   }
   bar.innerHTML=html||'';
   flt.innerHTML=opts;
+  flt.value=cur; if(flt.selectedIndex<0) flt.value='';   // le menu est reconstruit à chaque affichage : on remet le choix (catégorie entière comprise)
 }
 
 function showBijDiag() {
@@ -5661,7 +5682,7 @@ function renderMat() {
           // variantes d'une même réf (#AI001, #AI001b…) : un seul stock, affiché sur chaque ligne
           const grp=MATS.filter(x=>baseRef(x.ref)===baseRef(m.ref));
           const tot=grp.reduce((s,x)=>s+stockCumul(x)+stockSorti(x),0), util=grp.reduce((s,x)=>s+stockUtilise(x.ref)+stockSorti(x),0), res=grp.reduce((s,x)=>s+stockReserve(x.ref),0), sc2=tot-util-res;
-          const manque=champsManquants(m);
+          const manque=champsManquants(m), mch=grp.length>1&&!prefereDe(grp)?moinsChere(grp):null;
           const typeLabels=Object.fromEntries(FAMILLES.map(f=>[f.id,f.emoji||'•']));
           const typeBadge=CUR_MAT_TYPE==='tout'?`<span style="font-size:9px;opacity:.6">${typeLabels[m.type||'creation']||''}</span>`:'';
           const metaInfo=m.meta&&isFilMC(m.mc)?
@@ -5674,7 +5695,7 @@ function renderMat() {
             </div>`:''
           ;
           return `<tr onclick="${MODE_SELECTION?`this.querySelector('.sel-mat').click()`:`openMatModal('${m.id}')`}" style="cursor:pointer" title="${MODE_SELECTION?'Cocher':'Cliquer pour modifier'}">
-            <td class="ref">${MODE_SELECTION?`<input type="checkbox" class="sel-mat" data-id="${m.id}" ${SEL_MATS.has(m.id)?'checked':''} onclick="event.stopPropagation();cocherMat('${m.id}',this.checked)"> `:''}${m.meta?.image?`<img src="${m.meta.image}" alt="" loading="lazy" style="width:18px;height:18px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:3px;border:1px solid var(--border)">`:''}${typeBadge} ${m.ref}${manque.length?`<div title="À compléter : ${manque.join(', ')}" style="font-size:10px;color:var(--orange);font-weight:700">⚠ ${manque.length}</div>`:''}</td>
+            <td class="ref">${MODE_SELECTION?`<input type="checkbox" class="sel-mat" data-id="${m.id}" ${SEL_MATS.has(m.id)?'checked':''} onclick="event.stopPropagation();cocherMat('${m.id}',this.checked)"> `:''}${m.meta?.image?`<img src="${m.meta.image}" alt="" loading="lazy" style="width:18px;height:18px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:3px;border:1px solid var(--border)">`:''}${typeBadge} ${m.ref}${m.meta?.prefere&&grp.length>1?' <span title="Référence à privilégier pour les réassorts">⭐</span>':''}${mch&&mch.m===m?`<div style="font-size:10px;color:var(--green)" title="D'après le dernier prix d'achat à l'unité">moins chère de ${mch.ecart} %</div>`:''}${manque.length?`<div title="À compléter : ${manque.join(', ')}" style="font-size:10px;color:var(--orange);font-weight:700">⚠ ${manque.length}</div>`:''}</td>
             <td style="font-size:12px"><b class="seul-mobile">${m.variante||''}</b> ${m.designation||m.des||'--'}${metaInfo}</td>
             <td class="col-opt"><span class="badge bm">${m.variante||'--'}</span></td>
             <td class="dim col-opt">${m.fournisseur||'--'}</td>
@@ -5687,6 +5708,7 @@ function renderMat() {
             <td onclick="event.stopPropagation()" style="white-space:nowrap">
               <div style="display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap">
                 ${isFilMC(m.mc)?`<button class="btn btn-sm btn-ghost" onclick="openSimulateur('${m.id}')" style="padding:6px 11px">🧶 Simuler</button>`:''}
+                ${grp.length>1&&!estAbonnementSC(m.sc)?`<button class="btn btn-sm ${m.meta?.prefere?'btn-p':'btn-ghost'}" onclick="privilegier('${m.id}')" style="padding:6px 11px" title="${m.meta?.prefere?'Ne plus privilégier cette référence':'Privilégier cette référence pour les réassorts'}">${m.meta?.prefere?'⭐':'☆'}<span class="lbl"> ${m.meta?.prefere?'Privilégiée':'Privilégier'}</span></button>`:''}
                 ${estAbonnementSC(m.sc)?'':`<button class="btn btn-sm btn-ghost" onclick="openReappro('${m.id}')" style="padding:6px 11px" title="Enregistrer un réapprovisionnement">↑<span class="lbl"> Réappro</span></button>`}
                 <button class="btn btn-xs btn-red" onclick="delMat('${m.id}')" title="Supprimer">✕</button>
               </div>
@@ -6561,7 +6583,7 @@ function renderStock() {
     <div class="dim" style="font-size:11px;margin:-2px 0 8px">${lignes.length} référence(s)${MODE_SELECTION?' · coche les lignes puis modifie-les ensemble dans la barre':''}</div>`+verifCompositionsPerles();
   const ligneHtml=(g,avecCat)=>{
     const clr=g.pct>50?'#2E7D4F':g.pct>20?'#C05820':'#C0392B', m0=g.items[0], uS=getUniteShort(m0);
-    const refs=g.items.map(m=>`<span class="badge bm" style="margin:1px 2px">${m.ref}${m.variante?' ('+m.variante+')':''}</span>`).join('');
+    const refs=g.items.map(m=>`<span class="badge bm" style="margin:1px 2px">${m.meta?.prefere&&g.items.length>1?'⭐ ':''}${m.ref}${m.variante?' ('+m.variante+')':''}</span>`).join('');
     const coche=MODE_SELECTION?`<input type="checkbox" class="sel-mat" data-ids="${g.items.map(m=>m.id).join(',')}" ${g.items.every(m=>SEL_MATS.has(m.id))?'checked':''} onclick="event.stopPropagation();cocherGroupeStock(this)" style="width:18px;height:18px;padding:0;appearance:auto;-webkit-appearance:checkbox;accent-color:var(--purple);margin-right:6px;vertical-align:middle">`:'';
     return `<tr${MODE_SELECTION?` style="cursor:pointer" onclick="this.querySelector('.sel-mat').click()"`:''}>
       ${avecCat?`<td style="font-size:11px">${coche}<span class="dim">${escA(g.mc)}</span><br>${escA(g.sc)}</td>`:''}
@@ -6573,7 +6595,7 @@ function renderStock() {
       <td><b style="color:${clr};cursor:pointer;text-decoration:underline dotted" onclick="voirCalculStock('${escA(g.base)}')" title="Voir le détail du calcul">${n(Math.round(g.d*100)/100)}</b>${g.bas?' <span class="badge br"'+(g.seuil?' title="Seuil '+n(g.seuil)+'"':'')+'>stock bas</span>':''}${estPerleAuPoids(m0)?`<div style="font-size:10px;color:var(--muted)" title="Calibrage : ${calibrage(m0).source}">≈ ${n(Math.round(enPieces(m0,g.d)))} perles</div>`:''}
         <div class="sbar"><div class="sfill" style="width:${g.pct}%;background:${clr}"></div></div></td>
       <td style="white-space:nowrap">
-        <button class="btn btn-xs btn-ghost" onclick="openReappro('${m0.id}')" style="padding:4px 8px">↑ Réappro</button>
+        <button class="btn btn-xs btn-ghost" onclick="openReappro('${(prefereDe(g.items)||m0).id}')" style="padding:4px 8px">↑ Réappro</button>
         <button class="btn btn-xs btn-ghost" onclick="openAjustModal('${m0.id}')" style="padding:4px 8px;margin-left:3px" title="Ajustement manuel">✏ Ajust.</button>
       </td></tr>`;
   };
