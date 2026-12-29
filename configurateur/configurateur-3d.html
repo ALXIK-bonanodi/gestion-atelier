@@ -476,6 +476,7 @@ html.integre.module .panneau { padding-bottom: 0; overscroll-behavior: auto; }
 html.sans-3d .scene-aide { display: none; } html.sans-3d #vue3d { display: grid; place-items: center; padding: 24px; text-align: center; color: #fff7c6; }
 .recap-mod { display: grid; gap: 10px; margin: 0; } .recap-mod div { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
 .recap-mod dt { font-weight: 600; } .recap-mod dd { margin: 0; font-variant-numeric: tabular-nums; } .recap-mod .d { grid-column: 1 / -1; font-size: 14px; line-height: 1.4; color: var(--prune-doux); }
+.dispo { font-weight: 600; color: var(--framboise, #a7365b); } .dispo.ok { color: #2f7a46; }
 .valide-ok { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; margin: 0; padding: 12px 14px; background: #f7f5e3; font-size: 15px; line-height: 1.35; }
 .valide-ok .etoile { width: 34px; height: 34px; } .valide-ok b { display: block; font-weight: 600; }
 @media (min-width: 681px) { html.module .scene { aspect-ratio: 1; max-height: none; } html.integre.module .scene { height: 100%; width: 100%; aspect-ratio: auto; } }
@@ -2003,12 +2004,37 @@ function rendreModule() {
 mod.complements = []; mod.extras = {}; mod.persos = []; mod.offre = 0; mod.attache = lireLocal(CLE_BROUILLON + '-attache', null);
 const MAX_PIECES = 12;
 const persoDe = slug => mod.persos.find(p => p.modele === slug);
-const extrasLocal = o => { const ok = new Set((mod.complements || []).flatMap(c => c.choix.filter(x => x.dispo && !piece3D(c, x)?.accroche).map(x => String(x.id))));
+const extrasLocal = o => { const ok = new Set((mod.complements || []).flatMap(c => c.choix.filter(x => maxDe(c, x) > 0 && !piece3D(c, x)?.accroche).map(x => String(x.id))));
   mod.extras = Object.fromEntries(Object.entries(o || {}).filter(([id, q]) => ok.has(id) && +q > 0).map(([id, q]) => [id, Math.min(MAX_PIECES, +q)]));
   ecrireLocal(CLE_BROUILLON + '-bundle', mod.extras); };
 const creations = () => mod.complements.flatMap(c => c.choix.filter(x => mod.extras[x.id]).map(x => ({ id: x.id, qty: mod.extras[x.id], prix: x.prix, compte: x.compte, nom: x.nom ? c.titre + ' ' + x.nom : c.titre })));
 const nbPieces = () => etat.breloques.length + creations().reduce((t, x) => t + x.qty, 0);
-const enLot = () => MODE_BUNDLE || nbPieces() > 1;               // une seule création : pas d'attache à prévoir
+const enLot = () => MODE_BUNDLE || nbPieces() > 1 || !!mod.attache;   // une seule création sans attache choisie : pas un bundle
+/* ---- stock de la boutique : une création identique à une fiche en stock (petite sardine, petite arête…) est prise dans ce stock ;
+   couleurs changées, ou stock épuisé : créée à la commande, hors stock, avec le délai de fabrication ---- */
+const optionsDeDepart = b => { const d = nouvelleBreloque(b.slug).options; return (modeleDe(b.slug).options || []).every(o => (b.options[o.id] || null) === (d[o.id] || null)); };
+function toutFait(b) {
+  const m = modeleDe(b.slug);
+  for (const c of mod.complements) for (const x of c.choix) { const p = piece3D(c, x)?.breloque;
+    if (p && p.modele.slug === b.slug && memeCouleurs(val2(m, b.couleurs), val2(m, p.couleurs))) return { c, x, nom: x.nom ? c.titre + ' ' + x.nom : c.titre }; }
+  return null;
+}
+const equivalent = (c, x) => { const p = piece3D(c, x)?.breloque; return p && modeles.includes(p.modele) && persoDe(p.modele.slug)?.dispo ? p : null; };   // même création, faite à la commande
+const enStockDe = x => x.dispo && x.stock != null ? Math.max(0, +x.stock) : 0;
+const maxDe = (c, x) => equivalent(c, x) || (x.dispo && (x.stock == null || x.suite)) ? MAX_PIECES : enStockDe(x);
+function repartition() {
+  const reste = {}, prendre = (x, n) => { reste[x.id] ??= enStockDe(x); const k = Math.min(n, reste[x.id]); reste[x.id] -= k; return k; };
+  const persos = etat.breloques.map(b => { const t = optionsDeDepart(b) && toutFait(b);
+    return t && prendre(t.x, 1) ? { b, stock: true, id: t.x.id, nom: t.nom, prix: t.x.prix } : { b, stock: false, prix: prixDe(b) }; });
+  const faits = mod.complements.flatMap(c => c.choix.filter(x => mod.extras[x.id]).map(x => { const q = mod.extras[x.id], s = prendre(x, q), eq = equivalent(c, x);
+    return { id: x.id, nom: x.nom ? c.titre + ' ' + x.nom : c.titre, qty: q, stock: s, commande: q - s, eq: q > s ? eq : null, prix: x.prix, total: s * x.prix + (q - s) * (eq && q > s ? persoDe(eq.modele.slug).prix : x.prix) }; }));
+  return { persos, faits };
+}
+const extrasACreer = () => repartition().faits.flatMap(f => f.eq ? Array.from({ length: f.commande }, () => ({ slug: f.eq.modele.slug, couleurs: f.eq.couleurs, options: nouvelleBreloque(f.eq.modele.slug).options, nomFait: f.nom })) : []);
+const piecesNote = () => MODULE ? [...etat.breloques, ...extrasACreer()] : etat.breloques;
+const delaiDe = stock => stock ? 'En stock' : 'Créé à la commande';
+const nomModele = b => { const i = ideesPour(modeleDe(b.slug)).find(x => memeCouleurs(x.breloque.couleurs, b.couleurs)); return i ? nomIdee(i) : toutFait(b)?.nom || ''; };
+const titrePiece = (b, i) => { const n = nomModele(b); return n ? nomPiece(i) + ' · ' + n : nomPiece(i) + ' à vos couleurs'; };
 /* attaches : le rond, le mousqueton, ou les deux (tes fiches Shopify « Rond Bundle » et « Mousqueton porte-clés ») */
 const ATTACHES = [['rond', 'Fermoir rond', 'rond'], ['mousqueton', 'Mousqueton', 'mousqueton'], ['deux', 'Les deux', 'rond et mousqueton']];
 function attachesDispo() {
@@ -2016,13 +2042,13 @@ function attachesDispo() {
   const rond = l.find(a => a.f.type === 'anneau-ressort'), mousqueton = l.find(a => a.f.type === 'mousqueton-pivot');
   return { ...(rond && { rond: [rond] }), ...(mousqueton && { mousqueton: [mousqueton] }), ...(rond && mousqueton && { deux: [rond, mousqueton] }) };
 }
-function attacheChoisie() { const d = attachesDispo(); return d[mod.attache] ? mod.attache : Object.keys(d)[0] || null; }
+function attacheChoisie() { const d = attachesDispo(); if (!enLot()) return null; return d[mod.attache] ? mod.attache : Object.keys(d)[0] || null; }
 const attaches = () => enLot() ? attachesDispo()[attacheChoisie()] || [] : [];
 const extras = () => [...creations(), ...attaches().map(a => ({ id: a.x.id, qty: 1, prix: a.x.prix, nom: a.nom, attache: true }))];
 /* offre de la boutique (remise automatique Shopify) : une attache offerte dès N créations de la collection Poisson ; la moins chère, comme au panier */
 const nbPourOffre = () => etat.breloques.filter(b => persoDe(b.slug)?.compte).length + creations().filter(x => x.compte).reduce((t, x) => t + x.qty, 0);
 const remiseAttache = () => { const a = attaches(); return mod.offre && a.length && nbPourOffre() >= mod.offre ? Math.min(...a.map(y => y.x.prix)) : 0; };
-const totalModule = () => Math.round((calcul().total + extras().reduce((t, x) => t + x.qty * x.prix, 0) - remiseAttache()) * 100) / 100;
+const totalModule = () => { synchroniserSupplements(); const r = repartition(); return Math.round((r.persos.reduce((t, p) => t + p.prix + supplementsDe(p.b).reduce((k, x) => k + x.prix, 0), 0) + r.faits.reduce((t, f) => t + f.total, 0) + attaches().reduce((t, a) => t + a.x.prix, 0) - remiseAttache()) * 100) / 100; };
 function numeroterEtapes() {
   const bundle = document.querySelector('.pas[data-pas="bundle"]'); if (!bundle) return;
   bundle.hidden = !MODE_BUNDLE && !mod.complements.length;
@@ -2036,10 +2062,10 @@ function majBarre() {
   b.textContent = MODE_BUNDLE && mod.edition && suiv === 'bundle' ? 'Retour au bundle' : mod.ouverte ? 'Suivant : ' + (document.querySelector(`.pas[data-pas="${CSS.escape(suiv || '')}"]`)?.dataset.court || '') : 'Continuer';
 }
 const vignetteProduit = (x, t = '') => x?.image ? `<img src="${esc(x.image)}" alt="" loading="lazy">` : `<span class="ph" aria-hidden="true">${esc(t.charAt(0))}</span>`;
-function compteur(x, nom) {
+function compteur(x, nom, max) {
   const q = mod.extras[x.id] || 0;
-  if (!x.dispo) return '<span class="bl-epuise">épuisé</span>';
-  return q ? `<span class="bl-q"><button type="button" data-q="-" aria-label="Retirer : ${esc(nom)}">−</button><span aria-live="polite">${q}</span><button type="button" data-q="+" aria-label="Ajouter : ${esc(nom)}">+</button></span>`
+  if (!max) return '<span class="bl-epuise">épuisé</span>';
+  return q ? `<span class="bl-q"><button type="button" data-q="-" aria-label="Retirer : ${esc(nom)}">−</button><span aria-live="polite">${q}</span><button type="button" data-q="+" aria-label="Ajouter : ${esc(nom)}" ${q >= max ? 'disabled' : ''}>+</button></span>`
     : `<button class="bl-aj" type="button" data-q="+" aria-label="Ajouter : ${esc(nom)}">Ajouter</button>`;
 }
 const couleursTexte = b => boutonsDe(modeleDe(b.slug)).map(x => x.nom + ' : ' + x.zones.map(z => nomPerle(parRef[b.couleurs[z.id]])).join(' et '));
@@ -2053,33 +2079,35 @@ function rendreBundle() {
   const cle = b => 'p:' + b.slug + JSON.stringify([b.couleurs, b.options]), neuves = mod.pret && etat.breloques.some(b => !VIGNETTES.has(cle(b)));
   const imgs = etat.breloques.map(b => mod.pret ? vignette(cle(b), () => { scene.definirModele(modelePour(b)); scene.definirCouleurs(b.couleurs); scene.definirOptions(optionsEffectives(b)); }) : '');
   if (neuves) rendre3D();
-  const persos = etat.breloques.map((b, i) => `<div class="bmenu pris"><div class="bl seul">${vignetteProduit({ image: imgs[i] }, nomPiece(i))}<span class="bl-t"><b>${esc(nomPiece(i))} à vos couleurs</b><small>${euros(prixDe(b) + supplementsDe(b).reduce((t, x) => t + x.prix, 0))}</small>
+  const rep = repartition(), etatStock = (c, x) => { const f = rep.faits.find(y => y.id === x.id); if (!maxDe(c, x)) return '';
+    const t = f ? [f.stock && (f.commande ? f.stock + ' en stock' : 'en stock'), f.commande && (f.stock ? f.commande + ' à la commande' : 'à la commande')].filter(Boolean).join(', ') : enStockDe(x) ? 'en stock' : 'à la commande'; return ' · ' + t; };
+  const persos = etat.breloques.map((b, i) => `<div class="bmenu pris"><div class="bl seul">${vignetteProduit({ image: imgs[i] }, nomPiece(i))}<span class="bl-t"><b>${esc(titrePiece(b, i))}</b><small>${euros(rep.persos[i].prix + supplementsDe(b).reduce((t, x) => t + x.prix, 0))} · ${rep.persos[i].stock ? 'en stock' : 'à la commande'}</small>
       <span class="bl-liens"><button class="bl-perso" type="button" data-piece="${i}">Modifier</button>${etat.breloques.length > 1 && (i || MODE_BUNDLE) ? `<button class="bl-perso" type="button" data-retirer="${i}">Retirer</button>` : ''}</span></span></div></div>`).join('');
   const lignes = mod.complements.map((c, i) => {
     const choix = c.choix.filter(x => !piece3D(c, x)?.accroche); if (!choix.length) return '';
     if (choix.length === 1) { const x = choix[0], nom = x.nom ? c.titre + ' ' + x.nom : c.titre;      // sans variante : une simple ligne
-      return `<div class="bmenu ${mod.extras[x.id] ? 'pris' : ''}"><div class="bl seul" data-extra="${esc(x.id)}">${vignetteProduit(x, c.titre)}<span class="bl-t"><b>${esc(nom)}</b><small>${euros(x.prix)}</small>${bouton(c, x)}</span>${compteur(x, nom)}</div></div>`; }
+      return `<div class="bmenu ${mod.extras[x.id] ? 'pris' : ''}"><div class="bl seul" data-extra="${esc(x.id)}">${vignetteProduit(x, c.titre)}<span class="bl-t"><b>${esc(nom)}</b><small>${euros(x.prix)}${etatStock(c, x)}</small>${bouton(c, x)}</span>${compteur(x, nom, maxDe(c, x))}</div></div>`; }
     const o = mod.menu === i, pris = choix.filter(x => mod.extras[x.id]), prix = choix.map(x => x.prix), min = Math.min(...prix);
     return `<div class="bmenu ${o ? 'ouvert' : ''} ${pris.length ? 'pris' : ''}"><button class="bl bm-bt" type="button" data-menu="${i}" aria-expanded="${o}" aria-controls="bm${i}">
         ${vignetteProduit(pris[0] || choix.find(x => x.image), c.titre)}<span class="bl-t"><b>${esc(c.titre)}</b><small>${pris.length ? esc(pris.map(x => x.nom + (mod.extras[x.id] > 1 ? ' × ' + mod.extras[x.id] : '')).join(', ')) : choix.length + ' modèles, ' + (Math.max(...prix) > min ? 'dès ' : '') + euros(min)}</small></span><span class="f" aria-hidden="true"></span></button>
-      <div class="bm-liste" id="bm${i}" role="group" aria-label="${esc(c.titre)}" ${o ? '' : 'hidden'}>${choix.map(x => `<div class="bl ${mod.extras[x.id] ? 'choisi' : ''} ${x.dispo ? '' : 'epuise'}" data-extra="${esc(x.id)}">${vignetteProduit(x, x.nom)}<span class="bl-t"><b>${esc(x.nom)}</b><small>${euros(x.prix)}</small>${bouton(c, x)}</span>${compteur(x, c.titre + ' ' + x.nom)}</div>`).join('')}</div></div>`;
+      <div class="bm-liste" id="bm${i}" role="group" aria-label="${esc(c.titre)}" ${o ? '' : 'hidden'}>${choix.map(x => `<div class="bl ${mod.extras[x.id] ? 'choisi' : ''} ${maxDe(c, x) ? '' : 'epuise'}" data-extra="${esc(x.id)}">${vignetteProduit(x, x.nom)}<span class="bl-t"><b>${esc(x.nom)}</b><small>${euros(x.prix)}${etatStock(c, x)}</small>${bouton(c, x)}</span>${compteur(x, c.titre + ' ' + x.nom, maxDe(c, x))}</div>`).join('')}</div></div>`;
   }).join('');
   // modèle à personnaliser sans équivalent tout fait dans la liste
   const seuls = mod.persos.filter(p => p.dispo && modeles.some(m => m.slug === p.modele) && !mod.complements.some(c => c.choix.some(x => x.dispo && piece3D(c, x)?.breloque?.modele.slug === p.modele)))
     .map(p => `<div class="bmenu"><div class="bl seul">${vignetteProduit(p, p.nom)}<span class="bl-t"><b>${esc(nomCourt(modeleDe(p.modele)))} à vos couleurs</b><small>${euros(p.prix)}</small></span><button class="bl-aj" type="button" data-neuf="${esc(p.modele)}" ${plein ? 'disabled' : ''}>Créer</button></div></div>`).join('');
   const manque = mod.offre - nbPourOffre();
-  el.innerHTML = `${MODE_BUNDLE ? '' : `<p class="bundle-intro">Facultatif : accrochez d'autres créations avec votre ${esc(nomCourt(modeleDe(etat.breloques[0].slug)).toLowerCase())}.</p>`}
+  el.innerHTML = `${MODE_BUNDLE ? '' : `<p class="bundle-intro">Facultatif : choisissez une attache et ajoutez d'autres créations à votre ${esc(nomCourt(modeleDe(etat.breloques[0].slug)).toLowerCase())}.</p>`}
     <div class="b-bloc"><h3>Vos créations</h3><div class="bmenus">${persos}</div></div>
-    ${choisie && enLot() ? `<div class="b-bloc"><h3>Votre attache</h3><div class="attaches" role="group" aria-label="Votre attache">${ATTACHES.filter(([k]) => dispo[k]).map(([k, nom]) => {
+    ${Object.keys(dispo).length ? `<div class="b-bloc"><h3>Votre attache</h3><div class="attaches" role="group" aria-label="Votre attache">${MODE_BUNDLE || nbPieces() > 1 ? '' : `<button type="button" class="attache" data-attache="" aria-pressed="${!choisie}"><span class="att-ic">${ICONES.poisson}</span><b>Sans</b><small>son petit fermoir</small></button>`}${ATTACHES.filter(([k]) => dispo[k]).map(([k, nom]) => {
       const px = dispo[k].reduce((t, a) => t + a.x.prix, 0) - (offert ? Math.min(...dispo[k].map(a => a.x.prix)) : 0);
       return `<button type="button" class="attache" data-attache="${k}" aria-pressed="${k === choisie}"><span class="att-ic">${k === 'mousqueton' ? IC_ACC.mousqueton : k === 'rond' ? IC_ACC.rond : IC_ACC.mousqueton + IC_ACC.rond}</span><b>${nom}</b><small>${px > 0 ? '+' + euros(px) : 'offert'}</small></button>`; }).join('')}</div>
       ${mod.offre ? `<p class="bundle-intro">${offert ? 'Une attache vous est offerte.' : `Une attache offerte dès ${mod.offre} créations de la collection Poisson : plus que ${manque}.`}</p>` : ''}</div>` : ''}
     ${lignes || seuls ? `<div class="b-bloc"><h3>Ajouter une breloque</h3><div class="bmenus">${seuls}${lignes}</div>${plein ? `<p class="bundle-intro">Votre bundle est complet : ${MAX_PIECES} créations au maximum.</p>` : ''}</div>` : ''}`;
-  if (foc) (el.querySelector(foc[3] ? `[data-attache="${foc[3]}"]` : foc[2] != null ? `[data-menu="${foc[2]}"]` : `[data-extra="${CSS.escape(foc[0] || '')}"] [data-q="${foc[1]}"]`) || el.querySelector(`[data-extra="${CSS.escape(foc[0] || '')}"] [data-q]`))?.focus({ preventScroll: true });
+  if (foc) (el.querySelector(foc[3] != null ? `[data-attache="${foc[3]}"]` : foc[2] != null ? `[data-menu="${foc[2]}"]` : `[data-extra="${CSS.escape(foc[0] || '')}"] [data-q="${foc[1]}"]`) || el.querySelector(`[data-extra="${CSS.escape(foc[0] || '')}"] [data-q]`))?.focus({ preventScroll: true });
   const change = () => { rendreBundle(); rendreRecap(); rendre3D({ cadrer: true }); };      // le récapitulatif change : la validation est à refaire
   el.onclick = e => {
     const menu = e.target.closest('[data-menu]'); if (menu) { mod.menu = mod.menu === +menu.dataset.menu ? null : +menu.dataset.menu; return rendreBundle(); }
-    const at = e.target.closest('[data-attache]'); if (at) { mod.attache = at.dataset.attache; ecrireLocal(CLE_BROUILLON + '-attache', mod.attache); return change(); }
+    const at = e.target.closest('[data-attache]'); if (at) { mod.attache = at.dataset.attache || null; ecrireLocal(CLE_BROUILLON + '-attache', mod.attache); return change(); }
     const re = e.target.closest('[data-retirer]'); if (re) return retirerPiece(+re.dataset.retirer);
     const nf = e.target.closest('[data-neuf]'); if (nf) return ajouterPiece(nf.dataset.neuf);
     const pe = e.target.closest('[data-perso]'); if (pe) {
@@ -2088,7 +2116,7 @@ function rendreBundle() {
         return ajouterPiece(p.modele.slug, p.couleurs); }
       return; }
     const b = e.target.closest('[data-q]'); if (!b || b.disabled) return;
-    const id = b.closest('[data-extra]').dataset.extra, q = mod.extras[id] || 0; if (b.dataset.q === '+' && nbPieces() >= MAX_PIECES) return;
+    const id = b.closest('[data-extra]').dataset.extra, q = mod.extras[id] || 0; if (b.dataset.q === '+' && nbPieces() >= MAX_PIECES) return;      // au-delà du stock : à la commande quand c'est possible (maxDe)
     extrasLocal({ ...mod.extras, [id]: b.dataset.q === '+' ? q + 1 : q - 1 }); change();
   };
   // création sans modèle 3D connu : sa photo est posée sur l'aperçu, pour que tout ajout se voie
@@ -2147,14 +2175,16 @@ function supplementsDe(b) {
 }
 /* récapitulatif du module : exactement les lignes qui iront au panier */
 function recapModule() {
-  const total = totalModule(), remise = remiseAttache(), ex = extras();
+  const total = totalModule(), remise = remiseAttache(), rep = repartition(), commande = rep.persos.some(p => !p.stock) || rep.faits.some(f => f.commande);
   $('#recap').innerHTML = `<dl class="recap-mod">${etat.breloques.map((b, i) => { const m = modeleDe(b.slug), couleurs = couleursTexte(b);
       const optF = (m.options || []).find(o => o.type === 'fermoir'), cF = optF?.choix?.find(c => c.ref === b.options[optF.id]); if (cF?.libelle) couleurs.push('Fermoir : ' + cF.libelle.toLowerCase());
-      return `<div><dt>${esc(nomPiece(i))} à vos couleurs</dt><dd>${euros(prixDe(b))}</dd><dd class="d">${esc(couleurs.join(' · '))}</dd><dd class="d"><button type="button" class="bl-perso" data-piece="${i}">Modifier</button></dd></div>`
+      return `<div><dt>${esc(titrePiece(b, i))}</dt><dd>${euros(rep.persos[i].prix)}</dd><dd class="d">${esc(couleurs.join(' · '))}</dd><dd class="d"><b class="dispo ${rep.persos[i].stock ? 'ok' : ''}">${delaiDe(rep.persos[i].stock)}</b></dd><dd class="d"><button type="button" class="bl-perso" data-piece="${i}">Modifier</button></dd></div>`
         + supplementsDe(b).map(d => `<div><dt>${esc(d.nom)}</dt><dd>+${euros(d.prix)}</dd></div>`).join(''); }).join('')}
-    ${ex.map(x => `<div><dt>${esc(x.nom)}${x.qty > 1 ? ' × ' + x.qty : ''}</dt><dd>${euros(x.prix * x.qty)}</dd></div>`).join('')}
+    ${rep.faits.map(f => `<div><dt>${esc(f.nom)}${f.qty > 1 ? ' × ' + f.qty : ''}</dt><dd>${euros(f.total)}</dd><dd class="d"><b class="dispo ${f.commande ? '' : 'ok'}">${f.stock && f.commande ? f.stock + ' en stock, ' + f.commande + ' créé' + (f.commande > 1 ? 's' : '') + ' à la commande' : delaiDe(!f.commande)}</b></dd></div>`).join('')}
+    ${attaches().map(a => `<div><dt>${esc(a.nom)}</dt><dd>${euros(a.x.prix)}</dd></div>`).join('')}
     ${remise ? `<div><dt>Attache offerte</dt><dd>−${euros(remise)}</dd><dd class="d">Déduite automatiquement au panier, une fois par commande.</dd></div>` : ''}</dl>
     <div class="total"><span>Total</span><b>${euros(total)}</b></div>`;
+  $('#delai').textContent = (commande ? (INFOS_ATELIER.delai || 'Les créations à la commande sont fabriquées pour vous : comptez leur délai de fabrication en plus de la livraison.') : 'Tout est en stock : pas de délai de fabrication à prévoir.') + ' ' + TEXTE_INDICATIF;
   if (!fichePanier) return;
   $('#btPanier').textContent = mod.valide ? 'Ajouter au panier' : 'Valider mes choix';
   const ok = $('#valideOk'); ok.hidden = !mod.valide; if (mod.valide) ok.innerHTML = ETOILE + `<span><b>Personnalisation ${esc(valide?.numero || '')} validée</b>Vérifiez le récapitulatif, puis ajoutez-la à votre panier.</span>`;
@@ -2230,7 +2260,7 @@ function defiler(el, opts = {}) {
 let pageBoutique = null;                             // adresse de la page Shopify qui l'affiche (envoyée par la section)
 function entreesNote() {
   return {
-    breloques: etat.breloques.map((b, i) => ({ modele: modelePour(b), couleurs: validerConfiguration(modeleDe(b.slug), catalogue, b.couleurs, parties),
+    breloques: piecesNote().map((b, i) => ({ modele: modelePour(b), couleurs: validerConfiguration(modeleDe(b.slug), catalogue, b.couleurs, parties),
       options: optionsEffectives(b), prixBase: prixDe(b), bijRef: bijouDe(b).ref, ficheNom: bijouDe(b).nom, modeleIdee: bijouDe(b).idee || null, surChaine: enBundle() && surChaine(b, i) ? 'mini' : surChaine(b, i), principal: i === principal() })),
     accroches: (() => { const it = accrochesFacture().items, lot = lotCorrespondant()?.nom || null; if (lot && it[0]) it[0].lotNom = lot; return it.length ? it : null; })(), remises: remisesLettres(),
     placements: placementsNote(), catalogue, fermoirs,
@@ -2239,7 +2269,8 @@ function entreesNote() {
 // où pend chaque breloque sans porte-clés facturé (chaîne de sac : directement au mousqueton, sur la chaîne…) : modèle pour l'emballage
 function placementsNote() {
   const out = [], B = i => 'B' + (i + 1);
-  if (MODULE) { const c = creations(), a = attaches(); if (a.length) out.push('Attache : ' + a.map(x => x.nom).join(' + ')); if (c.length) out.push('Avec : ' + c.map(x => x.nom + (x.qty > 1 ? ' × ' + x.qty : '')).join(', ')); return out; }
+  if (MODULE) { const rp = repartition(), a = attaches(), c = rp.faits.map(f => [f, f.qty - (f.eq ? f.commande : 0)]).filter(([, n]) => n > 0), st = rp.persos.map((p, i) => p.stock ? B(i) : '').filter(Boolean);
+    if (a.length) out.push('Attache : ' + a.map(x => x.nom).join(' + ')); if (c.length) out.push('Avec : ' + c.map(([f, n]) => f.nom + (n > 1 ? ' × ' + n : '') + (f.stock ? ' (stock)' : '')).join(', ')); if (st.length) out.push('Pris dans le stock : ' + st.join(', ')); return out; }
   if (etat.parcours === 'chaine') {
     const sansAcc = composActives().filter(c => !c.acc).flatMap(c => c.indices);
     if (sansAcc.length) out.push('Au mousqueton de la chaîne (sans porte-clés) : ' + sansAcc.map(B).join(', '));
@@ -2329,7 +2360,8 @@ async function enregistrer() {
     ({ numero, cle } = await envoyerDemande(sb, { modele: etat.breloques.map(b => b.slug).join('+'), choix,
       lignes: { ...lignes, note: brouillon.texte, noteAtelier: brouillon.texteAtelier,
         // une production « en cours » par breloque dans l'app de gestion, dès que la commande Shopify est payée
-        production: etat.breloques.map((b, i) => ({ bij: bijouDe(b).ref, nom: nomCourt(modeleDe(b.slug)), mats: ecartsStock(b, i),
+        // (fiche produit : seulement ce qui est créé à la commande ; ce qui sort du stock est déduit par la vente elle-même)
+        production: piecesNote().map((b, i) => [b, i]).filter(([, i]) => !MODULE || !repartition().persos[i]?.stock).map(([b, i]) => ({ bij: bijouDe(b).ref, nom: nomCourt(modeleDe(b.slug)), mats: ecartsStock(b, i),
           note: [brouillon.notesAtelier[i].replace(brouillon.titre + ' — ', ''), brouillon.ligneAccAtelier].filter(Boolean).join('\n') })) },
       total: lignes.total }));
   }
@@ -2474,22 +2506,26 @@ function rendrePanier() {
 }
 /* fiche produit : la note (couleur de chaque partie, n° BN-P-…) et les suppléments partent dans le VRAI panier Shopify */
 function lignePanier() {
-  const ex = extras(), contenu = [...etat.breloques.map((b, i) => nomPiece(i) + ' à vos couleurs'), ...ex.map(x => x.nom + (x.qty > 1 ? ' × ' + x.qty : ''))].join(', ');
-  const lignes = etat.breloques.map((b, i) => {
-    const m = modeleDe(b.slug), idee = ideesPour(m).find(x => memeCouleurs(x.breloque.couleurs, b.couleurs));
-    // le n° BN-P-… une seule fois par commande de bundle : c'est lui qui crée les productions dans l'app ; les autres lignes disent à quoi elles appartiennent
-    const p = { ...(i ? { 'Fait partie de': valide.numero } : { 'Personnalisation sur mesure': valide.numero }), 'Création': nomPiece(i), 'Modèle': idee ? nomIdee(idee) : 'Couleurs au choix' };
+  const rep = repartition(), att = attaches(), qte = f => f.nom + (f.qty > 1 ? ' × ' + f.qty : '');
+  const contenu = [...etat.breloques.map((b, i) => titrePiece(b, i)), ...rep.faits.map(qte), ...att.map(a => a.nom)].join(', ');
+  const decrire = (b, nom, stock) => {
+    const m = modeleDe(b.slug), p = { 'Création': nom, 'Modèle': nomModele(b) || 'Couleurs au choix' };
     for (const x of boutonsDe(m)) p[x.nom] = x.zones.map(z => nomPerle(parRef[b.couleurs[z.id]])).join(' et ');
     for (const o of m.options || []) { const ref = b.options[o.id]; if (!ref) continue;
       if (o.type === 'fermoir') p['Fermoir'] = o.choix?.find(y => y.ref === ref)?.libelle || nomFermoir(ref);
       if (o.type === 'perle') p[o.nom || 'Perle étoile'] = nomPerle(parRef[ref]); }
-    if (!i) {
-      if (enLot()) p['Bundle'] = contenu;
-      p['_Fiche atelier'] = valide.n.texteAtelier.replace(/\((#\w+-ex\d+)\)/g, '($1, exemple à relier dans 🔗 Références)') + (enLot() ? '\nBundle, à monter ensemble : ' + contenu : ''); if (valide.cle) p['_Lien'] = lienReprise(valide.cle);      // « _ » : visible pour toi dans la commande, pas pour la cliente
-    }
-    return { modele: b.slug, proprietes: p, supplements: supplementsDe(b).map(({ ref, nom }) => ({ ref, nom })) };
-  });
-  return { type: 'bona-nodi:panier', numero: valide.numero, lignes, proprietes: lignes[0].proprietes, supplements: lignes[0].supplements, extras: ex.map(x => ({ id: x.id, qty: x.qty })) };
+    p['Délai'] = delaiDe(stock); return p; };
+  const lignes = [
+    ...rep.persos.map((x, i) => ({ modele: x.b.slug, ...(x.stock ? { id: x.id } : {}), stock: x.stock, proprietes: decrire(x.b, nomPiece(i), x.stock), supplements: supplementsDe(x.b).map(({ ref, nom }) => ({ ref, nom })) })),
+    ...extrasACreer().map(b => ({ modele: b.slug, stock: false, proprietes: decrire(b, b.nomFait, false), supplements: [] }))];
+  // le n° BN-P-… une seule fois, sur une création à la commande : c'est lui qui crée les productions dans l'app ; les autres lignes disent à quoi elles appartiennent
+  const k = lignes.findIndex(l => !l.stock);
+  lignes.forEach((l, i) => { l.proprietes = { ...(i === k ? { 'Personnalisation sur mesure': valide.numero } : { 'Fait partie de': valide.numero }), ...l.proprietes }; });
+  const p = lignes[Math.max(0, k)].proprietes;
+  if (enLot()) p['Bundle'] = contenu;
+  p['_Fiche atelier'] = valide.n.texteAtelier.replace(/\((#\w+-ex\d+)\)/g, '($1, exemple à relier dans 🔗 Références)') + (enLot() ? '\nBundle, à monter ensemble : ' + contenu : ''); if (valide.cle) p['_Lien'] = lienReprise(valide.cle);      // « _ » : visible pour toi dans la commande, pas pour la cliente
+  const ex = [...rep.faits.map(f => ({ id: f.id, qty: f.qty - (f.eq ? f.commande : 0), delai: f.stock && f.commande && !f.eq ? f.stock + ' en stock, ' + f.commande + ' à la commande' : delaiDe(!!f.stock) })).filter(x => x.qty > 0), ...att.map(a => ({ id: a.x.id, qty: 1 }))];
+  return { type: 'bona-nodi:panier', numero: valide.numero, lignes, proprietes: lignes[0].proprietes, supplements: lignes[0].supplements, extras: ex };
 }
 $('#btPanier').addEventListener('click', async ev => {
   if (!fichePanier) return;

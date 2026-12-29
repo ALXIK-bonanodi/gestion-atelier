@@ -81,7 +81,7 @@
         {%- for v in bn_c.variants -%}
           {%- if v.price > 0 -%}{%- if block.settings.variantes or bn_nb == 0 -%}
             {%- assign bn_img = v.featured_image | default: bn_c.featured_image -%}{%- if bn_nb > 0 -%},{%- endif -%}{%- assign bn_nb = bn_nb | plus: 1 -%}
-            { "id": {{ v.id | json }}, "sku": {{ v.sku | json }}, "nom": {% if block.settings.variantes and bn_c.has_only_default_variant != true %}{{ v.title | json }}{% else %}""{% endif %}, "prix": {{ v.price | json }}, "dispo": {{ v.available | json }}, "compte": {% if bn_cols contains bn_offre_col %}true{% else %}false{% endif %}, "image": {% if bn_img %}{{ bn_img | image_url: width: 320, height: 320, crop: 'center' | json }}{% else %}null{% endif %} }
+            { "id": {{ v.id | json }}, "sku": {{ v.sku | json }}, "nom": {% if block.settings.variantes and bn_c.has_only_default_variant != true %}{{ v.title | json }}{% else %}""{% endif %}, "prix": {{ v.price | json }}, "dispo": {{ v.available | json }}, "stock": {% if v.inventory_management == 'shopify' %}{{ v.inventory_quantity | json }}{% else %}null{% endif %}, "suite": {% if v.inventory_policy == 'continue' %}true{% else %}false{% endif %}, "compte": {% if bn_cols contains bn_offre_col %}true{% else %}false{% endif %}, "image": {% if bn_img %}{{ bn_img | image_url: width: 320, height: 320, crop: 'center' | json }}{% else %}null{% endif %} }
           {%- endif -%}{%- endif -%}
         {%- endfor -%}
         {%- endcapture -%}
@@ -116,26 +116,30 @@
       if (e.origin !== ORIGINE || e.source !== f.contentWindow || !e.data) return;
       var m = e.data;
       if (m.type === 'bona-nodi:pret') {
+        /* stock restant : celui de la boutique, moins ce que la cliente a déjà dans son panier */
+        fetch(D.panier + '.js', { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (panier) {
+        var pris = {}; (panier.items || []).forEach(function (l) { pris[l.variant_id] = (pris[l.variant_id] || 0) + l.quantity; });
         var s = {}; Object.keys(D.supplements).forEach(function (k) { s[k] = { prix: D.supplements[k].prix / 100, dispo: D.supplements[k].dispo }; });
         dire({ type: 'bona-nodi:page', url: location.origin + location.pathname, perso: perso, panier: true, prix: D.prix / 100, supplements: s, offre: D.offre,
           persos: D.persos.map(function (p) { return { modele: p.modele, nom: p.nom, prix: p.prix / 100, dispo: p.dispo, compte: p.compte, image: p.image && p.image.replace(/^\/\//, 'https://') }; }),
-          complements: D.complements.map(function (c) { return { titre: c.titre, choix: c.choix.map(function (v) { return { id: v.id, sku: v.sku, nom: v.nom, prix: v.prix / 100, dispo: v.dispo, compte: v.compte, image: v.image && v.image.replace(/^\/\//, 'https://') }; }) }; }) });
+          complements: D.complements.map(function (c) { return { titre: c.titre, choix: c.choix.map(function (v) { return { id: v.id, sku: v.sku, nom: v.nom, prix: v.prix / 100, dispo: v.dispo, stock: v.stock === null ? null : v.stock - (pris[v.id] || 0), suite: v.suite, compte: v.compte, image: v.image && v.image.replace(/^\/\//, 'https://') }; }) }; }) });
         perso = null;
+        });
       }
       if (m.type === 'bona-nodi:panier' && !occupe) {
         /* une ligne par création à vos couleurs (avec ses suppléments), puis les créations toutes faites et l'attache.
            « _Pièce » (invisible pour la cliente) : sert à retrouver chaque ligne, sans doublon ni confusion entre deux bundles */
         var lignes = m.lignes || [{ modele: null, proprietes: m.proprietes, supplements: m.supplements }], items = [], supps = [], manque = null, permis = {}, ids = {};
+        D.complements.forEach(function (c) { c.choix.forEach(function (v) { if (v.dispo) permis[v.id] = 1; }); });
         lignes.forEach(function (l, i) {
-          var p = D.persos.filter(function (x) { return x.modele === l.modele; })[0] || (l.modele ? null : { id: D.variante, dispo: true }), cle = m.numero + '-' + (i + 1);
+          var p = l.id ? (permis[l.id] ? { id: l.id, dispo: true } : null) : D.persos.filter(function (x) { return x.modele === l.modele; })[0] || (l.modele ? null : { id: D.variante, dispo: true }), cle = m.numero + '-' + (i + 1);
           if (!p || !p.dispo) { manque = 'Une création à personnaliser'; return; }
           ids[p.id] = (ids[p.id] || 0) + 1;
           items.push({ id: p.id, quantity: 1, properties: Object.assign({}, l.proprietes, { '_Pièce': cle }) });
           (l.supplements || []).forEach(function (x, k) { var v = D.supplements[x.ref]; if (v && v.dispo) supps.push({ id: v.id, quantity: 1, parent: cle, parent_id: p.id, properties: { '_Pièce': cle + '-s' + (k + 1) } }); else manque = x.nom; });
         });
-        D.complements.forEach(function (c) { c.choix.forEach(function (v) { if (v.dispo) permis[v.id] = 1; }); });
         (m.extras || []).forEach(function (x) { var q = Math.min(20, Math.max(1, Math.floor(+x.qty) || 1));
-          if (permis[x.id]) items.push({ id: x.id, quantity: q, properties: { 'Fait partie de': m.numero, '_Pièce': m.numero + '-x' + x.id } }); else manque = 'Une création du bundle'; });
+          if (permis[x.id]) items.push({ id: x.id, quantity: q, properties: Object.assign({ 'Fait partie de': m.numero, '_Pièce': m.numero + '-x' + x.id }, x.delai ? { 'Délai': String(x.delai) } : {}) }); else manque = 'Une création du bundle'; });
         if (manque) return dire({ type: 'bona-nodi:erreur', numero: m.numero, message: manque + ' n\'est plus disponible : modifiez votre choix.' });
         occupe = true;
         function lire() { return fetch(D.panier + '.js', { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.json(); }); }
