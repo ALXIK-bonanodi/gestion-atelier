@@ -112,15 +112,18 @@
     }
     if (perso) { d.open = true; charger(); setTimeout(function () { d.scrollIntoView({ block: 'start' }); }, 300); } else if (d.open) voir();
     function dire(m) { f.contentWindow.postMessage(m, ORIGINE); }
+    /* créations enregistrées par la cliente : gardées par la boutique, sur son appareil */
+    function memoire() { try { return JSON.parse(localStorage.getItem('bn-creations')) || []; } catch (x) { return []; } }
     window.addEventListener('message', function (e) {
       if (e.origin !== ORIGINE || e.source !== f.contentWindow || !e.data) return;
       var m = e.data;
+      if (m.type === 'bona-nodi:memoire' && Array.isArray(m.liste)) { try { localStorage.setItem('bn-creations', JSON.stringify(m.liste.slice(0, 12))); } catch (x) {} }
       if (m.type === 'bona-nodi:pret') {
         /* stock restant : celui de la boutique, moins ce que la cliente a déjà dans son panier */
         fetch(D.panier + '.js', { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (panier) {
         var pris = {}; (panier.items || []).forEach(function (l) { pris[l.variant_id] = (pris[l.variant_id] || 0) + l.quantity; });
         var s = {}; Object.keys(D.supplements).forEach(function (k) { s[k] = { prix: D.supplements[k].prix / 100, dispo: D.supplements[k].dispo }; });
-        dire({ type: 'bona-nodi:page', url: location.origin + location.pathname, perso: perso, panier: true, prix: D.prix / 100, supplements: s, offre: D.offre,
+        dire({ type: 'bona-nodi:page', url: location.origin + location.pathname, perso: perso, panier: true, prix: D.prix / 100, supplements: s, offre: D.offre, enregistrees: memoire(),
           persos: D.persos.map(function (p) { return { modele: p.modele, nom: p.nom, prix: p.prix / 100, dispo: p.dispo, compte: p.compte, image: p.image && p.image.replace(/^\/\//, 'https://') }; }),
           complements: D.complements.map(function (c) { return { titre: c.titre, choix: c.choix.map(function (v) { return { id: v.id, sku: v.sku, nom: v.nom, prix: v.prix / 100, dispo: v.dispo, stock: v.stock === null ? null : v.stock - (pris[v.id] || 0), suite: v.suite, compte: v.compte, image: v.image && v.image.replace(/^\/\//, 'https://') }; }) }; }) });
         perso = null;

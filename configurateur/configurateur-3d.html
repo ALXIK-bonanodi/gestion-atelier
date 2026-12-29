@@ -456,6 +456,13 @@ html.module #options { display: grid; gap: 16px; }
 #bundleApercu { position: absolute; left: 14px; top: 14px; display: flex; gap: 6px; z-index: 1; pointer-events: none; }
 #bundleApercu span { position: relative; } #bundleApercu img, #bundleApercu .ph { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #fff7c6; background: #f3ecdf; color: var(--prune); font: 800 16px var(--f-num); }
 #bundleApercu i { position: absolute; right: -3px; bottom: -3px; min-width: 20px; padding: 0 5px; border-radius: 10px; background: #fff7c6; color: var(--prune); font: 600 13px/20px var(--f-titre); text-align: center; }
+/* créations enregistrées : en haut du module, un clic les réaffiche */
+html.module #mesPerso { display: block; padding: 4px 2px 10px; } html.module #mesPerso[hidden] { display: none !important; }
+#mesPerso summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font: 600 16px/1.2 var(--f-titre); text-decoration: underline; text-underline-offset: 4px; } #mesPerso summary span { min-width: 24px; padding: 0 6px; border-radius: 12px; background: var(--olive); font: 600 14px/24px var(--f-titre); text-align: center; }
+.bmenu[data-forme] { border: 1.5px solid var(--ligne-forte); background: #fff; } .bmenu[data-forme].pris { border-color: var(--prune); } .pas[data-pas="forme"] .contenu { display: grid; gap: 18px; }
+.mes-liste { display: grid; gap: 8px; } .ma-perso { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; border: 1.5px solid var(--ligne-forte); border-radius: 14px; background: #fff; overflow: hidden; } .ma-perso.ici { border-color: var(--prune); outline: 1px solid var(--prune); }
+.ma-perso > button { border: 0; background: none; cursor: pointer; color: var(--prune); } .ma-perso > button:first-child { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px; text-align: left; } .ma-perso > button:first-child:hover { background: #f7f5e3; }
+.ma-perso img, .ma-perso .ph { width: 64px; height: 64px; border-radius: 9px; background: var(--prune); display: grid; place-items: center; object-fit: contain; --trait: #fff7c6; } .ma-perso .ph svg { width: 40px; } .ma-perso .x { min-height: 44px; font-size: 20px; }
 /* bundle : créations, attache, ajouts */
 .b-bloc { display: grid; gap: 10px; } .b-bloc > h3 { margin: 0; font: 600 16px/1.2 var(--f-titre); }
 .bl-perso { justify-self: start; min-height: 32px; padding: 4px 0; border: 0; background: none; cursor: pointer; font: 500 15px/1.2 var(--f-titre); color: var(--prune); text-decoration: underline; text-underline-offset: 3px; text-align: left; }
@@ -838,11 +845,14 @@ const bijouDe = b => {
 let fichePanier = null;
 const cleSku = r => String(r || '').replace(/^#/, '').trim().toUpperCase();
 const supplementShopify = ref => fichePanier?.supplements?.[cleSku(ref)] || fichePanier?.supplements?.[cleSku(baseRef(ref))] || null;
+// supplément d'une option : sa variante Shopify (la perle de culture est reliée dans 🔗 Références)
+const suppCle = (o, ref) => [cleSku(ref), cleSku(baseRef(ref)), ...(/^pampille/.test(o?.place || '') ? [cleSku(liens['#PC-ex01'] || ''), 'COMP-008', 'PERLE-CULTURE'] : [])].find(k => k && fichePanier?.supplements?.[k]) || null;
+const suppPour = (o, ref) => fichePanier?.supplements?.[suppCle(o, ref)] || null;
 function synchroniserSupplements() {
   if (!fichePanier) return;
   for (const b of MODULE ? etat.breloques : [brel()]) for (const o of modeleDe(b.slug).options || []) {
     if (o.type === 'perle') { o.suppBase ??= +o.supplement || 0; if (!o.suppBase) continue;            // supplément prévu : son prix est celui de la variante Shopify
-      const s = supplementShopify(b.options[o.id]) || etoilesDe(o).map(c => supplementShopify(c.ref)).find(Boolean); if (s) o.supplement = s.prix; }
+      const s = (b.options[o.id] && suppPour(o, b.options[o.id])) || etoilesDe(o).map(c => suppPour(o, c.ref)).find(Boolean); if (s) o.supplement = s.prix; }
     if (o.type === 'fermoir') for (const c of o.choix || []) { c.suppBase ??= +c.supplement || 0; const s = c.suppBase && supplementShopify(c.ref); if (s) c.supplement = s.prix; }
   }
 }
@@ -892,7 +902,7 @@ const accroches = accrochesProposees(modeles.find(m => (m.options || []).some(o 
 const optEtoileTexte = m => (m.options || []).find(o => o.type === 'perle' && o.place === 'texte');
 const etoilesDe = o => catalogue.filter(c => !o?.categorie || correspondCategorie(c, o.categorie))   // accents et majuscules ignorés
   .filter(c => !o?.choix?.length || o.choix.some(x => x.ref === c.ref))
-  .filter(c => !fichePanier || !o || !(o.suppBase ?? +o.supplement) || supplementShopify(c.ref)?.dispo);   // fiche Shopify : seulement les suppléments qui peuvent aller au panier
+  .filter(c => !fichePanier || !o || !(o.suppBase ?? +o.supplement) || suppPour(o, c.ref)?.dispo);   // fiche Shopify : seulement les suppléments qui peuvent aller au panier
 const optionsEffectives = b => {                     // pas d'étoile au milieu pour un seul mot
   const m = modeleDe(b.slug), oe = optEtoileTexte(m);
   return estLettres(m) && oe && b.texteValide?.mode !== 2 ? { ...b.options, [oe.id]: null } : b.options;
@@ -913,7 +923,8 @@ function breloqueOuverture(slug) {
     return i ? { ...b, ...i.breloque, couleurs: { ...i.breloque.couleurs } } : b;
   } catch (e) { return b; }
 }
-const val2 = (m, c) => validerConfiguration(m, catalogue, c, parties);
+const val2 = (m, c) => validerB(m, c);
+function validerB(m, c) { const v = validerConfiguration(m, catalogue, c || {}, parties), f = m.bijZone && c?.[m.bijZone]; return MODULE && f && parRef[f] ? { ...v, [m.bijZone]: f } : v; }
 function nouvelleBreloque(slug) {
   const m = modeleDe(slug), options = {};
   const optF = (m.options || []).find(o => o.type === 'fermoir' && o.choix?.length);
@@ -1436,8 +1447,9 @@ function refCatalogue(r) {
 const nomMateriau = r => null;     // (les noms des refs hors configurateur ne sont pas lus côté client)
 const IDEES = new Map();
 const ideeVisible = f => !rupSet.has('idee:' + f.id);              // masquée dans l'app (Conception 3D › 💡 Idées) ; chaque variante se règle à part
+const estArete = m => !!m?.groupes?.some(g => g.technique === 'arete'), estPoisson = m => !!m?.groupes?.some(g => g.technique === 'poisson');
 function ideesPour(m) { if (m.bijZone || estLettres(m) || estPerleCulture(m)) return [];                                   // argile, chainmail : le choix du motif / de la forme suffit
-  if (!IDEES.has(m.slug)) IDEES.set(m.slug, calculerIdees(m).filter(x => ideeVisible(x.fiche))); return IDEES.get(m.slug); }
+  if (!IDEES.has(m.slug)) IDEES.set(m.slug, calculerIdees(m).filter(x => ideeVisible(x.fiche)).map(x => estArete(m) && x.fiche.id === ficheModele(m)?.id ? { ...x, breloque: { ...x.breloque, couleurs: couleursSimples(m) } } : x)); return IDEES.get(m.slug); }
 // couleurs d'une variante du même nom dans un autre modèle (ex. « Sardine » du petit poisson pour l'arête Sardine), zone par zone
 function couleursMemeVariante(m, f) {
   const v = normNom(f.variante || ''); if (!v) return null;
@@ -1784,7 +1796,7 @@ function rendreOptions() {
   if (optF) blocs.push(`
     <div class="option">
       <span class="option-nom">${esc(optF.nom || 'Fermoir')}</span>
-      <div class="segments">${optF.choix.map(c => { const f = fermParRef[c.ref];
+      <div class="segments">${optF.choix.filter(c => !(fichePanier && c.suppBase && !supplementShopify(c.ref)?.dispo)).map(c => { const f = fermParRef[c.ref];
         return `<button class="segment" type="button" data-ferm="${esc(c.ref)}" aria-pressed="${b.options[optF.id] === c.ref}" ${f?.enStock === false || (fichePanier && c.suppBase && !supplementShopify(c.ref)?.dispo) ? 'disabled' : ''}>
           <b>${esc(c.libelle || (f && f.taille >= 15 ? 'Grand' : 'Petit'))}</b><span>${c.supplement ? '+' + euros(c.supplement) : 'inclus'}</span></button>`;
       }).join('')}</div>
@@ -1811,7 +1823,7 @@ function rendreOptions() {
   }
   $('#etapeOptions').hidden = !etat.parcours || !blocs.length;
   $('#options').innerHTML = blocs.join('');
-  const maj = () => { rendre3D(); rendreOptions(); rendreListeBreloques(); rendreRecap(); };
+  const maj = () => { rendre3D({ cadrer: MODULE && estChainmail(m) }); rendreOptions(); rendreListeBreloques(); rendreRecap(); };
   $('#options').querySelectorAll('[data-ferm]').forEach(x => x.addEventListener('click', () => { b.options[optF.id] = x.dataset.ferm; if (!fermoirPivot(b)) b.principal = false; maj(); toutRendre(); }));
   $('#options').querySelectorAll('[data-principal]').forEach(x => x.addEventListener('click', () => { const on = x.dataset.principal === '1'; etat.breloques.forEach(y => y.principal = false); b.principal = on; if (b.principal) b.surChaine = false; rendre3D({ cadrer: true }); toutRendre(); }));
   if (fusion) {
@@ -1851,7 +1863,8 @@ function etapesModule() {
   const m = modeleActif(), out = [];
   if (mod.edition) {                                   // les choix de la création en cours ; repliés sur la fiche bundle tant qu'on ne personnalise rien
     if (ideesPour(m).length) out.push({ cle: 'idees', nom: 'Modèle de départ' });
-    for (const x of boutonsDe(m)) out.push({ cle: 'z:' + x.cle, nom: x.nom, zones: x.zones });
+    if (m.bijZone) out.push({ cle: 'forme', nom: 'Modèle', court: 'modèle' });          // chainmail : les formes vendues en boutique
+    else for (const x of boutonsDe(m)) out.push({ cle: 'z:' + x.cle, nom: x.nom, zones: x.zones });
     if (mod.options) out.push({ cle: 'options', nom: 'Fermoir et finitions', court: 'finitions' });
   }
   out.push({ cle: 'bundle', nom: MODE_BUNDLE ? 'Votre bundle' : 'En faire un bundle', court: MODE_BUNDLE && mod.edition ? 'retour au bundle' : 'bundle' }, { cle: 'fin', nom: 'Récapitulatif' });
@@ -1888,15 +1901,17 @@ function monterModule(ouvrir) {
   (corps('idees') || reserve).append(N.idees); (corps('options') || reserve).append(N.options);
   // dernière étape : récapitulatif, note repliée ; le total et le bouton principal restent toujours visibles dans la barre du bas
   const fin = corps('fin'); fin.classList.add('fin');
-  fin.append(N.merci, N.ok, N.recap, N.pli, N.delai, N.actions, N.panier, N.mes);
+  fin.append(N.merci, N.ok, N.recap, N.pli, N.delai, N.actions, N.panier);
+  $('#mod').prepend(N.mes); if (tetePieces) $('.mod-pieces').before(N.mes);
   $('.mod-erreur').append(N.erreur); $('.mod-barre').append(N.bouton);
   $('#modSuite').addEventListener('click', () => ouvrirEtape(mod.cles[mod.cles.indexOf(mod.ouverte) + 1], true));
+  { const z = $('.mod-pieces'), a = z?.querySelector('[aria-pressed="true"]'); if (a) z.scrollLeft = a.offsetLeft - z.offsetLeft - 60; }
   corps('bundle').id = 'bundleProduits'; numeroterEtapes(); rendreBundle();
   mod.pret = true; mod.vues.clear(); mod.ouverte = null; ouvrirEtape(ouvrir || mod.cles[0]);
 }
 /* plusieurs créations personnalisées : « Petit poisson 1 », « Petit poisson 2 », « Arête » */
 function nomPiece(i) {
-  const n = nomCourt(modeleDe(etat.breloques[i].slug)), memes = etat.breloques.map((b, k) => k).filter(k => etat.breloques[k].slug === etat.breloques[i].slug);
+  const de = b => (!persoDe(b.slug) && toutFait(b)?.nom) || nomCourt(modeleDe(b.slug)), n = de(etat.breloques[i]), memes = etat.breloques.map((b, k) => k).filter(k => de(etat.breloques[k]) === n);
   return memes.length > 1 ? n + ' ' + (memes.indexOf(i) + 1) : n;
 }
 function activerPiece(i, ouvrir = null) {
@@ -1908,7 +1923,7 @@ function activerPiece(i, ouvrir = null) {
 function ajouterPiece(slug, couleurs) {
   if (nbPieces() >= MAX_PIECES) return;
   const m = modeleDe(slug), b = nouvelleBreloque(slug);
-  b.couleurs = validerConfiguration(m, catalogue, couleurs || couleursSimples(m), parties);
+  b.couleurs = validerB(m, couleurs || couleursSimples(m));
   etat.breloques.push(b); activerPiece(etat.breloques.length - 1);
 }
 function retirerPiece(i) {
@@ -1918,7 +1933,7 @@ function retirerPiece(i) {
 }
 /* l'arête simple de la fiche « Petite arête » : tout argent, yeux noirs ; les autres modèles gardent leurs couleurs d'ouverture */
 function couleursSimples(m) {
-  if (!m.groupes?.some(g => g.technique === 'arete')) return modeles.includes(m) ? breloqueOuverture(m.slug).couleurs : validerConfiguration(m, catalogue, {}, parties);
+  if (!estArete(m)) return modeles.includes(m) ? breloqueOuverture(m.slug).couleurs : validerConfiguration(m, catalogue, {}, parties);
   const arg = refDeNom('argent 1'), c = {};
   if (arg) for (const z of m.zones || []) if (couleursProposees(z, catalogue, parties).some(x => x.ref === arg)) c[z.id] = arg;
   return validerConfiguration(m, catalogue, c, parties);
@@ -1946,6 +1961,7 @@ function ouvrirEtape(cle, focus = false) {
     setTimeout(suivre, 120);
   }
   mod.lance = true;
+  if (mod.aRedessiner) { mod.aRedessiner = false; rendre3D(); }
 }
 /* pastilles d'une partie : par famille de couleur dès qu'il y en a beaucoup, sinon le nom sous chaque perle */
 function pastillesRangees(liste, choisi) {
@@ -1958,6 +1974,7 @@ const nomPerle = c => { const n = String(c?.nom || '').trim(); return n.charAt(0
 function rendreModule() {
   if (!mod.pret) return;
   const b = brel(), m = modeleActif(), etapes = etapesModule();
+  document.querySelectorAll('.mod-pieces [data-piece]').forEach(x => { x.textContent = nomPiece(+x.dataset.piece); });
   $('#modPrix').textContent = euros(totalModule()); recapModule();
   const idee = ideesPour(m).find(x => memeCouleurs(x.breloque.couleurs, b.couleurs));
   for (const e of etapes) {
@@ -1966,10 +1983,16 @@ function rendreModule() {
     if (e.cle === 'bundle') { const n = nbPieces(); c.innerHTML = `<span>${n > 1 ? n + ' créations' : MODE_BUNDLE ? 'à compléter' : 'facultatif'}</span>`; } else if (e.cle === 'idees') {
       c.innerHTML = `<span>${esc(idee ? nomIdee(idee) : 'Vos couleurs')}</span>`;
       p.querySelectorAll('.idee.choisie').forEach(x => { if (!x.querySelector('.etoile')) x.insertAdjacentHTML('beforeend', ETOILE); });
+    } else if (e.cle === 'forme') {
+      const t = toutFait(b), l = mod.complements.flatMap(c => c.choix.filter(x => x.dispo && piece3D(c, x)?.breloque?.modele.slug === b.slug).map(x => ({ c, x }))), corps = p.querySelector('.contenu');
+      c.innerHTML = `<span>${esc(t?.nom || '')}</span>`;
+      corps.innerHTML = [...new Set(l.map(y => y.c))].map(k => `<div class="b-bloc"><h3>${esc(k.titre)}</h3><div class="bmenus">${l.filter(y => y.c === k).map(({ x }) => `<button type="button" class="bl bm-bt bmenu ${t?.x === x ? 'pris' : ''}" data-forme="${esc(x.id)}" aria-pressed="${t?.x === x}">${vignetteProduit(x.image ? x : { image: apercu3D(piece3D(k, x).breloque) }, x.nom || k.titre)}<span class="bl-t"><b>${esc(x.nom || k.titre)}</b><small>${euros(x.prix)}</small></span></button>`).join('')}</div></div>`).join('');
+      corps.onclick = ev => { const f = ev.target.closest('[data-forme]'), y = f && l.find(z => String(z.x.id) === f.dataset.forme); if (!y) return;
+        brel().couleurs = { ...piece3D(y.c, y.x).breloque.couleurs }; rendre3D({ cadrer: true }); rendreRecap(); };
     } else if (e.cle === 'options') {
       const optF = (m.options || []).find(o => o.type === 'fermoir'), ch = optF?.choix?.find(x => x.ref === b.options[optF.id]);
-      const et = (m.options || []).filter(o => o.type === 'perle' && b.options[o.id]).length;
-      c.innerHTML = `<span>${esc([ch?.libelle && 'Fermoir ' + ch.libelle.toLowerCase(), et && 'étoile'].filter(Boolean).join(', '))}</span>`;
+      const et = (m.options || []).find(o => o.type === 'perle' && b.options[o.id]);
+      c.innerHTML = `<span>${esc([ch?.libelle && 'Fermoir ' + ch.libelle.toLowerCase(), et && (/^pampille/.test(et.place || '') ? 'perle de culture' : 'étoile')].filter(Boolean).join(', '))}</span>`;
     } else if (e.zones) {
       const cs = e.zones.map(z => parRef[b.couleurs[z.id]]), rup = cs.some(x => x?.enStock === false);
       c.innerHTML = cs.map(x => `<i style="background:${fond(x)}"></i>`).join('') + `<span>${rup ? 'en rupture' : esc(cs.map(nomPerle).join(' et '))}</span>`;
@@ -2004,7 +2027,7 @@ function rendreModule() {
 mod.complements = []; mod.extras = {}; mod.persos = []; mod.offre = 0; mod.attache = lireLocal(CLE_BROUILLON + '-attache', null);
 const MAX_PIECES = 12;
 const persoDe = slug => mod.persos.find(p => p.modele === slug);
-const extrasLocal = o => { const ok = new Set((mod.complements || []).flatMap(c => c.choix.filter(x => maxDe(c, x) > 0 && !piece3D(c, x)?.accroche).map(x => String(x.id))));
+const extrasLocal = o => { const ok = new Set((mod.complements || []).flatMap(c => c.choix.filter(x => maxDe(c, x) > 0 && !piece3D(c, x)?.accroche && !ideePoisson(c, x)).map(x => String(x.id))));
   mod.extras = Object.fromEntries(Object.entries(o || {}).filter(([id, q]) => ok.has(id) && +q > 0).map(([id, q]) => [id, Math.min(MAX_PIECES, +q)]));
   ecrireLocal(CLE_BROUILLON + '-bundle', mod.extras); };
 const creations = () => mod.complements.flatMap(c => c.choix.filter(x => mod.extras[x.id]).map(x => ({ id: x.id, qty: mod.extras[x.id], prix: x.prix, compte: x.compte, nom: x.nom ? c.titre + ' ' + x.nom : c.titre })));
@@ -2020,11 +2043,15 @@ function toutFait(b) {
   return null;
 }
 const equivalent = (c, x) => { const p = piece3D(c, x)?.breloque; return p && modeles.includes(p.modele) && persoDe(p.modele.slug)?.dispo ? p : null; };   // même création, faite à la commande
+// petite sardine, petit anchois : des idées du poisson à personnaliser ; pas de ligne à part dans « Ajouter une breloque », leur stock sert quand l'idée est choisie
+const ideePoisson = (c, x) => { const p = piece3D(c, x)?.breloque; return !!p && estPoisson(p.modele) && !!persoDe(p.modele.slug); };
 const enStockDe = x => x.dispo && x.stock != null ? Math.max(0, +x.stock) : 0;
 const maxDe = (c, x) => equivalent(c, x) || (x.dispo && (x.stock == null || x.suite)) ? MAX_PIECES : enStockDe(x);
 function repartition() {
   const reste = {}, prendre = (x, n) => { reste[x.id] ??= enStockDe(x); const k = Math.min(n, reste[x.id]); reste[x.id] -= k; return k; };
-  const persos = etat.breloques.map(b => { const t = optionsDeDepart(b) && toutFait(b);
+  const persos = etat.breloques.map(b => {
+    if (!persoDe(b.slug)) { const t = toutFait(b); if (t) return { b, stock: optionsDeDepart(b) && !!prendre(t.x, 1), id: t.x.id, nom: t.nom, prix: t.x.prix }; }   // chainmail : la fiche de la forme, plus la perle en supplément
+    const t = optionsDeDepart(b) && toutFait(b);
     return t && prendre(t.x, 1) ? { b, stock: true, id: t.x.id, nom: t.nom, prix: t.x.prix } : { b, stock: false, prix: prixDe(b) }; });
   const faits = mod.complements.flatMap(c => c.choix.filter(x => mod.extras[x.id]).map(x => { const q = mod.extras[x.id], s = prendre(x, q), eq = equivalent(c, x);
     return { id: x.id, nom: x.nom ? c.titre + ' ' + x.nom : c.titre, qty: q, stock: s, commande: q - s, eq: q > s ? eq : null, prix: x.prix, total: s * x.prix + (q - s) * (eq && q > s ? persoDe(eq.modele.slug).prix : x.prix) }; }));
@@ -2034,7 +2061,7 @@ const extrasACreer = () => repartition().faits.flatMap(f => f.eq ? Array.from({ 
 const piecesNote = () => MODULE ? [...etat.breloques, ...extrasACreer()] : etat.breloques;
 const delaiDe = stock => stock ? 'En stock' : 'Créé à la commande';
 const nomModele = b => { const i = ideesPour(modeleDe(b.slug)).find(x => memeCouleurs(x.breloque.couleurs, b.couleurs)); return i ? nomIdee(i) : toutFait(b)?.nom || ''; };
-const titrePiece = (b, i) => { const n = nomModele(b); return n ? nomPiece(i) + ' · ' + n : nomPiece(i) + ' à vos couleurs'; };
+const titrePiece = (b, i) => { if (!persoDe(b.slug)) return nomPiece(i); const n = nomModele(b); return n ? nomPiece(i) + ' · ' + n : nomPiece(i) + ' à vos couleurs'; };
 /* attaches : le rond, le mousqueton, ou les deux (tes fiches Shopify « Rond Bundle » et « Mousqueton porte-clés ») */
 const ATTACHES = [['rond', 'Fermoir rond', 'rond'], ['mousqueton', 'Mousqueton', 'mousqueton'], ['deux', 'Les deux', 'rond et mousqueton']];
 function attachesDispo() {
@@ -2068,33 +2095,38 @@ function compteur(x, nom, max) {
   return q ? `<span class="bl-q"><button type="button" data-q="-" aria-label="Retirer : ${esc(nom)}">−</button><span aria-live="polite">${q}</span><button type="button" data-q="+" aria-label="Ajouter : ${esc(nom)}" ${q >= max ? 'disabled' : ''}>+</button></span>`
     : `<button class="bl-aj" type="button" data-q="+" aria-label="Ajouter : ${esc(nom)}">Ajouter</button>`;
 }
-const couleursTexte = b => boutonsDe(modeleDe(b.slug)).map(x => x.nom + ' : ' + x.zones.map(z => nomPerle(parRef[b.couleurs[z.id]])).join(' et '));
-const peutPersonnaliser = (c, x) => { const p = piece3D(c, x)?.breloque; return !!p && modeles.includes(p.modele) && !!persoDe(p.modele.slug)?.dispo; };
+const couleursTexte = b => modeleDe(b.slug).bijZone ? [] : boutonsDe(modeleDe(b.slug)).map(x => x.nom + ' : ' + x.zones.map(z => nomPerle(parRef[b.couleurs[z.id]])).join(' et '));
+const peutPersonnaliser = (c, x) => { const p = piece3D(c, x)?.breloque; if (!p || !modeles.includes(p.modele)) return ''; if (persoDe(p.modele.slug)?.dispo) return 'Personnaliser ses couleurs';
+  const o = estChainmail(p.modele) && x.dispo && (p.modele.options || []).find(y => y.type === 'perle' && /^pampille/.test(y.place || '')); return o && etoilesDe(o).length ? 'Ajouter une perle de culture' : ''; };
+/* petite image 3D d'une création, quand la fiche n'a pas de photo */
+const apercu3D = b => { const cle = 'x:' + b.modele.slug + JSON.stringify(b.couleurs), neuf = !VIGNETTES.has(cle); const u = vignette(cle, () => { scene.definirModele(b.modele); scene.definirCouleurs(b.couleurs); scene.definirOptions(b.options); }); if (neuf) mod.aRedessiner = true; return u; };
 function rendreBundle() {
   const el = $('#bundleProduits'); if (!el) return;
   const act = el.contains(document.activeElement) ? document.activeElement : null, foc = act && [act.closest('[data-extra]')?.dataset.extra, act.dataset.q, act.dataset.menu, act.dataset.attache];
   const plein = nbPieces() >= MAX_PIECES, dispo = attachesDispo(), choisie = attacheChoisie(), offert = remiseAttache();
-  const bouton = (c, x) => peutPersonnaliser(c, x) ? `<button class="bl-perso" type="button" data-perso="${esc(x.id)}" ${plein ? 'disabled' : ''}>Personnaliser ses couleurs</button>` : '';
+  const bouton = (c, x) => peutPersonnaliser(c, x) ? `<button class="bl-perso" type="button" data-perso="${esc(x.id)}" ${plein ? 'disabled' : ''}>${peutPersonnaliser(c, x)}</button>` : '';
   // vos créations à vos couleurs : aperçu, modifier, retirer
   const cle = b => 'p:' + b.slug + JSON.stringify([b.couleurs, b.options]), neuves = mod.pret && etat.breloques.some(b => !VIGNETTES.has(cle(b)));
   const imgs = etat.breloques.map(b => mod.pret ? vignette(cle(b), () => { scene.definirModele(modelePour(b)); scene.definirCouleurs(b.couleurs); scene.definirOptions(optionsEffectives(b)); }) : '');
-  if (neuves) rendre3D();
-  const rep = repartition(), etatStock = (c, x) => { const f = rep.faits.find(y => y.id === x.id); if (!maxDe(c, x)) return '';
+  if (neuves) mod.aRedessiner = true;
+  const vue = (c, x) => x.image || !piece3D(c, x)?.breloque ? x : { ...x, image: apercu3D(piece3D(c, x).breloque) };
+  const prixLigne = (c, x) => euros(!enStockDe(x) && equivalent(c, x) ? persoDe(equivalent(c, x).modele.slug).prix : x.prix);
+  const rep = repartition(), etatStock = (c, x) => { const f = rep.faits.find(y => String(y.id) === String(x.id)); if (!maxDe(c, x)) return '';
     const t = f ? [f.stock && (f.commande ? f.stock + ' en stock' : 'en stock'), f.commande && (f.stock ? f.commande + ' à la commande' : 'à la commande')].filter(Boolean).join(', ') : enStockDe(x) ? 'en stock' : 'à la commande'; return ' · ' + t; };
   const persos = etat.breloques.map((b, i) => `<div class="bmenu pris"><div class="bl seul">${vignetteProduit({ image: imgs[i] }, nomPiece(i))}<span class="bl-t"><b>${esc(titrePiece(b, i))}</b><small>${euros(rep.persos[i].prix + supplementsDe(b).reduce((t, x) => t + x.prix, 0))} · ${rep.persos[i].stock ? 'en stock' : 'à la commande'}</small>
       <span class="bl-liens"><button class="bl-perso" type="button" data-piece="${i}">Modifier</button>${etat.breloques.length > 1 && (i || MODE_BUNDLE) ? `<button class="bl-perso" type="button" data-retirer="${i}">Retirer</button>` : ''}</span></span></div></div>`).join('');
   const lignes = mod.complements.map((c, i) => {
-    const choix = c.choix.filter(x => !piece3D(c, x)?.accroche); if (!choix.length) return '';
+    const choix = c.choix.filter(x => !piece3D(c, x)?.accroche && !ideePoisson(c, x)).map(x => vue(c, x)); if (!choix.length) return '';
     if (choix.length === 1) { const x = choix[0], nom = x.nom ? c.titre + ' ' + x.nom : c.titre;      // sans variante : une simple ligne
-      return `<div class="bmenu ${mod.extras[x.id] ? 'pris' : ''}"><div class="bl seul" data-extra="${esc(x.id)}">${vignetteProduit(x, c.titre)}<span class="bl-t"><b>${esc(nom)}</b><small>${euros(x.prix)}${etatStock(c, x)}</small>${bouton(c, x)}</span>${compteur(x, nom, maxDe(c, x))}</div></div>`; }
+      return `<div class="bmenu ${mod.extras[x.id] ? 'pris' : ''}"><div class="bl seul" data-extra="${esc(x.id)}">${vignetteProduit(x, c.titre)}<span class="bl-t"><b>${esc(nom)}</b><small>${prixLigne(c, x)}${etatStock(c, x)}</small>${bouton(c, x)}</span>${compteur(x, nom, maxDe(c, x))}</div></div>`; }
     const o = mod.menu === i, pris = choix.filter(x => mod.extras[x.id]), prix = choix.map(x => x.prix), min = Math.min(...prix);
     return `<div class="bmenu ${o ? 'ouvert' : ''} ${pris.length ? 'pris' : ''}"><button class="bl bm-bt" type="button" data-menu="${i}" aria-expanded="${o}" aria-controls="bm${i}">
         ${vignetteProduit(pris[0] || choix.find(x => x.image), c.titre)}<span class="bl-t"><b>${esc(c.titre)}</b><small>${pris.length ? esc(pris.map(x => x.nom + (mod.extras[x.id] > 1 ? ' × ' + mod.extras[x.id] : '')).join(', ')) : choix.length + ' modèles, ' + (Math.max(...prix) > min ? 'dès ' : '') + euros(min)}</small></span><span class="f" aria-hidden="true"></span></button>
-      <div class="bm-liste" id="bm${i}" role="group" aria-label="${esc(c.titre)}" ${o ? '' : 'hidden'}>${choix.map(x => `<div class="bl ${mod.extras[x.id] ? 'choisi' : ''} ${maxDe(c, x) ? '' : 'epuise'}" data-extra="${esc(x.id)}">${vignetteProduit(x, x.nom)}<span class="bl-t"><b>${esc(x.nom)}</b><small>${euros(x.prix)}${etatStock(c, x)}</small>${bouton(c, x)}</span>${compteur(x, c.titre + ' ' + x.nom, maxDe(c, x))}</div>`).join('')}</div></div>`;
+      <div class="bm-liste" id="bm${i}" role="group" aria-label="${esc(c.titre)}" ${o ? '' : 'hidden'}>${choix.map(x => `<div class="bl ${mod.extras[x.id] ? 'choisi' : ''} ${maxDe(c, x) ? '' : 'epuise'}" data-extra="${esc(x.id)}">${vignetteProduit(x, x.nom)}<span class="bl-t"><b>${esc(x.nom)}</b><small>${prixLigne(c, x)}${etatStock(c, x)}</small>${bouton(c, x)}</span>${compteur(x, c.titre + ' ' + x.nom, maxDe(c, x))}</div>`).join('')}</div></div>`;
   }).join('');
   // modèle à personnaliser sans équivalent tout fait dans la liste
-  const seuls = mod.persos.filter(p => p.dispo && modeles.some(m => m.slug === p.modele) && !mod.complements.some(c => c.choix.some(x => x.dispo && piece3D(c, x)?.breloque?.modele.slug === p.modele)))
-    .map(p => `<div class="bmenu"><div class="bl seul">${vignetteProduit(p, p.nom)}<span class="bl-t"><b>${esc(nomCourt(modeleDe(p.modele)))} à vos couleurs</b><small>${euros(p.prix)}</small></span><button class="bl-aj" type="button" data-neuf="${esc(p.modele)}" ${plein ? 'disabled' : ''}>Créer</button></div></div>`).join('');
+  const seuls = mod.persos.filter(p => p.dispo && modeles.some(m => m.slug === p.modele) && !mod.complements.some(c => c.choix.some(x => x.dispo && !ideePoisson(c, x) && piece3D(c, x)?.breloque?.modele.slug === p.modele)))
+    .map(p => `<div class="bmenu"><div class="bl seul">${vignetteProduit(p.image ? p : { image: apercu3D({ modele: modeleDe(p.modele), couleurs: couleursSimples(modeleDe(p.modele)), options: {} }) }, p.nom)}<span class="bl-t"><b>${esc(nomCourt(modeleDe(p.modele)))}</b><small>${esc(ideesPour(modeleDe(p.modele)).slice(0, 2).map(nomIdee).concat('vos couleurs').join(', '))} · dès ${euros(Math.min(p.prix, ...mod.complements.flatMap(c => c.choix.filter(x => enStockDe(x) && ideePoisson(c, x)).map(x => x.prix))))}</small></span><button class="bl-aj" type="button" data-neuf="${esc(p.modele)}" ${plein ? 'disabled' : ''}>Créer</button></div></div>`).join('');
   const manque = mod.offre - nbPourOffre();
   el.innerHTML = `${MODE_BUNDLE ? '' : `<p class="bundle-intro">Facultatif : choisissez une attache et ajoutez d'autres créations à votre ${esc(nomCourt(modeleDe(etat.breloques[0].slug)).toLowerCase())}.</p>`}
     <div class="b-bloc"><h3>Vos créations</h3><div class="bmenus">${persos}</div></div>
@@ -2103,6 +2135,7 @@ function rendreBundle() {
       return `<button type="button" class="attache" data-attache="${k}" aria-pressed="${k === choisie}"><span class="att-ic">${k === 'mousqueton' ? IC_ACC.mousqueton : k === 'rond' ? IC_ACC.rond : IC_ACC.mousqueton + IC_ACC.rond}</span><b>${nom}</b><small>${px > 0 ? '+' + euros(px) : 'offert'}</small></button>`; }).join('')}</div>
       ${mod.offre ? `<p class="bundle-intro">${offert ? 'Une attache vous est offerte.' : `Une attache offerte dès ${mod.offre} créations de la collection Poisson : plus que ${manque}.`}</p>` : ''}</div>` : ''}
     ${lignes || seuls ? `<div class="b-bloc"><h3>Ajouter une breloque</h3><div class="bmenus">${seuls}${lignes}</div>${plein ? `<p class="bundle-intro">Votre bundle est complet : ${MAX_PIECES} créations au maximum.</p>` : ''}</div>` : ''}`;
+  if (mod.aRedessiner) { mod.aRedessiner = false; rendre3D(); }
   if (foc) (el.querySelector(foc[3] != null ? `[data-attache="${foc[3]}"]` : foc[2] != null ? `[data-menu="${foc[2]}"]` : `[data-extra="${CSS.escape(foc[0] || '')}"] [data-q="${foc[1]}"]`) || el.querySelector(`[data-extra="${CSS.escape(foc[0] || '')}"] [data-q]`))?.focus({ preventScroll: true });
   const change = () => { rendreBundle(); rendreRecap(); rendre3D({ cadrer: true }); };      // le récapitulatif change : la validation est à refaire
   el.onclick = e => {
@@ -2131,6 +2164,15 @@ function piece3D(c, x) {
   let r = null; try { r = trouver3D(c, x); } catch (e) { console.warn('3D du bundle :', x.nom || c.titre, e); }
   return mod.cache3D[x.id] = r;
 }
+const refBoutique = x => bijoux.find(b => cleSku(b.ref) === cleSku(x.sku) && cleSku(x.sku) && !catalogue.some(y => y.ref === b.ref))?.ref || 'boutique-' + x.id;
+/* « Breloque chainmail · Mini fleur », « Breloque mini chain · Fleur » → la forme 3D de la même famille (tes compositions d'abord) */
+function formeBoutique(titre, nom) {
+  const tout = normNom(titre + ' ' + nom); if (!/chainmail|mini ?cha/.test(tout)) return null;
+  const mini = /mini ?cha/.test(tout), motif = t => { const u = t.replace(/mini ?cha\w*/g, ''); return /mini ?fleur/.test(u) ? 'mini fleur' : /fleur/.test(u) ? 'fleur' : /alternat|intercal/.test(u) ? 'alternative' : /croix/.test(u) ? 'croix' : null; };
+  const voulu = motif(normNom(nom)); if (!voulu) return null;
+  return Object.keys(FORMES_CHAINMAIL).filter(k => { const F = FORMES_CHAINMAIL[k], f = normNom(F.nom || ''); return !F.chaine && (F.compo ? /mini ?cha/.test(f) : !!F.mini) === mini && motif(f) === voulu; })
+    .sort((a, b) => (FORMES_CHAINMAIL[b].compo ? 1 : 0) - (FORMES_CHAINMAIL[a].compo ? 1 : 0))[0] || null;
+}
 function trouver3D(c, x) {
   const texte = [c.titre, x.nom].filter(Boolean).join(' '), n = normNom(texte), nv = normNom(x.nom || c.titre), sku = cleSku(x.sku);
   const entree = (test, neuf) => { let e = catalogue.find(test); if (!e && neuf) { e = { hex: '#b4b6ba', enStock: true, bijou: true, ...neuf }; catalogue.push(e); parRef[e.ref] = e; } return e; };
@@ -2144,13 +2186,15 @@ function trouver3D(c, x) {
   const argile = e => avec(modeles.find(estArgile) || prep(modeleArgileDemo()), e), maille = e => avec(modeles.find(y => estChainmail(y) && !estChaineSac(y)) || prep(modeleChainmailDemo()), e);
   if (parSku) return parSku.finition === 'argile' ? argile(parSku) : maille(parSku);
   const lien = sku && Object.keys(liens).find(k => k.startsWith('forme:') && cleSku(liens[k]) === sku)?.slice(6);
-  if (lien && FORMES_CHAINMAIL[lien] && !FORMES_CHAINMAIL[lien].chaine) return maille(entree(y => y.forme === lien, { ref: 'boutique-' + x.id, nom: x.nom || c.titre, finition: 'chainmail', forme: lien, categorie: 'Breloques chainmail' }));
+  if (lien && FORMES_CHAINMAIL[lien] && !FORMES_CHAINMAIL[lien].chaine) return maille(entree(y => y.forme === lien, { ref: refBoutique(x), nom: x.nom || c.titre, finition: 'chainmail', forme: lien, categorie: 'Breloques chainmail' }));
   const motif = motifArgile(n);
   if (motif || /argile/.test(n)) return argile(entree(y => y.finition === 'argile' && (motif ? y.motif === motif : normNom(y.nom) === nv), motif ? { ref: 'boutique-' + x.id, nom: motif, finition: 'argile', motif, perle: 'argile-30', categorie: 'Breloques argile' } : null) || (() => { throw new Error('motif argile inconnu'); })());
   if (/\baretes?\b/.test(n)) { const m = modeles.find(y => y.groupes?.some(g => g.technique === 'arete')) || prep(modeleAreteDemo()), r = avec(m); r.breloque.couleurs = couleursSimples(m);
     const i = modeles.includes(m) && x.nom && ideesPour(m).find(y => normNom(y.nom) === nv); if (i) r.breloque.couleurs = i.breloque.couleurs; return r; }
   if (/\b(poissons?|sardines?|anchois)\b/.test(n)) { const m = modeles.find(y => y.groupes?.some(g => g.technique === 'poisson')); if (!m) return null;      // petite sardine, petit anchois : le poisson aux couleurs de la fiche
     const r = avec(m), i = ideesPour(m).find(y => normNom(y.nom).trim() && n.includes(normNom(y.nom).trim())); r.breloque.couleurs = i ? i.breloque.couleurs : breloqueOuverture(m.slug).couleurs; return r; }
+  if (/perles? de culture/.test(n)) return avec(modeles.find(estPerleCulture) || prep(modelePerleCultureDemo()));
+  { const cle = formeBoutique(c.titre, x.nom || ''); if (cle) return maille(entree(y => y.forme === cle, { ref: refBoutique(x), nom: x.nom || c.titre, finition: 'chainmail', forme: cle, categorie: 'Breloques chainmail' })); if (/chainmail|mini chain/.test(n)) return null; }
   if (/chainmail|cotte|maille|byzantin|croix|fleur|mini chain/.test(n)) {
     const l = catalogue.filter(y => y.finition === 'chainmail' && !FORMES_CHAINMAIL[y.forme]?.chaine), e = l.find(y => normNom(y.nom) === nv) || l.find(y => normNom(y.nom).includes(nv) || nv.includes(normNom(y.nom)));
     if (e) return maille(e);
@@ -2170,7 +2214,7 @@ function supplementsDe(b) {
   const out = [];
   for (const o of modeleDe(b.slug).options || []) { const ref = b.options[o.id]; if (!ref) continue;
     if (o.type === 'fermoir') { const c = o.choix?.find(y => y.ref === ref); if (+c?.supplement) out.push({ ref: cleSku(ref), nom: 'Fermoir ' + (c.libelle || ''), prix: +c.supplement }); }
-    if (o.type === 'perle' && +o.supplement) out.push({ ref: fichePanier?.supplements?.[cleSku(ref)] ? cleSku(ref) : cleSku(baseRef(ref)), nom: (o.nom || 'Perle') + ' ' + nomPerle(parRef[ref]).toLowerCase(), prix: +o.supplement }); }
+    if (o.type === 'perle' && +o.supplement) out.push({ ref: suppCle(o, ref) || cleSku(ref), nom: ((o.nom || 'Perle') + ' ' + nomPerle(parRef[ref]).toLowerCase().replace(/perles? de culture/, '')).replace(/\s+/g, ' ').trim(), prix: +o.supplement }); }
   return out;
 }
 /* récapitulatif du module : exactement les lignes qui iront au panier */
@@ -2186,8 +2230,7 @@ function recapModule() {
     <div class="total"><span>Total</span><b>${euros(total)}</b></div>`;
   $('#delai').textContent = (commande ? (INFOS_ATELIER.delai || 'Les créations à la commande sont fabriquées pour vous : comptez leur délai de fabrication en plus de la livraison.') : 'Tout est en stock : pas de délai de fabrication à prévoir.') + ' ' + TEXTE_INDICATIF;
   if (!fichePanier) return;
-  $('#btPanier').textContent = mod.valide ? 'Ajouter au panier' : 'Valider mes choix';
-  const ok = $('#valideOk'); ok.hidden = !mod.valide; if (mod.valide) ok.innerHTML = ETOILE + `<span><b>Personnalisation ${esc(valide?.numero || '')} validée</b>Vérifiez le récapitulatif, puis ajoutez-la à votre panier.</span>`;
+  $('#btPanier').textContent = 'Ajouter au panier';
 }
 
 /* ---------- prix, récapitulatif, envoi ---------- */
@@ -2195,7 +2238,7 @@ function calcul() {
   synchroniserSupplements();
   const { items } = accrochesFacture();
   return lignesCommandeBundle({
-    breloques: etat.breloques.map(b => ({ modele: modelePour(b), couleurs: validerConfiguration(modeleDe(b.slug), catalogue, b.couleurs, parties),
+    breloques: etat.breloques.map(b => ({ modele: modelePour(b), couleurs: validerB(modeleDe(b.slug), b.couleurs),
       options: optionsEffectives(b), prixBase: prixDe(b), bijRef: bijouDe(b).ref, ficheNom: bijouDe(b).nom })),
     accroches: items.length ? items : null, remises: remisesLettres(), catalogue, fermoirs,
   });
@@ -2260,7 +2303,7 @@ function defiler(el, opts = {}) {
 let pageBoutique = null;                             // adresse de la page Shopify qui l'affiche (envoyée par la section)
 function entreesNote() {
   return {
-    breloques: piecesNote().map((b, i) => ({ modele: modelePour(b), couleurs: validerConfiguration(modeleDe(b.slug), catalogue, b.couleurs, parties),
+    breloques: piecesNote().map((b, i) => ({ modele: modelePour(b), couleurs: validerB(modeleDe(b.slug), b.couleurs),
       options: optionsEffectives(b), prixBase: prixDe(b), bijRef: bijouDe(b).ref, ficheNom: bijouDe(b).nom, modeleIdee: bijouDe(b).idee || null, surChaine: enBundle() && surChaine(b, i) ? 'mini' : surChaine(b, i), principal: i === principal() })),
     accroches: (() => { const it = accrochesFacture().items, lot = lotCorrespondant()?.nom || null; if (lot && it[0]) it[0].lotNom = lot; return it.length ? it : null; })(), remises: remisesLettres(),
     placements: placementsNote(), catalogue, fermoirs,
@@ -2288,7 +2331,7 @@ function placementsNote() {
 // le bundle est-il exactement un porte-clés tout prêt (Mix'n Match…) ?
 function lotCorrespondant() {
   if (!enBundle()) return null;
-  const val = b => validerConfiguration(modeleDe(b.slug), catalogue, b.couleurs, parties);
+  const val = b => validerB(modeleDe(b.slug), b.couleurs);
   if (nbCompos() > 1 || etat.mousq) return null;
   return ideesBundle().find(x => x.accroche === etat.accroche && x.breloques.length === etat.breloques.length
     && x.breloques.every((br, i) => br.slug === etat.breloques[i].slug && memeCouleurs(val(br), val(etat.breloques[i])))) || null;
@@ -2304,7 +2347,7 @@ function choixActuels() {
     parcours: etat.parcours, actif: etat.actif, ...(MODULE ? { lot: { bundle: MODE_BUNDLE, extras: mod.extras, attache: attacheChoisie() } } : {}),
     accroche: acc ? { id: acc.id, libelle: acc.libelle, pieces: acc.pieces, supplement: acc.supplement, offre } : null,
     compos: etat.compos.map((c, k) => ({ accroche: k ? c.accroche : etat.accroche, surChaine: !!c.surChaine })), mousqueton: !!etat.mousq, offreChoix: etat.offreChoix || null,
-    breloques: etat.breloques.map(b => ({ modele: b.slug, ...(+b.compo ? { compo: +b.compo } : {}), couleurs: validerConfiguration(modeleDe(b.slug), catalogue, b.couleurs, parties),
+    breloques: etat.breloques.map(b => ({ modele: b.slug, ...(+b.compo ? { compo: +b.compo } : {}), couleurs: validerB(modeleDe(b.slug), b.couleurs),
       options: optionsEffectives(b), ...(estLettres(modeleDe(b.slug)) ? { texte: b.texteValide || b.texte } : {}), ...(b.surChaine ? { surChaine: b.surChaine } : {}), ...(b.principal ? { principal: true } : {}) })),
   };
 }
@@ -2313,7 +2356,7 @@ function restaurer(c, tout = false) {
   if (!brs.length) return false;
   etat.breloques = brs.map(b => {
     const n = nouvelleBreloque(b.modele), m = modeleDe(b.modele);
-    n.couleurs = validerConfiguration(m, catalogue, b.couleurs || {}, parties);
+    n.couleurs = validerB(m, b.couleurs);
     n.options = { ...n.options, ...(b.options || {}) };
     if (b.texte) { n.texte = { mode: b.texte.mode, mots: [...(b.texte.mots || [])], sens: b.texte.sens }; n.texteValide = n.texte; }
     if (b.surChaine) n.surChaine = b.surChaine;
@@ -2361,7 +2404,7 @@ async function enregistrer() {
       lignes: { ...lignes, note: brouillon.texte, noteAtelier: brouillon.texteAtelier,
         // une production « en cours » par breloque dans l'app de gestion, dès que la commande Shopify est payée
         // (fiche produit : seulement ce qui est créé à la commande ; ce qui sort du stock est déduit par la vente elle-même)
-        production: piecesNote().map((b, i) => [b, i]).filter(([, i]) => !MODULE || !repartition().persos[i]?.stock).map(([b, i]) => ({ bij: bijouDe(b).ref, nom: nomCourt(modeleDe(b.slug)), mats: ecartsStock(b, i),
+        production: piecesNote().map((b, i) => [b, i]).filter(([, i]) => !MODULE || !repartition().persos[i]?.stock).map(([b, i]) => ({ bij: (!persoDe(b.slug) && MODULE && bijoux.find(y => cleSku(y.ref) === cleSku(toutFait(b)?.x.sku) && y.ref)?.ref) || bijouDe(b).ref, nom: nomCourt(modeleDe(b.slug)), mats: ecartsStock(b, i),
           note: [brouillon.notesAtelier[i].replace(brouillon.titre + ' — ', ''), brouillon.ligneAccAtelier].filter(Boolean).join('\n') })) },
       total: lignes.total }));
   }
@@ -2370,8 +2413,9 @@ async function enregistrer() {
   $('#note').textContent = n.texte;
   // gardé sur cet appareil, pour le retrouver même sans le lien
   const liste = lireLocal('bn-perso-enregistrees', []).filter(x => x.numero !== valide.numero);
-  liste.unshift({ numero: valide.numero, cle, date: new Date().toISOString(), resume: [...etat.breloques.map(b => nomCourt(modeleDe(b.slug))), ...(MODULE ? creations().map(x => x.nom) : [])].join(' + '), total: MODULE ? totalModule() : n.total, choix });
-  ecrireLocal('bn-perso-enregistrees', liste.slice(0, 8));
+  let img = ''; if (MODULE) try { img = scene.rendreVue({ largeur: 180, hauteur: 180, deFace: true, marge: 1.08 }).toDataURL('image/webp', .75); } catch {}
+  liste.unshift({ numero: valide.numero, cle, img, date: new Date().toISOString(), resume: [...etat.breloques.map((b, i) => MODULE ? titrePiece(b, i) : nomCourt(modeleDe(b.slug))), ...(MODULE ? creations().map(x => x.nom) : [])].join(' + '), total: MODULE ? totalModule() : n.total, choix });
+  garderEnregistrees(liste);
   rendreMesPerso();
   return valide;
 }
@@ -2438,15 +2482,32 @@ function afficherEnregistree(titre, texte) {
     catch { const r = document.createRange(); r.selectNodeContents($('#lien')); getSelection().removeAllRanges(); getSelection().addRange(r); $('#btLien').textContent = 'Lien sélectionné'; }
   });
 }
-// fiche produit : on n'y reprend que ce qui y a été créé (le bundle sur sa fiche, le poisson sur la sienne)
-const estDuModule = c => !!c?.breloques?.length && c.parcours !== 'bundle' && !!c.lot?.bundle === MODE_BUNDLE && (MODE_BUNDLE || c.breloques[0].modele === MODULE);
+// fiche produit : la fiche bundle reprend tout, celle du poisson ce qui commence par un poisson
+const estDuModule = c => !!c?.breloques?.length && c.parcours !== 'bundle' && (MODE_BUNDLE || c.breloques[0].modele === MODULE);
+/* créations enregistrées : gardées ici et par la page de la boutique (les navigateurs effacent vite la mémoire d'un cadre intégré) */
+function garderEnregistrees(l) { l = l.slice(0, 12); ecrireLocal('bn-perso-enregistrees', l); if (DANS_BOUTIQUE) window.parent.postMessage({ type: 'bona-nodi:memoire', liste: l }, '*'); }
+function fusionnerEnregistrees(l) { if (!Array.isArray(l) || !l.length) return; const vus = new Set();
+  const tout = [...lireLocal('bn-perso-enregistrees', []), ...l].filter(x => x?.numero && x.choix && !vus.has(x.numero) && vus.add(x.numero)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  ecrireLocal('bn-perso-enregistrees', tout.slice(0, 12)); }
 function rendreMesPerso() {
-  const liste = lireLocal('bn-perso-enregistrees', []).map((x, i) => ({ ...x, i })).filter(x => !MODULE || estDuModule(x.choix));
-  $('#mesPerso').hidden = !liste.length;
-  $('#mesPerso').innerHTML = '<h3>Vos personnalisations enregistrées</h3>' + liste.map(x => `
-    <div class="ligne-perso"><span>${esc(x.numero)} · ${esc(x.resume)} · ${euros(x.total)}</span><button class="btn-second" type="button" data-reprendre="${x.i}">Reprendre</button></div>`).join('');
-  $('#mesPerso').querySelectorAll('[data-reprendre]').forEach(b => b.addEventListener('click', () => {
-    const x = lireLocal('bn-perso-enregistrees', [])[+b.dataset.reprendre];
+  const el = mod.noeuds?.mes || $('#mesPerso'), liste = lireLocal('bn-perso-enregistrees', []).filter(x => !MODULE || estDuModule(x.choix));
+  el.hidden = !liste.length;
+  if (MODULE) {
+    const o = el.querySelector('details')?.open;
+    el.innerHTML = `<details ${o ? 'open' : ''}><summary>Mes créations enregistrées <span>${liste.length}</span></summary><div class="mes-liste">${liste.map(x => `<div class="ma-perso ${mod.affichee === x.numero ? 'ici' : ''}"><button type="button" data-revoir="${esc(x.numero)}">
+        ${/^data:image\//.test(x.img || '') ? `<img src="${esc(x.img)}" alt="">` : `<span class="ph">${ICONES.poisson}</span>`}<span class="bl-t"><b>${esc(x.resume || 'Création')}</b><small>${esc(x.numero)} · ${new Date(x.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} · ${euros(x.total)}</small></span></button>
+        <button type="button" class="x" data-oublier="${esc(x.numero)}" aria-label="Retirer ${esc(x.numero)} de la liste">×</button></div>`).join('')}</div></details>`;
+    el.onclick = e => { const v = e.target.closest('[data-revoir]'), s = e.target.closest('[data-oublier]');
+      if (s) { garderEnregistrees(lireLocal('bn-perso-enregistrees', []).filter(x => x.numero !== s.dataset.oublier)); return rendreMesPerso(); }
+      const x = v && lireLocal('bn-perso-enregistrees', []).find(y => y.numero === v.dataset.revoir);
+      if (!x || !restaurer(x.choix, true)) return;
+      mod.affichee = x.numero; el.querySelector('details').open = false; rendreMesPerso(); ouvrirEtape('fin'); };
+    return;
+  }
+  el.innerHTML = '<h3>Vos personnalisations enregistrées</h3>' + liste.map(x => `
+    <div class="ligne-perso"><span>${esc(x.numero)} · ${esc(x.resume)} · ${euros(x.total)}</span><button class="btn-second" type="button" data-reprendre="${esc(x.numero)}">Reprendre</button></div>`).join('');
+  el.querySelectorAll('[data-reprendre]').forEach(b => b.addEventListener('click', () => {
+    const x = lireLocal('bn-perso-enregistrees', []).find(y => y.numero === b.dataset.reprendre);
     if (x && restaurer(x.choix, true)) defiler($('#page'), { behavior: 'smooth' });
   }));
 }
@@ -2510,13 +2571,13 @@ function lignePanier() {
   const contenu = [...etat.breloques.map((b, i) => titrePiece(b, i)), ...rep.faits.map(qte), ...att.map(a => a.nom)].join(', ');
   const decrire = (b, nom, stock) => {
     const m = modeleDe(b.slug), p = { 'Création': nom, 'Modèle': nomModele(b) || 'Couleurs au choix' };
-    for (const x of boutonsDe(m)) p[x.nom] = x.zones.map(z => nomPerle(parRef[b.couleurs[z.id]])).join(' et ');
+    if (!m.bijZone) for (const x of boutonsDe(m)) p[x.nom] = x.zones.map(z => nomPerle(parRef[b.couleurs[z.id]])).join(' et ');
     for (const o of m.options || []) { const ref = b.options[o.id]; if (!ref) continue;
       if (o.type === 'fermoir') p['Fermoir'] = o.choix?.find(y => y.ref === ref)?.libelle || nomFermoir(ref);
       if (o.type === 'perle') p[o.nom || 'Perle étoile'] = nomPerle(parRef[ref]); }
     p['Délai'] = delaiDe(stock); return p; };
   const lignes = [
-    ...rep.persos.map((x, i) => ({ modele: x.b.slug, ...(x.stock ? { id: x.id } : {}), stock: x.stock, proprietes: decrire(x.b, nomPiece(i), x.stock), supplements: supplementsDe(x.b).map(({ ref, nom }) => ({ ref, nom })) })),
+    ...rep.persos.map((x, i) => ({ modele: x.b.slug, ...(x.id ? { id: x.id } : {}), stock: x.stock, proprietes: decrire(x.b, nomPiece(i), x.stock), supplements: supplementsDe(x.b).map(({ ref, nom }) => ({ ref, nom })) })),
     ...extrasACreer().map(b => ({ modele: b.slug, stock: false, proprietes: decrire(b, b.nomFait, false), supplements: [] }))];
   // le n° BN-P-… une seule fois, sur une création à la commande : c'est lui qui crée les productions dans l'app ; les autres lignes disent à quoi elles appartiennent
   const k = lignes.findIndex(l => !l.stock);
@@ -2531,14 +2592,13 @@ $('#btPanier').addEventListener('click', async ev => {
   if (!fichePanier) return;
   ev.stopImmediatePropagation(); erreur(''); $('#btPanier').disabled = true;
   try {
-    if (!mod.valide) {                                 // 1er temps : la personnalisation est enregistrée et reçoit son numéro
-      await enregistrer(); mod.valide = true; $('#btPanier').disabled = false; rendreModule(); defiler(document.querySelector('.pas[data-pas="fin"]'), { behavior: 'smooth', block: 'start' }); return;
-    }
-    window.parent.postMessage(lignePanier(), '*');     // 2e temps : le panier Shopify, qui confirme en retour
+    $('#btPanier').textContent = 'Enregistrement…';
+    await enregistrer();                               // enregistrée d'abord (n° et lien : rien n'est perdu), puis ajoutée tout de suite au panier Shopify, qui confirme en retour
+    window.parent.postMessage(lignePanier(), '*');
     $('#btPanier').textContent = 'Ajout au panier…';
     clearTimeout(enregistrer.t);
     enregistrer.t = setTimeout(() => { $('#btPanier').disabled = false; rendreModule(); erreur('Le panier ne répond pas. Réessayez dans un instant.'); }, 20000);
-  } catch (x) { $('#btPanier').disabled = false; if (x.message === 'rupture') erreur(x.detail); else { console.error(x); erreur('La validation n\'a pas abouti. Réessayez dans un instant.'); } }
+  } catch (x) { $('#btPanier').disabled = false; $('#btPanier').textContent = 'Ajouter au panier'; if (x.message === 'rupture') erreur(x.detail); else { console.error(x); erreur('L\'ajout n\'a pas abouti. Réessayez dans un instant.'); } }
 });
 $('#btPanier').addEventListener('click', async () => {
   erreur(''); $('#btPanier').disabled = true;
@@ -2572,8 +2632,10 @@ window.addEventListener('message', async e => {
       fichePanier = { prix: d.prix, supplements: d.supplements || {} };
       const nbAvant = etat.breloques.length;
       mod.persos = Array.isArray(d.persos) && d.persos.length ? d.persos : [{ modele: MODULE, prix: d.prix, dispo: false, compte: true }]; mod.offre = +d.offre || 0;
-      const garde = etat.breloques.filter((b, i) => (!i && !MODE_BUNDLE) || persoDe(b.slug)?.dispo); if (garde.length) etat.breloques = garde; etat.actif = Math.min(etat.actif, etat.breloques.length - 1);
-      for (const b of etat.breloques) for (const o of modeleDe(b.slug).options || []) if (o.type === 'perle') { o.suppBase ??= +o.supplement || 0; if (o.suppBase && b.options[o.id] && !supplementShopify(b.options[o.id])?.dispo) b.options[o.id] = null; }
+      for (const m of modeles) for (const o of m.options || []) { if (o.type === 'perle') o.suppBase ??= +o.supplement || 0; if (o.type === 'fermoir') (o.choix || []).forEach(c => { c.suppBase ??= +c.supplement || 0; }); }
+      const garde = etat.breloques.filter((b, i) => (!i && !MODE_BUNDLE) || persoDe(b.slug)?.dispo || estChainmail(modeleDe(b.slug))); if (garde.length) etat.breloques = garde; etat.actif = Math.min(etat.actif, etat.breloques.length - 1);
+      for (const b of etat.breloques) for (const o of modeleDe(b.slug).options || []) if (o.type === 'perle') { if (o.suppBase && b.options[o.id] && !suppPour(o, b.options[o.id])?.dispo) b.options[o.id] = null; }
+      fusionnerEnregistrees(d.enregistrees); rendreMesPerso();
       mod.complements = (Array.isArray(d.complements) ? d.complements : []).filter(c => c?.choix?.length); mod.cache3D = {}; mod.complements.forEach(c => c.choix.forEach(x => piece3D(c, x)));
       scene.definirCatalogue(catalogue); extrasLocal(lireLocal(CLE_BROUILLON + '-bundle', {}));
       if (MODE_BUNDLE || garde.length !== nbAvant) monterModule(MODE_BUNDLE ? 'bundle' : null); else numeroterEtapes();
