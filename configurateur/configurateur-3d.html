@@ -2719,6 +2719,7 @@ function lignePanier() {
 }
 $('#btPanier').addEventListener('click', async ev => {
   if (!fichePanier) return;
+  if (params.has('apercu')) { ev.stopImmediatePropagation(); return erreur('Aperçu : le panier est désactivé ici, rien n\'est enregistré.'); }
   ev.stopImmediatePropagation(); erreur(''); $('#btPanier').disabled = true;
   try {
     $('#btPanier').textContent = 'Enregistrement…';

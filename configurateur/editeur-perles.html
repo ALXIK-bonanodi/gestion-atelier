@@ -162,11 +162,11 @@ aside.panneau, .contenu, #facile { grid-template-columns: minmax(0, 1fr); }
 .f-pas button.t { width: auto; padding: 0 11px; font-size: 13.5px; }
 .f-pas button.t.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .f-schema { display: flex; overflow-x: auto; gap: 1px; padding: 8px 4px 4px; background: var(--sunk); border-radius: 12px; }
-.f-col { flex: 1 0 18px; display: grid; grid-template-rows: 1fr 15px 1fr auto; justify-items: center; min-height: 128px; border: 0; background: none; padding: 4px 0; border-radius: 8px; cursor: pointer; }
+.f-col { flex: 1 0 18px; display: grid; grid-template-rows: 1fr auto 1fr auto; justify-items: center; min-height: 128px; border: 0; background: none; padding: 4px 0; border-radius: 8px; cursor: pointer; }
 .f-col.fixe { flex-basis: 36px; cursor: default; } .f-col.fixe .m { gap: 1px; flex-direction: column; justify-content: center; }
 .f-col.on { background: var(--surface); box-shadow: 0 0 0 2px var(--accent); }
 .f-col span { display: flex; flex-direction: column; align-items: center; } .f-col .h { justify-content: flex-end; }
-.f-col .m { justify-content: center; }
+.f-col .m { justify-content: center; min-height: 15px; }
 .f-col i { width: 13px; height: 13px; border-radius: 5px; border: 1px solid rgba(0,0,0,.28); flex: none; }
 .f-col i.oeil { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle, #d6d8dd 0 28%, #1c1a1f 32%); }
 .f-col small { font: 10.5px var(--f-mono); color: var(--muted); margin-top: 4px; }
@@ -181,6 +181,9 @@ aside.panneau, .contenu, #facile { grid-template-columns: minmax(0, 1fr); }
 .f-past button { aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); cursor: pointer; }
 .f-past button.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .f-case { display: flex; gap: 8px; align-items: center; color: var(--fg); font-size: 13.5px; min-height: 38px; }
+.f-zr { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; } .f-zr select { min-height: 42px; } .f-nz { margin-top: 8px; flex-wrap: nowrap; } .f-nz input { flex: 1; min-width: 0; min-height: 42px; }
+.f-nom { display: flex; gap: 6px; } .f-nom input { flex: 1; min-width: 0; min-height: 40px; font-weight: 700; } .f-nom .btn { min-width: 42px; }
+.f-zl { display: flex; gap: 10px; align-items: center; } .f-zl i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); } .f-zl span { flex: 1; } .f-zl small { display: block; color: var(--muted); }
 .f-recap { margin: 12px 0; padding-left: 18px; font-size: 14px; } .f-recap .att { color: var(--danger); }
 .f-nav { display: flex; justify-content: space-between; gap: 8px; }
 .departs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -260,6 +263,7 @@ aside.panneau, .contenu, #facile { grid-template-columns: minmax(0, 1fr); }
             <h2>＋ Nouveau modèle<span class="aide">Un modèle complet, déjà réglé : tu n'as plus qu'à changer son patron et ses couleurs.</span></h2>
             <div class="departs">
               <button class="carte-acc" type="button" data-nouveau="poisson"><b>🐟 Un poisson</b><span>Flancs doublés, yeux, queue</span></button>
+              <button class="carte-acc" type="button" data-nouveau="grand"><b>🐋 Un grand poisson</b><span>Zone tête, milieu à 2 perles</span></button>
               <button class="carte-acc" type="button" data-nouveau="arete"><b>🦴 Une arête</b><span>Tête, arêtes, queue</span></button>
             </div>
             <p class="note" style="margin:8px 0 0">Ou touche « Copier » sur un de tes modèles pour en faire une variante.</p>
@@ -624,7 +628,7 @@ import {
   FERMOIRS_DEMO, chargerFermoirsBoutique, prixConfiguration,
   genArete, PATRON_TETE_ARETE, estAccroche, modeleAreteDemo, modeleLettresDemo, modeleArgileDemo, modeleChainmailDemo, modelePerleCultureDemo, modeleChaineSacDemo, chargerModeleBoutique, listerModelesBoutique, enregistrerModeleBoutique,
 } from './bead-core.js?v=36669937';
-import { installerAssistant } from './assistant-perles.js?v=849164d3';
+import { installerAssistant } from './assistant-perles.js?v=193a88da';
 const raisonConnexion = e => /invalid login/i.test(e.message) ? 'e-mail ou mot de passe incorrect'
   : /not confirmed/i.test(e.message) ? 'adresse e-mail pas encore confirmée (Supabase › Authentication › Users)'
   : e.message;
@@ -1033,7 +1037,7 @@ $('#btRemplacer').addEventListener('click', () => {
   let gardees = 0;
   r.perles.forEach(b => { const o = avant.get(cle(b)); if (o) { b.z = o.z; if (o.k) b.k = o.k; gardees++; } });
   const accAvant = g.accessoires, filAvant = g.fil;
-  delete g.technique; delete g.patron; delete g.options;
+  delete g.technique; delete g.patron; delete g.options; delete g.zonesRangs;
   Object.assign(g, r.extra || {});
   if (accAvant?.length) g.accessoires = accAvant;
   if (filAvant && g.fil) g.fil.metal = filAvant.metal;

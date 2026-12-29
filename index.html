@@ -920,6 +920,7 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
   <div class="c3-app">
     <nav class="c3-nav" aria-label="Conception 3D">
       <button type="button" data-c3="g:accueil" onclick="switchC3dTab('g:accueil')">🏠 Vue d'ensemble <span class="n"></span></button>
+      <button type="button" data-c3="cfg" onclick="switchC3dTab('cfg')">👁 Visualisateur client</button>
       <div class="c3-nav-t">Créer</div>
       <button type="button" data-c3="m3d" onclick="switchC3dTab('m3d')">🐟 Modèle en perles</button>
       <button type="button" data-c3="cmp" onclick="switchC3dTab('cmp')">⛓ Modèle chainmail</button>
@@ -940,10 +941,9 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
     <section class="c3-zone" id="c3-zone">
       <div id="c3panel-gest" class="c3-gest"><div class="c3-gest-hd" id="c3-gest-hd"></div><div id="c3-proposes" class="c3-proposes"></div></div>
       <div id="c3panel-cfg" class="c3-sim">
-        <div class="c3-sim-hd"><span>👁 Aperçu client <span class="dim">(comme sur le site)</span></span><span style="flex:1"></span>
-          <a class="btn btn-xs btn-ghost" href="configurateur/configurateur-3d.html" target="_blank" rel="noopener">↗ Nouvelle page</a>
+        <div class="c3-sim-hd"><select id="c3-vue-client" aria-label="Ce que tu regardes" onchange="choisirVueClient(this.value)"><option value="poisson">Petit poisson à personnaliser</option><option value="bundle">Bundle à personnaliser</option><option value="complet">Configurateur complet</option></select><span style="flex:1"></span>
           <button class="btn btn-xs btn-ghost" onclick="rafraichirApercu(true)">↻ Recharger</button></div>
-        <iframe id="c3frame-cfg" title="Configurateur 3D"></iframe>
+        <iframe id="c3frame-cfg" title="Visualisateur client" onload="window.nourrirVueClient&&nourrirVueClient()"></iframe>
       </div>
       <div id="c3panel-m3d"><iframe id="c3frame-m3d" title="Modèles 3D"></iframe></div>
       <div id="c3panel-cmp"><iframe id="c3frame-cmp" title="Composer une chaîne chainmail"></iframe></div>
@@ -5165,7 +5165,22 @@ function switchCreatTab(tab, numeroPerso) {
    avec le n° de personnalisation (perso) et la note atelier (perso_note, avec les références). */
 const ouvrirPerso = numero => switchCreatTab('perso', numero);
 /* ── Conception 3D : configurateur, modèles, références, ruptures (pages du dossier configurateur/) ── */
-const C3D_PAGES = { cfg: 'configurateur-3d.html?apercu=1', m3d: 'editeur-perles.html', cmp: 'compositeur-chainmail.html', ref: 'references-configurateur.html', rup: 'stock-configurateur.html', cou: 'couleurs-configurateur.html' };
+// Visualisateur client : ce que voit la cliente sur la fiche poisson, la fiche bundle, ou le configurateur complet (rien n'est enregistré)
+const VUES_CLIENT={ poisson:'configurateur-3d.html?apercu=1&module=poisson-sardine', bundle:'configurateur-3d.html?apercu=1&module=poisson-sardine&bundle=1', complet:'configurateur-3d.html?apercu=1' };
+let VUE_CLIENT='poisson'; try{ const v=localStorage.getItem('c3_vue_client'); if(VUES_CLIENT[v]) VUE_CLIENT=v; }catch(e){}
+function choisirVueClient(v){ VUE_CLIENT=v; try{ localStorage.setItem('c3_vue_client',v); }catch(e){} C3D_PAGES.cfg=VUES_CLIENT[v]; rafraichirApercu(true); }
+// les fiches poisson et bundle attendent les produits de la boutique : on leur donne ceux de l'app (prix, photo, stock)
+function nourrirVueClient(){
+  const sel=document.getElementById('c3-vue-client'); if(sel) sel.value=VUE_CLIENT;
+  const f=document.getElementById('c3frame-cfg'), src=f.getAttribute('src'); if(!src||VUE_CLIENT==='complet') return; const t0=Date.now();
+  const v=setInterval(()=>{ if(f.getAttribute('src')!==src||Date.now()-t0>30000) return clearInterval(v); let w; try{ w=f.contentWindow; if(w.__etape!=='terminé') return; }catch(e){ return; } clearInterval(v);
+    const G=new Map(), fiche=sku=>getBij(SKU_FICHES[sku])||BIJS.find(x=>x.ref&&cleSkuB(x.ref)===sku), PRIX={'FR002':1.5,'FM001':2};
+    SKU_BOUTIQUE.forEach(([sku,titre,mode],i)=>{ if(mode==='supplement'||/^Bundle|^Boucle/.test(titre)) return; const b=fiche(sku), [t,nom='']=titre.split(' · '); if(!G.has(t)) G.set(t,{titre:t,choix:[]});
+      G.get(t).choix.push({id:1000+i,sku,nom,prix:(b&&prixPiece(b))||PRIX[sku]||15,dispo:true,stock:mode==='stock'&&b?libreBij(b.id):null,suite:true,compte:/sardine|anchois|arête/i.test(titre),image:b?.photo||null}); });
+    const S=Object.fromEntries(SKU_BOUTIQUE.filter(x=>x[2]==='supplement').map(([sku])=>[sku,{prix:sku==='COMP-008'?3:.5,dispo:true}]));
+    w.postMessage({type:'bona-nodi:page',url:'',panier:true,prix:17,supplements:S,offre:2,enregistrees:[],persos:[{modele:'poisson-sardine',nom:'Petit poisson',prix:17,dispo:true,compte:true,image:null},{modele:'arete',nom:'Petite arête',prix:17,dispo:true,compte:true,image:null}],complements:[...G.values()]},location.origin); },250);
+}
+const C3D_PAGES = { cfg: VUES_CLIENT[VUE_CLIENT], m3d: 'editeur-perles.html', cmp: 'compositeur-chainmail.html', ref: 'references-configurateur.html', rup: 'stock-configurateur.html', cou: 'couleurs-configurateur.html' };
 // Breloques proposées aux clientes, séparément pour « breloque seule » et « bundle ».
 // Masquée dans un parcours = entrée « breloque:<slug> » / « bundle:<slug> » dans configurateur_ruptures (déjà lisible par le configurateur) ;
 // masquée partout = modèle non publié.
@@ -5323,6 +5338,7 @@ function renderAccueil3D(){
       <div class="t">${c3Inter(vu(m,'breloque'),`basculerModele('${sl}','breloque')`,'seule')}${c3Inter(vu(m,'bundle'),`basculerModele('${sl}','bundle')`,'dans un bundle')}</div></div>`; };
   return `<div class="c3h"><div><h3>Créer</h3><div class="c3h-cartes">
       <button type="button" onclick="ouvrirEditeur3D({nouveau:'poisson'})"><b>🐟 Un poisson</b><span>Patron rang par rang</span></button>
+      <button type="button" onclick="ouvrirEditeur3D({nouveau:'grand'})"><b>🐋 Un grand poisson</b><span>Zone tête, milieu à 2 perles</span></button>
       <button type="button" onclick="ouvrirEditeur3D({nouveau:'arete'})"><b>🦴 Une arête</b><span>Même technique</span></button>
       <button type="button" onclick="ouvrirChainmail3D('breloque')"><b>⛓ Breloque chainmail</b><span>Croix, mini chain…</span></button>
       <button type="button" onclick="ouvrirChainmail3D('bo')"><b>✨ Boucles chainmail</b><span>Croix, byzantine…</span></button></div></div>
@@ -5512,7 +5528,7 @@ const C3_GEST = { accueil:['Vue d\'ensemble','Tout ce qu\'il faut pour créer et
 C3_GEST.idees=C3_GEST.bundles=C3_GEST.chaines=C3_GEST.breloques;
 let C3_VUE = (()=>{ try{ return localStorage.getItem('c3_vue2')||'g:accueil'; }catch(e){ return 'g:accueil'; } })();
 function switchC3dTab(tab, recharger, params) {
-  if(tab==='cfg' || (!C3D_PAGES[tab] && !C3_GEST[String(tab).slice(2)])) tab='g:accueil';   // l'aperçu client est affiché à côté de la gestion
+  if((!C3D_PAGES[tab] && !C3_GEST[String(tab).slice(2)])) tab='g:accueil';   // l'aperçu client est affiché à côté de la gestion
   if(tab==='m3d'||tab==='cmp'||tab==='ref'||tab==='rup'||tab==='cou'||tab==='cfg'||tab.startsWith('g:')) C3_VUE=tab;
   try{ localStorage.setItem('c3_vue2', tab); }catch(e){}
   const gest = tab.startsWith('g:'), voir = gest ? ['gest','cfg'] : [tab];
@@ -8541,11 +8557,11 @@ function seoManque(){ try{ return produitsBoutique(BIJS.filter(venduEnLigne)).fi
 const SKU_BOUTIQUE=[['BIJ-035','Petite sardine','stock'],['BIJ-036','Petit anchois','stock'],['BIJ-003','Petite arête','stock'],['BIJ-020','Breloque argile · Citron','commande'],['BIJ-033','Breloque argile · Tomate','commande'],['BIJ-034','Breloque argile · Myrtille','commande'],
   ['COMP-007','Breloque chainmail · Croix','commande'],['BIJ-093','Breloque chainmail · Mini fleur','commande'],['BIJ-055','Breloque mini chain · Fleur','commande'],['BIJ-056','Breloque mini chain · Alternative','commande'],['BIJ-083','Breloque mini chain · Mini fleur','commande'],
   ['COMP-023','Breloque perle de culture','commande'],['FR002','Rond Bundle','stock'],['FM001','Mousqueton porte-clés','stock'],['COMP-008','Supplément perle de culture','supplement'],['PE001','Supplément étoile nacre','supplement'],['PE002','Supplément étoile métal','supplement'],['PE003','Supplément étoile pétrole','supplement'],
-  ['BUN-001','Bundle Sardine au citron','stock'],['BUN-002','Bundle Anchois à la tomate','stock'],['BUN-003','Bundle Mix & Match','stock'],['BO-001','Boucle d\'oreille croix, à l\'unité','stock'],['BO-002','Boucles d\'oreilles, paire double croix','stock'],['BO-003','Boucles d\'oreilles, croix et perle de culture','stock']];
+  ['BIJ-053','Bundle Sardine au citron','stock'],['BIJ-091','Bundle Anchois à la tomate','stock'],['BIJ-017','Bundle Mix & Match','stock'],['BIJ-009','Boucle d\'oreille croix, à l\'unité','stock'],['BIJ-051','Boucle d\'oreille perle de culture, à l\'unité','stock'],['BIJ-037','Boucles d\'oreilles, paire double croix','stock'],['BO-003','Boucles d\'oreilles, croix et perle de culture','stock']];
 // article Shopify → fiche choisie à la main quand la référence n'est pas la même (config « sku_fiches » = { SKU: id de fiche })
 let SKU_FICHES={};
 // lots proposés : pièces (références) et attache, à vérifier avant d'enregistrer
-const LOTS_PROPOSES={'BUN-001':{nom:'Bundle Sardine au citron',pv:50,pieces:['BIJ-035','BIJ-003','BIJ-020'],mats:['FR002']},'BUN-002':{nom:'Bundle Anchois à la tomate',pv:50,pieces:['BIJ-036','BIJ-003','BIJ-033'],mats:['FR002']},'BUN-003':{nom:'Bundle Mix & Match',pv:37,pieces:['BIJ-003','COMP-007'],mats:['FM001']}};
+const LOTS_PROPOSES={'BIJ-053':{nom:'Bundle Sardine au citron',pv:50,pieces:['BIJ-035','BIJ-003','BIJ-020'],mats:['FR002']},'BIJ-091':{nom:'Bundle Anchois à la tomate',pv:50,pieces:['BIJ-036','BIJ-003','BIJ-033'],mats:['FR002']},'BIJ-017':{nom:'Bundle Mix & Match',pv:37,pieces:['BIJ-003','COMP-007'],mats:['FM001']}};
 let LOT_NEUF=null;
 async function associerSku(sku,id){ if(id) SKU_FICHES[sku]=id; else delete SKU_FICHES[sku]; await sbUpsertConfig('sku_fiches',SKU_FICHES); toast(id?'Fiche associée ✓':'Association retirée','ok'); renderBoutique(); }
 function creerLotBoutique(sku){
