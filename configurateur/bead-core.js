@@ -392,6 +392,11 @@ function perleOeil(c) {
   if (!c.double) return base;
   return { ...base, hex: TEINTES_HEISHI.find(([re]) => re.test(n))?.[1] || base.hex, finition: 'mat', ...(/blanc/.test(n) ? { miniBlanche: true } : {}) };
 }
+/* Perle de culture d'eau douce : rose nacré par défaut (relevé sur la perle), autre teinte seulement si son nom le dit */
+function perleCulture(c) {
+  const n = norm([c.nom, c.designation].join(' ')), hex = /blanc|creme|ivoire/.test(n) ? '#ece2d8' : /gris|noir/.test(n) ? '#8d8a92' : /violet|lavande|mauve/.test(n) ? '#b9a3c4' : '#d9b0a6';
+  return { ...c, hex, finition: 'nacre', swatch: null, texture: null, hexManuel: true, teinteFixe: true };
+}
 const TEINTES_HEISHI = [[/marron|brun/, '#74505a'], [/bleu|turquoise/, '#55c4ea'], [/vert|olive/, '#8fbb55'], [/blanc/, '#f4f2ec']];
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 const PLANCHE = new Map(PLANCHE_ROCAILLES.map(([n, hex, finition], i) => [norm(n), { hex, finition, ordre: i }]));
@@ -938,6 +943,8 @@ export function catalogueDepuisMateriaux(lignes, perlesImages = {}) {
     if (c.finition === 'argile') return c;
     // perles des yeux : une couleur, jamais la photo du paquet ou du fil ; la mini heishi blanche est la petite perle posée d'office sur les heishi
     if (c.double || /\bplat/.test(texteCatalogue(c))) return perleOeil(c);
+    // perle de culture : sa couleur nacrée, jamais la photo du fil
+    if (/culture/.test(texteCatalogue(c)) && !/etoile/.test(c.perle || '')) return perleCulture(c);
     // perles étoile métal / nacre / pétrole : la teinte et le reflet viennent de la finition (pastille chromée), jamais d'une photo
     if (/etoile/.test(c.perle || '') && ['hematite', 'nacre', 'petrole'].includes(c.finition)) {
       // étoile métal argent : le même argent que la rocaille « argent 1 » (clair, métallique)
@@ -4066,6 +4073,7 @@ export function appliquerLiens(liens = {}, { catalogue, fermoirs, bijoux = [], l
     for (const k of ['double', 'perle', 'motif', 'forme']) if (d[k] !== undefined) r[k] = d[k];
     if (['argile', 'chainmail', 'petrole', 'nacre', 'hematite', 'irise-metal'].includes(d.finition)) r.finition = d.finition;
     if (d.finition === 'argile' || d.finition === 'chainmail') r.categorie = d.categorie;
+    if (/^#PC-ex/.test(refEx)) Object.assign(r, perleCulture(r));                   // perle de culture reliée : sa couleur, pas sa photo
     if (/^#P[VH]-ex/.test(refEx) && !r.bijou) Object.assign(r, perleOeil(r));       // perle des yeux reliée : sa couleur, pas sa photo
     if (refVraie !== refEx) cat = cat.filter(c => c.ref !== refEx);     // même réf. que l'exemple : on garde la tienne
   }

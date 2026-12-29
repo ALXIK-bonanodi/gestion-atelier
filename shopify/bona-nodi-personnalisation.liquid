@@ -142,7 +142,7 @@
           (l.supplements || []).forEach(function (x, k) { var v = D.supplements[x.ref]; if (v && v.dispo) supps.push({ id: v.id, quantity: 1, parent: cle, parent_id: p.id, properties: { '_Pièce': cle + '-s' + (k + 1) } }); else manque = x.nom; });
         });
         (m.extras || []).forEach(function (x) { var q = Math.min(20, Math.max(1, Math.floor(+x.qty) || 1));
-          if (permis[x.id]) items.push({ id: x.id, quantity: q, properties: Object.assign({ 'Fait partie de': m.numero, '_Pièce': m.numero + '-x' + x.id }, x.delai ? { 'Délai': String(x.delai) } : {}) }); else manque = 'Une création du bundle'; });
+          if (permis[x.id]) items.push({ id: x.id, quantity: q, properties: Object.assign({}, x.proprietes || {}, { 'Fait partie de': m.numero, '_Pièce': m.numero + '-x' + x.id }, x.delai ? { 'Délai': String(x.delai) } : {}) }); else manque = 'Une création du bundle'; });
         if (manque) return dire({ type: 'bona-nodi:erreur', numero: m.numero, message: manque + ' n\'est plus disponible : modifiez votre choix.' });
         occupe = true;
         function lire() { return fetch(D.panier + '.js', { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.json(); }); }

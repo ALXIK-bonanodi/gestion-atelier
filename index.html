@@ -542,6 +542,13 @@ body.selection-active #gpanel-mat{padding-bottom:150px!important}
 .drop-items{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .drop-it{display:inline-flex;align-items:center;gap:5px;background:var(--purpleP);color:var(--purple);border-radius:999px;padding:3px 10px 3px 4px;font-size:12px;font-weight:600}
 .drop-it img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.drop-res{margin:8px 0;padding:8px 12px;border-radius:12px;background:var(--purpleP);color:var(--purple);font-size:13px;line-height:1.45}
+.drop-liste{display:grid;gap:8px;margin:8px 0}
+.drop-a{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;font-size:13px}
+.drop-a img,.drop-a .ph{width:40px;height:40px;border-radius:10px;object-fit:cover;display:grid;place-items:center;background:var(--purpleP)}
+.drop-m{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.drop-m button,.drop-m span{border:1px solid var(--border);border-radius:999px;background:none;color:var(--purple);padding:4px 10px;font:inherit;font-size:12px}
+.drop-m button{cursor:pointer;min-height:30px}.drop-m button:hover{background:var(--purpleP)}.drop-m .ok{border-color:transparent;padding-left:0}
 .drop-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .drop-fait{opacity:.75}
 .drop-choix{max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;padding:4px 8px}
@@ -3688,8 +3695,9 @@ function etapesLancement(){
       ['site-textes','Descriptions des 5 produits corrigées',0,'',{deja:true}],
       ['site-menu','Menu du pied de page complété',0,'',{deja:true}],
       ['site-prix','Afficher les prix à la française',5,'Paramètres › Général › format de la devise.'],
-      ['site-mep','Trier la collection Bundle',5,'Elle contient tous les produits : ne garder que les bundles.'],
-      ['site-photo','Nouvelle photo pour le poisson à personnaliser',30,'Il a la même photo que la Petite sardine.'],
+      ['site-mep','Collection Bundle triée',0,'',{deja:true}],
+      ['site-photo','Nouvelle photo pour le poisson à personnaliser',0,'',{deja:true}],
+      ['site-module','Module poisson testé, panier et supplément vérifiés',0,'',{deja:true}],
       ['perles-photos','Couleurs 3D accordées aux photos des perles',0,'',{deja:true}],
       ['tel','Acheter et brancher le téléphone fixe',30,'DECT avec répondeur, prise RJ11, sur le port « Tél » de la box. Détails : doc, onglet Téléphone, médiateur, légal.'],
       ['tel-rouge','Passer le numéro en liste rouge',10,'Gratuit, dans l\'espace client de l\'opérateur. À faire avant d\'afficher le numéro, pour que l\'annuaire ne donne pas ton adresse.'],
@@ -3699,9 +3707,11 @@ function etapesLancement(){
       ['site-poids','Finir les pesées',20,'Il reste : argile, chainmail, lettres, cœur, boucles d\'oreilles, enveloppe seule (pliée), et l\'épaisseur du kit fermé (3 cm maximum).'],
     ]],
     ['🧵','Produits',[
-      ['prod-argile','Compléter les brouillons argile et chainmail',30,'Shopify › Produits › Brouillons : prix et matière du chainmail, photos par variante, puis passer en Actif.'],
-      ['prod-bundle','Rendre les breloques visibles dans le bundle',10,'Les blocs sont déjà dans le thème. Sur chaque fiche Shopify : statut Actif, canal « Boutique en ligne » coché, prix supérieur à 0 et stock du mousqueton. La breloque apparaît alors toute seule dans le module.',{apres:['prod-argile']}],
-      ['perles-ex','Relier les perles d\'exemple',10,'Conception 3D › Couleurs par partie, si un encadré les liste.',{go:"goTabNom('c3d');switchC3dTab('cou')"}],
+      ['prod-prix','Prix des breloques, du mousqueton et des bundles',0,'',{deja:true}],
+      ['prod-stock','Ronds et mousquetons comptés, stock importé',0,'',{deja:true}],
+      ['prod-photos','Photos et matières des breloques',45,'Shopify › Produits : chainmail (2), mini chain (3), perle de culture, argile par motif, bundles Mix & Match et Anchois à la tomate. Ajouter aussi la longueur et la matière des anneaux.'],
+      ['prod-bundle','Breloques et bundles actifs, visibles sur la boutique',0,'',{deja:true}],
+      ['perles-ex','Perles d\'exemple reliées',0,'',{deja:true}],
       ['temps','Noter le temps de fabrication',duree(sansTemps,2),'Sur chaque fiche, ⏱.',{auto:A(!sansTemps, sansTemps?sansTemps+' sans temps':'✓'),go:"goTabNom('bij');switchCreatTab('bij')"}],
       ['prix','Revoir les prix trop bas',duree(sousPrix,2),'Un prix sous le plancher ne paie pas tout ton temps. Au-dessus, c\'est ton choix.',{auto:A(!sousPrix, sousPrix?sousPrix+' sous le plancher':'✓'),go:"goTabNom('c3d');switchC3dTab('g:offres')"}],
       ['poids','Poids et kit d\'emballage',duree(sansPoids+sansKit,2),'Pour calculer la livraison.',{auto:A(!sansPoids&&!sansKit, [sansPoids?sansPoids+' sans poids':'',sansKit?sansKit+' kit à tester':''].filter(Boolean).join(' · ')||'✓'),go:"goTabNom('cfg');switchCfgTab('emballages')"}],
@@ -3729,7 +3739,7 @@ function etapesLancement(){
       ['adm-payer','Activer les paiements',30,'Entreprise individuelle, nouveau SIRET, identité et banque : à saisir toi-même.',{apres:['adm-adresse']}],
       ['t-piece','Vraie commande test',20,'Une pièce prête, avec un code promo 100 %.',{apres:['adm-payer']}],
       ['t-sauv','Sauvegarder l\'app',5,'Moins de 7 jours avant l\'ouverture.',{apres:['adm-ok'],auto:A(joursDepuisSauv()!==null&&joursDepuisSauv()<=7, joursDepuisSauv()===null?'jamais':'il y a '+joursDepuisSauv()+' j'),go:"goTabNom('cfg');switchCfgTab('sauvegarde')"}],
-      ['t-drop','Préparer le drop de lancement',30,'Les pièces du premier jour.',{auto:A(DROPS.some(d=>(d.items||[]).length), DROPS.length?DROPS.length+' drop(s)':'aucun'),go:"goTabNom('bij');switchCreatTab('drops')"}],
+      ['t-drop','Préparer le drop de lancement',30,'Les pièces du premier jour.',{auto:A(DROPS.some(d=>(d.items||[]).length&&!resumeManques(lignesDrop(d)).length), (d=>d?(resumeManques(lignesDrop(d)).join(', ')||'prêt'):'aucun')(DROPS.find(x=>x.statut!=='en_ligne'))),go:"goTabNom('bij');switchCreatTab('drops')"}],
       ['t-post','Prévoir le post d\'annonce',20,'Onglet Réseaux.',{apres:['adm-ok'],auto:A(POSTS.some(p=>p.statut==='prevu'), POSTS.some(p=>p.statut==='prevu')?'✓':'aucun prévu'),go:"goTabNom('res');switchResTab('posts')"}],
       ['ouvrir','Retirer le mot de passe : la boutique ouvre',10,'Shopify › Boutique en ligne › Préférences.',{apres:['adm-ok','wx-pages','adm-payer','t-piece','t-perso','t-tel']}],
     ]],
@@ -8714,10 +8724,10 @@ let PROD_TOUT_OUVERT=false;
 // une ligne « 🎁 utilisées dans le lot » (−N × qté) qui la retire du stock (sans toucher aux matériaux, déjà comptés).
 let LOTS={};
 const sauverLots = () => sbUpsertConfig('lots', LOTS);
-function libreBij(bijId){        // pièces finies réellement disponibles : produites − lots − vendues − mises en vente − prévues en drop
+function libreBij(bijId, sauf=null){        // pièces finies réellement disponibles : produites − lots − vendues − mises en vente − prévues en drop
   const ps=PRODS.filter(x=>x.bij_id===bijId&&(!x.statut||x.statut==='produit')&&!(+x.qty>0&&horsVente(x)));
   const net=ps.reduce((t,x)=>t+(+x.qty||0),0), places=ps.reduce((t,x)=>t+Object.values(lireMiseEnVente(x).lieux).reduce((u,q)=>u+(+q||0),0),0);
-  const drops=DROPS.filter(d=>d.statut!=='en_ligne').reduce((t,d)=>t+(d.items||[]).filter(i=>ps.some(x=>x.id===i.prod_id)).reduce((u,i)=>u+(+i.qty||0),0),0);
+  const drops=DROPS.filter(d=>d.statut!=='en_ligne'&&d.id!==sauf).reduce((t,d)=>t+(d.items||[]).filter(i=>ps.some(x=>x.id===i.prod_id)).reduce((u,i)=>u+(+i.qty||0),0),0);
   return Math.max(0,net-venteTot(bijId).qty-places-drops);
 }
 const lotsAssemblables = lotId => Math.min(...(LOTS[lotId]||[]).map(i=>Math.floor(libreBij(i.bij_id)/Math.max(1,+i.qty||1))), 999);
@@ -8806,54 +8816,104 @@ function libresProd(p, sauf=null){
   const libreB=prodB-venteTot(p.bij_id).qty-placesB-prevuesB;
   return Math.max(0,Math.min((+p.qty||0)-places-prevues, libreB));
 }
+// d.voulus = [{ bij_id, qty } | { nom, qty }] : les articles prévus, déjà produits ou non (nom : article sans fiche).
+// d.items (pièces prêtes) se remplit tout seul avec les productions terminées et libres : c'est ce qui part en ligne.
+function voulusDrop(d){
+  if(Array.isArray(d.voulus)) return d.voulus;
+  const m=new Map(); (d.items||[]).forEach(i=>{ const b=PRODS.find(p=>p.id===i.prod_id)?.bij_id; if(b) m.set(b,(m.get(b)||0)+(+i.qty||0)); });
+  return [...m].map(([bij_id,qty])=>({bij_id,qty}));
+}
+function remplirDrops(){
+  if(!PRODS.length||!BIJS.length) return false;      // données pas encore chargées : on ne touche à rien
+  let change=false;
+  DROPS.filter(d=>d.statut!=='en_ligne').sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999'))).forEach(d=>{
+    const voulus=voulusDrop(d), items=[];
+    voulus.filter(v=>v.bij_id).forEach(v=>{ let reste=Math.min(+v.qty||0, libreBij(v.bij_id,d.id));
+      PRODS.filter(p=>p.bij_id===v.bij_id&&(!p.statut||p.statut==='produit')&&+p.qty>0&&!horsVente(p)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(p=>{
+        const q=Math.min(reste,libresProd(p,d.id)); if(q>0){ items.push({prod_id:p.id,qty:q}); reste-=q; } }); });
+    if(!Array.isArray(d.voulus)||JSON.stringify(items)!==JSON.stringify(d.items||[])){ d.voulus=voulus; d.items=items; change=true; } });
+  return change;
+}
+// une ligne par article : ce qui est prévu, ce qui est prêt, et tout ce qu'il manque avant la mise en ligne
+function lignesDrop(d){
+  const prets=new Map(); (d.items||[]).forEach(i=>{ const b=PRODS.find(p=>p.id===i.prod_id)?.bij_id; if(b) prets.set(b,(prets.get(b)||0)+(+i.qty||0)); });
+  const l=d.statut==='en_ligne'?[...prets].map(([bij_id,qty])=>({bij_id,qty})):voulusDrop(d);
+  return l.map(v=>{ const b=v.bij_id?getBij(v.bij_id):null, q=+v.qty||0, pret=b?Math.min(q,prets.get(b.id)||0):0, par=b?.parent_id?getBij(b.parent_id):null, manque=[];
+    if(!b) return {b:null, nom:v.nom||'Fiche supprimée', q, pret:0, manque:[{k:'fiche',t:'fiche à créer'}, ...(q?[{k:'prod',t:`${n(q)} à produire`,nb:q}]:[])]};
+    const cours=PRODS.filter(p=>p.bij_id===b.id&&p.statut==='en_cours'&&!p.perso).reduce((t,p)=>t+(+p.qty||0),0), f=FICHES_WIX[cleNom(racineDe(b).nom)];
+    if(q>pret) manque.push({k:'prod',t:`${n(q-pret)} à produire${cours?` (${n(cours)} en cours)`:''}`,nb:q-pret});
+    if(!(b.photo||par?.photo)) manque.push({k:'photo',t:'photo'});
+    if(!prixPiece(b)) manque.push({k:'prix',t:'prix'});
+    if(!(f?.envoye||f?.url)) manque.push({k:'texte',t:'texte de la fiche'});
+    if(!b.shopify_variant_id) manque.push({k:'shop',t:'produit Shopify à relier'});
+    if(poidsBij(b)==null) manque.push({k:'poids',t:'poids'});
+    return {b, nom:b.nom+(b.variante?' · '+b.variante:''), q, pret, manque}; });
+}
+function resumeManques(l){
+  const nb=k=>l.reduce((t,x)=>t+x.manque.filter(m=>m.k===k).reduce((u,m)=>u+(m.nb||1),0),0), s=x=>x>1?'s':'', out=[];
+  const f=(k,un,plus)=>{ const q=nb(k); if(q) out.push(`${n(q)} ${q>1?plus:un}`); };
+  f('fiche','fiche à créer','fiches à créer'); f('prod','pièce à produire','pièces à produire'); f('photo','photo','photos'); f('prix','prix','prix'); f('texte','texte de fiche','textes de fiche'); f('shop','produit Shopify à relier','produits Shopify à relier'); f('poids','poids','poids');
+  return out;
+}
+const actionManque=(k,b)=>!b?'':({prod:`openProdModal('${b.id}')`,photo:`openBijModal('${b.id}')`,prix:`openBijModal('${b.id}')`,texte:`ficheBoutique('${b.id}')`,shop:`goTabNom('bij');switchCreatTab('boutique')`,poids:`goTabNom('cfg');switchCfgTab('emballages')`})[k]||'';
 function renderDrops(){
   const el=document.getElementById('drops-body'); if(!el) return;
+  if(remplirDrops()) sauverDrops();
   const aVenir=DROPS.filter(d=>d.statut!=='en_ligne').sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999')));
   const passes=DROPS.filter(d=>d.statut==='en_ligne').sort((a,b)=>String(b.en_ligne_le||'').localeCompare(String(a.en_ligne_le||'')));
   const libres=PRODS.filter(p=>(!p.statut||p.statut==='produit')&&libresProd(p)>0).reduce((t,p)=>t+libresProd(p),0);
-  const carte=d=>{ const items=(d.items||[]).map(i=>({...i,p:PRODS.find(x=>x.id===i.prod_id)})).filter(i=>i.p);
-    const val=items.reduce((t,i)=>t+(+i.qty||0)*prixPiece(getBij(i.p.bij_id)),0), j=d.date?Math.round((new Date(d.date+'T12:00')-new Date(today()+'T12:00'))/864e5):null;
+  const carte=d=>{ const items=lignesDrop(d), fini=d.statut==='en_ligne', prevu=items.reduce((t,x)=>t+x.q,0), manques=fini?[]:resumeManques(items), prets=nbPiecesDrop(d);
+    const val=items.reduce((t,x)=>t+x.q*prixPiece(x.b),0), j=d.date?Math.round((new Date(d.date+'T12:00')-new Date(today()+'T12:00'))/864e5):null;
     const quand=d.statut==='en_ligne'?`✅ en ligne depuis le ${new Date(d.en_ligne_le).toLocaleDateString('fr-FR')}`:j===null?'📝 date à choisir':j<0?`⏰ prévu le ${dateCourte(d.date)} (en retard)`:j===0?'🔥 aujourd\'hui':`📅 ${dateCourte(d.date)}${d.heure?' à '+d.heure:''} · dans ${j} jour${j>1?'s':''}`;
     return `<div class="card drop-c ${d.statut==='en_ligne'?'drop-fait':''}"><div class="card-bd">
       <div class="drop-hd"><div><b class="drop-nom">🚀 ${escA(d.nom)}</b><div class="dim" style="font-size:12px">${quand}</div></div>
-        <div class="drop-tot"><b>${nbPiecesDrop(d)}</b> pièce(s)<div class="dim">≈ ${eur(val)}</div></div></div>
+        <div class="drop-tot"><b>${fini?prets:prets+' / '+n(prevu)}</b> ${fini?'pièce(s)':'pièces prêtes'}<div class="dim">≈ ${eur(val)}</div></div></div>
       ${d.note?`<div class="dim" style="font-size:12px;margin:4px 0">${escA(d.note)}</div>`:''}
-      <div class="drop-items">${items.map(i=>{ const b=getBij(i.p.bij_id); return `<span class="drop-it">${b?.photo?`<img src="${b.photo}" alt="">`:'💎'} ${escA(b?b.nom+(b.variante?' · '+b.variante:''):'?')} × ${n(i.qty)}</span>`; }).join('')||'<span class="dim">Aucune pièce : ✎ pour en ajouter</span>'}</div>
+      ${!fini&&items.length?`<div class="drop-res ${manques.length?'':'ok'}">${manques.length?`<b>Il manque</b> ${manques.join(' · ')}`:'✅ <b>Tout est prêt</b> pour la mise en ligne'}</div>`:''}
+      ${fini?`<div class="drop-items">${items.map(x=>`<span class="drop-it">${x.b?.photo?`<img src="${x.b.photo}" alt="">`:'💎'} ${escA(x.nom)} × ${n(x.q)}</span>`).join('')}</div>`
+        :`<div class="drop-liste">${items.map(x=>`<div class="drop-a">${x.b?.photo?`<img src="${x.b.photo}" alt="">`:'<span class="ph">💎</span>'}<div><b>${escA(x.nom)}</b> <span class="dim">${n(x.pret)} / ${n(x.q)} prête(s)</span>
+          <div class="drop-m">${x.manque.map(m=>{ const go=actionManque(m.k,x.b); return go?`<button type="button" onclick="${go}">${escA(m.t)}</button>`:`<span>${escA(m.t)}</span>`; }).join('')||'<span class="ok">✓ prêt</span>'}</div></div></div>`).join('')||'<span class="dim">Aucun article : ✎ pour en ajouter</span>'}</div>`}
       <div class="drop-act">${d.statut==='en_ligne'?`<button class="btn btn-xs btn-ghost" onclick="annoncerDrop('${d.id}')">📣 Posts</button>`:`
         <button class="btn btn-xs btn-ghost" onclick="formDrop('${d.id}')">✎ Modifier</button>
         <button class="btn btn-xs btn-ghost" onclick="annoncerDrop('${d.id}')" title="Ajoute au calendrier des posts : teasing avant, annonce le jour J">📣 Annoncer</button>
         <button class="btn btn-xs btn-ghost" onclick="visuelDrop('${d.id}')" title="Image prête à poster (story et post carré)">🎨 Visuel</button>
         <button class="btn btn-xs btn-ghost" onclick="ficheDrop('${d.id}')" title="Liste imprimable pour préparer le drop">🖨 Fiche</button>
-        <button class="btn btn-xs btn-p" onclick="mettreEnLigneDrop('${d.id}')" ${items.length?'':'disabled'}>🚀 Mettre en ligne</button>`}
+        <button class="btn btn-xs btn-p" onclick="mettreEnLigneDrop('${d.id}')" ${prets?'':'disabled title="Aucune pièce prête pour le moment"'}>🚀 Mettre en ligne</button>`}
         <button class="btn btn-xs btn-red" onclick="supprimerDrop('${d.id}')">✕</button></div></div></div>`; };
   el.innerHTML=`<div class="card"><div class="card-bd" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <div style="flex:1;min-width:200px"><b>Prépare tes mises en ligne</b><div class="dim" style="font-size:12px">${n(libres)} pièce(s) produite(s) pas encore en ligne ni prévue(s) dans un drop. Regroupe-les, choisis une date, annonce-les, puis mets tout en ligne d'un clic.</div></div>
+      <div style="flex:1;min-width:200px"><b>Prépare tes mises en ligne</b><div class="dim" style="font-size:12px">${n(libres)} pièce(s) produite(s) pas encore en ligne ni prévue(s) dans un drop. Choisis tes articles, même pas encore produits : le drop te dit ce qu'il manque, et se remplit tout seul quand tu enregistres une production.</div></div>
       <button class="btn btn-p" onclick="formDrop()">＋ Nouveau drop</button></div></div>
     ${aVenir.map(carte).join('')||'<div class="empty"><div class="empty-icon">🚀</div><p>Aucun drop prévu.</p></div>'}
     ${passes.length?`<div class="home-titre" style="margin-top:14px">Drops passés</div>${passes.slice(0,6).map(carte).join('')}`:''}`;
 }
 function formDrop(id){
   const d=DROPS.find(x=>x.id===id)||{items:[]};
-  const choix=new Map((d.items||[]).map(i=>[i.prod_id,+i.qty||0]));
-  const prods=PRODS.filter(p=>(!p.statut||p.statut==='produit')&&(libresProd(p,d.id)>0||choix.has(p.id)))
-    .sort((a,b)=>{ const A=getBij(a.bij_id), B=getBij(b.bij_id); return String(A?.nom).localeCompare(String(B?.nom),'fr')||String(A?.variante||'').localeCompare(String(B?.variante||''),'fr'); });
+  const vv=voulusDrop(d), choix=new Map(vv.filter(v=>v.bij_id).map(v=>[v.bij_id,+v.qty||0]));
+  const crea=BIJS.filter(b=>choix.has(b.id)||(!compoPure(b)&&!b.no_sell))
+    .sort((a,b)=>(choix.has(b.id)?1:0)-(choix.has(a.id)?1:0)||String(a.nom).localeCompare(String(b.nom),'fr')||String(a.variante||'').localeCompare(String(b.variante||''),'fr'));
   modalVolante('m-drop',`<div class="modal-title">🚀 ${d.id?'Modifier le drop':'Nouveau drop'}</div>
     <div class="fg"><label>Nom du drop</label><input id="dr-nom" value="${escA(d.nom||'')}" placeholder="ex. Drop d'automne, Collection Noël…"></div>
     <div class="r2"><div class="fg"><label>Date de mise en ligne</label><input id="dr-date" type="date" value="${d.date||''}"></div>
       <div class="fg"><label>Heure (facultatif)</label><input id="dr-heure" type="time" value="${d.heure||''}"></div></div>
     <div class="fg"><label>Note (idée, thème, code promo…)</label><input id="dr-note" value="${escA(d.note||'')}"></div>
-    <div class="fg"><label>Pièces du drop <span class="dim" style="text-transform:none;font-weight:400">— productions terminées, pas encore en ligne</span></label>
-      <div class="drop-choix">${prods.map(p=>{ const b=getBij(p.bij_id), max=libresProd(p,d.id), q=choix.get(p.id)||0;
-        return `<label class="drop-l"><input type="checkbox" class="dr-chk" data-id="${p.id}" ${q?'checked':''} onchange="const i=this.closest('.drop-l').querySelector('.dr-q'); if(this.checked&&!+i.value) i.value=i.max;">
-          <span style="flex:1;min-width:0">${escA(b?b.nom+(b.variante?' · '+b.variante:''):'?')} <span class="dim">· produite le ${p.date||'?'} · ${max} libre(s)</span></span>
-          <input type="number" class="dr-q" min="1" max="${max}" value="${q||''}" placeholder="qté" style="width:70px;padding:6px"></label>`; }).join('')||'<div class="dim" style="padding:8px">Aucune pièce libre : enregistre d\'abord des productions terminées.</div>'}</div></div>
+    <div class="fg"><label>Articles du drop <span class="dim" style="text-transform:none;font-weight:400">— combien tu en veux, déjà produits ou non</span></label>
+      <input type="search" placeholder="🔍 Chercher une création" oninput="const k=cleNom(this.value);document.querySelectorAll('#dr-liste .drop-l').forEach(l=>l.style.display=!k||l.dataset.q.includes(k)?'':'none')" style="margin-bottom:6px">
+      <div class="drop-choix" id="dr-liste">${crea.map(b=>{ const dispo=libreBij(b.id,d.id), q=choix.get(b.id)||0;
+        return `<label class="drop-l" data-q="${escA(cleNom(b.nom+' '+(b.variante||'')+' '+(b.ref||'')))}"><span style="flex:1;min-width:0">${escA(b.nom+(b.variante?' · '+b.variante:''))} <span class="dim">· ${b.ref||''} · ${dispo?n(dispo)+' prête(s)':'à produire'}${isDraft(b)?' · brouillon':''}</span></span>
+          <input type="number" class="dr-q" data-id="${b.id}" min="0" value="${q||''}" placeholder="0" aria-label="Quantité" style="width:70px;padding:6px"></label>`; }).join('')||'<div class="dim" style="padding:8px">Aucune création dans l\'app.</div>'}</div></div>
+    <div class="fg"><label>Article sans fiche pour le moment <span class="dim" style="text-transform:none;font-weight:400">— une idée, une nouveauté</span></label>
+      <div id="dr-neufs">${vv.filter(v=>!v.bij_id).map(v=>ligneNeufDrop(v.nom,v.qty)).join('')}</div>
+      <button type="button" class="btn btn-xs btn-ghost" onclick="document.getElementById('dr-neufs').insertAdjacentHTML('beforeend',ligneNeufDrop('',1));document.querySelector('#dr-neufs > div:last-child input').focus()">＋ Ajouter un article</button></div>
     <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-drop')">Annuler</button><button class="btn btn-p" onclick="enregistrerDrop('${d.id||''}')">Enregistrer</button></div>`);
 }
+const ligneNeufDrop=(nom,q)=>`<div style="display:flex;gap:8px;margin-bottom:6px"><input class="dr-nn" value="${escA(nom||'')}" placeholder="ex. Petite étoile" style="flex:1"><input class="dr-nq" type="number" min="1" value="${+q||1}" aria-label="Quantité" style="width:70px;padding:6px"><button type="button" class="btn btn-xs btn-ghost" onclick="this.parentNode.remove()" aria-label="Retirer">✕</button></div>`;
 async function enregistrerDrop(id){
   const nom=document.getElementById('dr-nom').value.trim(); if(!nom) return toast('Donne un nom au drop','err');
-  const items=[...document.querySelectorAll('#m-drop .dr-chk:checked')].map(c=>{ const q=c.closest('.drop-l').querySelector('.dr-q'); return {prod_id:c.dataset.id, qty:Math.min(+q.max||0,Math.max(1,+q.value||0))}; }).filter(i=>i.qty>0);
-  const d={...(DROPS.find(x=>x.id===id)||{id:uid(),statut:'prepa'}), nom, date:document.getElementById('dr-date').value, heure:document.getElementById('dr-heure').value, note:document.getElementById('dr-note').value.trim(), items};
+  const voulus=[...document.querySelectorAll('#m-drop .dr-q')].map(i=>({bij_id:i.dataset.id, qty:Math.round(+i.value||0)})).filter(v=>v.qty>0)
+    .concat([...document.querySelectorAll('#dr-neufs > div')].map(l=>({nom:l.querySelector('.dr-nn').value.trim(), qty:Math.max(1,Math.round(+l.querySelector('.dr-nq').value||1))})).filter(v=>v.nom));
+  const d={...(DROPS.find(x=>x.id===id)||{id:uid(),statut:'prepa'}), nom, date:document.getElementById('dr-date').value, heure:document.getElementById('dr-heure').value, note:document.getElementById('dr-note').value.trim(), voulus};
   const i=DROPS.findIndex(x=>x.id===d.id); if(i>=0) DROPS[i]=d; else DROPS.push(d);
+  remplirDrops();
   await sauverDrops(); closeModal('m-drop'); renderDrops(); renderRent(); toast('Drop enregistré ✓','ok');
 }
 // depuis une production : la mettre dans un drop existant ou nouveau
@@ -8869,25 +8929,31 @@ async function validerAjoutDrop(prodId){
   const v=document.getElementById('da-drop').value, q=Math.max(1,+document.getElementById('da-q').value||1);
   let d=DROPS.find(x=>x.id===v);
   if(!d){ const nom=prompt('Nom du nouveau drop :','Drop '+new Date().toLocaleDateString('fr-FR',{month:'long'})); if(!nom) return; d={id:uid(),nom,statut:'prepa',date:'',items:[]}; DROPS.push(d); }
-  const it=d.items.find(i=>i.prod_id===prodId); if(it) it.qty+=q; else d.items.push({prod_id:prodId,qty:q});
+  const bid=PRODS.find(p=>p.id===prodId)?.bij_id; d.voulus=voulusDrop(d).map(v=>({...v})); const it=d.voulus.find(x=>x.bij_id===bid); if(it) it.qty+=q; else d.voulus.push({bij_id:bid,qty:q});
+  remplirDrops();
   await sauverDrops(); closeModal('m-drop-add'); renderRent(); toast(`Ajouté au drop « ${d.nom} » ✓`,'ok');
 }
 // jour J : les pièces passent « Boutique en ligne » (le stock part tout seul vers Shopify si la boutique est reliée)
 async function mettreEnLigneDrop(id){
   const d=DROPS.find(x=>x.id===id); if(!d) return;
-  if(!confirm(`Mettre en ligne « ${d.nom} » (${nbPiecesDrop(d)} pièce(s)) maintenant ?`)) return;
+  remplirDrops(); const manques=resumeManques(lignesDrop(d));
+  if(!nbPiecesDrop(d)) return toast('Aucune pièce prête dans ce drop','err');
+  if(!confirm(`Mettre en ligne « ${d.nom} » (${nbPiecesDrop(d)} pièce(s) prête(s)) maintenant ?${manques.length?`\n\nIl manque encore : ${manques.join(', ')}. Seules les pièces prêtes partent en ligne, le reste est gardé dans un drop « ${d.nom} (suite) ».`:''}`)) return;
+  const suite=lignesDrop(d).filter(x=>x.q>x.pret).map(x=>x.b?{bij_id:x.b.id,qty:x.q-x.pret}:{nom:x.nom,qty:x.q});      // pas encore prêt : gardé dans un drop « suite »
   let nb=0;
   for(const i of d.items||[]){ const p=PRODS.find(x=>x.id===i.prod_id); if(!p) continue;
     const v=lireMiseEnVente(p); v.lieux['Boutique en ligne']=(+v.lieux['Boutique en ligne']||0)+(+i.qty||0);
     if(await sbUpdate('productions',p.id,{mise_en_vente:v})){ p.mise_en_vente=v; planifierSynchro(p.bij_id); nb+=+i.qty||0; } }
-  d.statut='en_ligne'; d.en_ligne_le=new Date().toISOString(); await sauverDrops();
+  d.statut='en_ligne'; d.en_ligne_le=new Date().toISOString();
+  if(suite.length) DROPS.push({id:uid(),statut:'prepa',nom:d.nom+' (suite)',date:'',items:[],voulus:suite});
+  await sauverDrops();
   renderDrops(); renderRent(); if(document.getElementById('p-home')?.classList.contains('on')) renderAccueil();
   toast(`🚀 ${nb} pièce(s) en ligne ✓`,'ok');
 }
 // 🖨 Fiche de préparation imprimable (photo, étiquette, fiche produit envoyée, relié à Shopify, emballage)
 function ficheDrop(id){
   const d=DROPS.find(x=>x.id===id); if(!d) return;
-  const lignes=(d.items||[]).map(i=>{ const p=PRODS.find(x=>x.id===i.prod_id), b=getBij(p?.bij_id); return {b,q:+i.qty||0}; }).filter(x=>x.b);
+  const lignes=lignesDrop(d).filter(x=>x.b);
   const tot=lignes.reduce((t,x)=>t+x.q*prixPiece(x.b),0), cle=b=>cleNom(racineDe(b).nom);
   const w=window.open('','_blank'); if(!w) return toast('Autorise les fenêtres pour imprimer','err');
   w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Drop ${escA(d.nom)}</title><style>
@@ -8917,7 +8983,7 @@ async function visuelDrop(id, format='story'){
   x.font='700 86px Fredoka, Georgia, serif'; const nom=d.nom.length>22?d.nom.slice(0,21)+'…':d.nom; x.fillText(nom,W/2,y0+105);
   x.font='500 44px Figtree, system-ui, sans-serif';
   x.fillText(d.date?new Date(d.date+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(d.heure?' · '+d.heure.replace(':','h'):''):'Bientôt en ligne',W/2,y0+180);
-  const bijs=[...new Map((d.items||[]).map(i=>{ const b=getBij(PRODS.find(p=>p.id===i.prod_id)?.bij_id); return [b?.id,b]; }).filter(([k])=>k)).values()].slice(0,6);
+  const bijs=lignesDrop(d).map(x=>x.b).filter(Boolean).slice(0,6);
   const imgs=await Promise.all(bijs.map(b=>chargerImage(b.photo)));
   const cols=bijs.length<=2?bijs.length||1:bijs.length<=4?2:3, taille=cols===1?560:cols===2?420:300, gap=36;
   const rows=Math.ceil(bijs.length/cols), gw=cols*taille+(cols-1)*gap, gy=y0+260;
@@ -8941,7 +9007,7 @@ async function supprimerDrop(id){ const d=DROPS.find(x=>x.id===id); if(!d||!conf
 // 📣 : posts prévus dans le calendrier (teasing J-3, annonce le jour J), avec les créations du drop
 async function annoncerDrop(id){
   const d=DROPS.find(x=>x.id===id); if(!d) return;
-  const bij=[...new Set((d.items||[]).map(i=>PRODS.find(p=>p.id===i.prod_id)?.bij_id).filter(Boolean))];
+  const bij=lignesDrop(d).map(x=>x.b?.id).filter(Boolean);
   const noms=bij.map(getBij).filter(Boolean).map(b=>b.nom+(b.variante?' '+b.variante:'')).slice(0,4).join(', ');
   const jour=d.date||today(), avant=new Date(new Date(jour+'T12:00').getTime()-3*864e5).toISOString().slice(0,10);
   const deja=POSTS.filter(p=>p.drop===id).length;
@@ -8949,7 +9015,7 @@ async function annoncerDrop(id){
   POSTS.push({id:uid(),drop:id,titre:`Teasing : ${d.nom}`,reseau:'instagram',format:'story',statut:'prevu',date:avant<today()?today():avant,bij_ids:bij,
       note:`✨ Quelque chose se prépare à l'atelier… Rendez-vous le ${dateCourte(jour)}${d.heure?' à '+d.heure:''} 👀\n#bonanodi #faitmain #drop`},
     {id:uid(),drop:id,titre:`C'est en ligne : ${d.nom}`,reseau:'instagram',format:'reel',statut:'prevu',date:jour,bij_ids:bij,
-      note:`🚀 ${d.nom} est en ligne ! ${noms}${(d.items||[]).length>4?'…':''}\nPièces uniques, faites main, en quantité limitée 💜\n#bonanodi #faitmain #bijouxfaitmain`});
+      note:`🚀 ${d.nom} est en ligne ! ${noms}${bij.length>4?'…':''}\nPièces uniques, faites main, en quantité limitée 💜\n#bonanodi #faitmain #bijouxfaitmain`});
   await sauverPosts(); toast('2 posts ajoutés au calendrier (📣 Réseaux › Posts) ✓','ok');
 }
 function toutProd(){ PROD_TOUT_OUVERT=!PROD_TOUT_OUVERT; const b=document.getElementById('bt-tout-prod'); if(b) b.textContent=PROD_TOUT_OUVERT?'⊖ Détails':'⊕ Détails'; renderRent(); }
