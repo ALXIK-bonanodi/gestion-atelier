@@ -542,7 +542,7 @@ body.selection-active #gpanel-mat{padding-bottom:150px!important}
 .drop-items{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .drop-it{display:inline-flex;align-items:center;gap:5px;background:var(--purpleP);color:var(--purple);border-radius:999px;padding:3px 10px 3px 4px;font-size:12px;font-weight:600}
 .drop-it img{width:22px;height:22px;border-radius:50%;object-fit:cover}
-.vb-l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--border);font-size:13px}.vb-pb{color:var(--red);font-size:12px;margin-top:3px}.vb-n{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.vb-l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--border);font-size:13px}.vb-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.vb-a select{flex:1 1 200px;min-width:0;font-size:12px;padding:6px}.vb-pb{color:var(--red);font-size:12px;margin-top:3px}.vb-n{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .drop-res{margin:8px 0;padding:8px 12px;border-radius:12px;background:var(--purpleP);color:var(--purple);font-size:13px;line-height:1.45}
 .drop-liste{display:grid;gap:8px;margin:8px 0}
 .drop-a{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;font-size:13px}
@@ -2342,6 +2342,7 @@ async function loadAll() {
     TIKTOK_MANUEL=Array.isArray(lireCfg('tiktok_manuel'))?lireCfg('tiktok_manuel'):[];
     DERNIERE_SAUV=typeof lireCfg('derniere_sauvegarde')==='string'?lireCfg('derniere_sauvegarde'):'';
     DROPS=Array.isArray(lireCfg('drops'))?lireCfg('drops'):[];
+    { const sf=lireCfg('sku_fiches'); SKU_FICHES=sf&&typeof sf==='object'&&!Array.isArray(sf)?sf:{}; }
     { const fc=lireCfg('configurateur_fiches'); if(fc?.fiches) DERNIERES_FICHES_CFG=JSON.stringify({fiches:fc.fiches,alternatives:fc.alternatives||[]}); }
     { const al=lireCfg('configurateur_alternatives');
       if(Array.isArray(al)) ALTERNATIVES=al;
@@ -8539,7 +8540,20 @@ function seoManque(){ try{ return produitsBoutique(BIJS.filter(venduEnLigne)).fi
 // Références (SKU) des articles de la boutique, et comment chacun est vendu ; relues dans Shopify dès que la boutique répond
 const SKU_BOUTIQUE=[['BIJ-035','Petite sardine','stock'],['BIJ-036','Petit anchois','stock'],['BIJ-003','Petite arête','stock'],['BIJ-020','Breloque argile · Citron','commande'],['BIJ-033','Breloque argile · Tomate','commande'],['BIJ-034','Breloque argile · Myrtille','commande'],
   ['COMP-007','Breloque chainmail · Croix','commande'],['BIJ-093','Breloque chainmail · Mini fleur','commande'],['BIJ-055','Breloque mini chain · Fleur','commande'],['BIJ-056','Breloque mini chain · Alternative','commande'],['BIJ-083','Breloque mini chain · Mini fleur','commande'],
-  ['COMP-023','Breloque perle de culture','commande'],['FR002','Rond Bundle','stock'],['FM001','Mousqueton porte-clés','stock'],['COMP-008','Supplément perle de culture','supplement'],['PE001','Supplément étoile nacre','supplement'],['PE002','Supplément étoile métal','supplement'],['PE003','Supplément étoile pétrole','supplement']];
+  ['COMP-023','Breloque perle de culture','commande'],['FR002','Rond Bundle','stock'],['FM001','Mousqueton porte-clés','stock'],['COMP-008','Supplément perle de culture','supplement'],['PE001','Supplément étoile nacre','supplement'],['PE002','Supplément étoile métal','supplement'],['PE003','Supplément étoile pétrole','supplement'],
+  ['BUN-001','Bundle Sardine au citron','stock'],['BUN-002','Bundle Anchois à la tomate','stock'],['BUN-003','Bundle Mix & Match','stock'],['BO-001','Boucle d\'oreille croix, à l\'unité','stock'],['BO-002','Boucles d\'oreilles, paire double croix','stock'],['BO-003','Boucles d\'oreilles, croix et perle de culture','stock']];
+// article Shopify → fiche choisie à la main quand la référence n'est pas la même (config « sku_fiches » = { SKU: id de fiche })
+let SKU_FICHES={};
+// lots proposés : pièces (références) et attache, à vérifier avant d'enregistrer
+const LOTS_PROPOSES={'BUN-001':{nom:'Bundle Sardine au citron',pv:50,pieces:['BIJ-035','BIJ-003','BIJ-020'],mats:['FR002']},'BUN-002':{nom:'Bundle Anchois à la tomate',pv:50,pieces:['BIJ-036','BIJ-003','BIJ-033'],mats:['FR002']},'BUN-003':{nom:'Bundle Mix & Match',pv:37,pieces:['BIJ-003','COMP-007'],mats:['FM001']}};
+let LOT_NEUF=null;
+async function associerSku(sku,id){ if(id) SKU_FICHES[sku]=id; else delete SKU_FICHES[sku]; await sbUpsertConfig('sku_fiches',SKU_FICHES); toast(id?'Fiche associée ✓':'Association retirée','ok'); renderBoutique(); }
+function creerLotBoutique(sku){
+  const m=LOTS_PROPOSES[sku]; LOT_NEUF=null; formLot(); LOT_NEUF={sku,mats:m.mats.map(r=>MATS.find(x=>cleSkuB(x.ref)===r)).filter(Boolean).map(x=>({ref:x.ref,qty:1}))};
+  document.getElementById('lot-nom').value=m.nom; document.getElementById('lot-pv').value=m.pv;
+  m.pieces.forEach(r=>{ const b=BIJS.find(x=>cleSkuB(x.ref)===r), i=b&&document.querySelector(`#m-lot .lot-q[data-id="${b.id}"]`); if(i){ i.value=1; const l=i.closest('.drop-l'); l.parentNode.prepend(l); } });
+  toast('Vérifie les pièces, puis enregistre le lot','ok');
+}
 function articlesBoutique(){
   const v=SHOPIFY.etat?.configure&&SHOPIFY.produits?.length?SHOPIFY.produits.filter(p=>p.statut!=='ARCHIVED').flatMap(p=>p.variantes.map(x=>({...x,titreC:p.titre+(p.variantes.length>1?' · '+x.titre:''),pid:p.id}))):null;
   if(!v) return SKU_BOUTIQUE.map(([sku,titre,mode])=>({sku,titre,mode}));
@@ -8552,8 +8566,8 @@ function fabricableAvecStock(b){
   return {l, nb:l.length?l[0].nb:null};
 }
 function verifierBoutique(){
-  return articlesBoutique().map(a=>{ const b=BIJS.find(x=>x.ref&&cleSkuB(x.ref)===a.sku), mat=!b&&MATS.find(m=>cleSkuB(m.ref)===a.sku), pb=[]; let f=null;
-    if(!b&&!mat) pb.push('référence absente de ton app');
+  return articlesBoutique().map(a=>{ const b=getBij(SKU_FICHES[a.sku])||BIJS.find(x=>x.ref&&cleSkuB(x.ref)===a.sku), mat=!b&&MATS.find(m=>cleSkuB(m.ref)===a.sku), pb=[]; let f=null;
+    if(!b&&!mat) pb.push('aucune fiche associée dans ton app');
     if(b){ const mats=getMatsEffectifs(b), inconnus=mats.filter(m=>!getMat(m.ref)&&!BIJS.some(x=>x.ref===m.ref)), sans=mats.filter(m=>!(+m.qty>0));
       f=fabricableAvecStock(b);
       if(!mats.length&&!LOTS[b.id]) pb.push('composition vide : les matériaux ne seront pas comptés');
@@ -8565,13 +8579,17 @@ function verifierBoutique(){
     if(mat&&a.mode==='stock') pb.push('c\'est un matériau, sans fiche de vente : une commande ne le retire pas du stock');
     return {...a,b,mat,f,pb}; });
 }
+// les fiches dont le nom ressemble le plus à l'article en premier
+function fichesPour(titre){ const mots=cleNom(titre).split(' ').filter(m=>m.length>3), note=b=>{ const t=cleNom(b.nom+' '+(b.variante||'')); return mots.filter(m=>t.includes(m)).length; };
+  return BIJS.filter(b=>!compoPure(b)).map(b=>[b,note(b)]).sort((a,b)=>b[1]-a[1]||String(a[0].nom).localeCompare(String(b[0].nom),'fr')).map(x=>x[0]); }
 let VERIF_TOUT=false;
 function carteVerifBoutique(){
   const l=verifierBoutique(), ko=l.filter(x=>x.pb.length), vus=VERIF_TOUT?l:ko, aRelier=SHOPIFY.etat?.configure?l.filter(x=>x.variante&&x.b&&(x.b.shopify_variant_id!==x.variante.id||(x.mode&&x.mode!=='supplement'&&modeVente(x.b)!==x.mode))&&x.mode!=='supplement'):[];
   return `<div class="card"><div class="card-hd"><h2>🧮 Articles de la boutique, fiches et matériaux</h2></div><div class="card-bd">
     <div class="dim" style="font-size:12px;margin-bottom:8px">Chaque article vendu est rapproché de ta fiche par sa référence. ${ko.length?`<b>${ko.length} à corriger</b> sur ${l.length}.`:`<b>✅ Les ${l.length} références sont bonnes.</b>`}${SHOPIFY.etat?.configure?'':' La boutique ne répond pas encore : vérification faite avec les références connues.'}</div>
     ${vus.map(x=>`<div class="vb-l"><div><b>${escA(x.titre)}</b> <span class="dim">${escA(x.sku)}${x.b?' → '+escA(x.b.nom+(x.b.variante?' · '+x.b.variante:'')):x.mat?' → matériau '+escA(x.mat.designation||''):''}</span>
-      ${x.pb.map(p=>`<div class="vb-pb">⚠ ${escA(p)}</div>`).join('')}</div>
+      ${x.pb.map(p=>`<div class="vb-pb">⚠ ${escA(p)}</div>`).join('')}
+      ${!x.b||SKU_FICHES[x.sku]?`<div class="vb-a"><select aria-label="Fiche de ${escA(x.titre)}" onchange="associerSku('${x.sku}',this.value)"><option value="">— choisir la fiche —</option>${fichesPour(x.titre).map(b=>`<option value="${b.id}" ${SKU_FICHES[x.sku]===b.id?'selected':''}>${escA(b.nom+(b.variante?' · '+b.variante:''))}${b.ref?' · '+escA(b.ref):''}</option>`).join('')}</select>${!x.b&&LOTS_PROPOSES[x.sku]?`<button type="button" class="btn btn-xs btn-p" onclick="creerLotBoutique('${x.sku}')">＋ Créer le lot</button>`:''}</div>`:''}</div>
       <div class="vb-n">${x.f&&x.f.nb!==null?`<button type="button" class="btn btn-xs btn-ghost" onclick="voirFabricable('${x.b.id}')">${n(x.f.nb)} fabricable${x.f.nb>1?'s':''}</button>`:''}${x.b&&x.pb.some(p=>/composition|quantité|matériau introuvable/.test(p))?`<button type="button" class="btn btn-xs btn-p" onclick="openBijModal('${x.b.id}')">Compléter</button>`:''}</div></div>`).join('')}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${aRelier.length?`<button class="btn btn-p" onclick="relierParReference()">🔗 Relier ${aRelier.length} fiche(s) par leur référence</button>`:''}
       <button class="btn btn-ghost" onclick="VERIF_TOUT=!VERIF_TOUT;renderBoutique()">${VERIF_TOUT?'Seulement les points à corriger':'Tout afficher'}</button></div></div></div>`;
@@ -8798,6 +8816,7 @@ function corpsLot(b){
       <button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();ficheBoutique('${b.id}')">🛒 Fiche boutique</button></div></div>`;
 }
 function formLot(id){
+  LOT_NEUF=null;
   const b=id?getBij(id):null, it=new Map((LOTS[id]||[]).map(i=>[i.bij_id,+i.qty||0]));
   const crea=BIJS.filter(x=>!x.is_mat&&!LOTS[x.id]&&x.id!==id&&!(x.no_sell&&BIJS.some(v=>v.parent_id===x.id)))
     .sort((a,c)=>String(a.nom).localeCompare(String(c.nom),'fr')||String(a.variante||'').localeCompare(String(c.variante||''),'fr'));
@@ -8817,8 +8836,9 @@ async function enregistrerLot(id){
   if(!nom) return toast('Donne un nom au lot','err'); if(items.length<1||items.reduce((t,i)=>t+i.qty,0)<2) return toast('Un lot contient au moins 2 pièces','err');
   let b=id?getBij(id):null;
   if(b){ if(await sbUpdate('bijoux',b.id,{nom,pv})) Object.assign(b,{nom,pv}); }
-  else { b={id:uid(), collection:'Lots', nom, variante:'', ref:autoRefBij(), pv, mats:[], draft:false, is_mat:false, no_sell:false, created_at:new Date().toISOString()};
-    if(!(await sbInsert('bijoux',b))) return; BIJS.push(b); }
+  else { b={id:uid(), collection:'Lots', nom, variante:'', ref:autoRefBij(), pv, mats:LOT_NEUF?.mats||[], draft:false, is_mat:false, no_sell:false, created_at:new Date().toISOString()};
+    if(!(await sbInsert('bijoux',b))) return; BIJS.push(b);
+    if(LOT_NEUF){ SKU_FICHES[LOT_NEUF.sku]=b.id; await sbUpsertConfig('sku_fiches',SKU_FICHES); LOT_NEUF=null; if(document.getElementById('boutique-body')?.offsetParent) setTimeout(()=>renderBoutique(),0); } }
   LOTS[b.id]=items; await sauverLots(); closeModal('m-lot'); BIJ_OUVERTS.add(b.id); renderBij(); toast('Lot enregistré ✓ — ajoute sa photo 📷 et assemble-le','ok');
 }
 async function assemblerLot(id){

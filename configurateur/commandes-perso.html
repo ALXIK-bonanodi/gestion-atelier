@@ -27,7 +27,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .filtre { display: flex; gap: 6px; flex-wrap: wrap; padding: 12px; border-bottom: 1px solid var(--ligne); }
 .filtre button { border: 1px solid var(--ligne-forte); background: none; border-radius: 999px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
 .filtre button[aria-pressed="true"] { background: var(--prune); color: var(--creme); }
-.droite { min-width: 0; } .cadre3d { height: 300px; margin: 20px auto 0; width: calc(100% - 40px); max-width: 210mm; border-radius: 16px; overflow: hidden; background: var(--prune); } .cadre3d iframe { width: 100%; height: 100%; border: 0; display: block; }
+.droite { min-width: 0; } .cadre3d { height: 300px; margin: 20px auto 0; width: calc(100% - 40px); max-width: 210mm; border-radius: 16px; overflow: hidden; background: var(--prune); } .cadre3d.vide { height: 2px; margin-top: 0; opacity: 0; } .cadre3d iframe { width: 100%; height: 100%; border: 0; display: block; }
 .dem > div { min-width: 0; display: grid; gap: 2px; } .dem .vg { display: block; width: 64px; height: 64px; border-radius: 10px; background: #fff; } .vg img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .aide { padding: 12px 14px; font-size: 13px; color: var(--prune-doux); border-bottom: 1px solid var(--ligne); display: grid; gap: 8px; } .aide button { justify-self: start; border: 1px solid var(--ligne-forte); background: none; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
 .dem { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--ligne); cursor: pointer; }
@@ -110,7 +110,7 @@ td.ref { font: 600 9.5pt var(--f-titre); white-space: nowrap; }
     <div class="filtre" id="filtre"></div>
     <div id="demandes"></div>
   </aside>
-  <div class="droite"><div class="cadre3d" id="cadre3d" hidden></div>
+  <div class="droite"><div class="cadre3d" id="cadre3d"></div>
   <section class="vue" id="vue">
     <p style="color:var(--prune-doux)">Choisis une demande dans la liste.</p>
   </section></div>
@@ -206,16 +206,17 @@ function vue3D() {
 }
 let file3D = 0;
 async function dessiner() {
-  const n = ++file3D, w = await vue3D(); if (!w) { $('#cadre3d').hidden = true; return; }
+  const n = ++file3D, w = await vue3D(); if (!w) { $('#cadre3d').classList.add('vide'); return; }
   for (const d of demandes.filter(x => filtre === 'payees' ? estPayee(x) : !estPayee(x)).slice(0, 40)) {
-    if (n !== file3D) return; if (VIGN.has(d.id) || !d.choix?.breloques) continue;
+    if (n !== file3D) return; if (VIGN.has(d.id) || !dessinable(d)) continue;
     try { VIGN.set(d.id, w.bnVoir(d.choix, true)); } catch (e) { console.warn(d.numero, e); VIGN.set(d.id, ''); }
     const el = document.querySelector(`[data-vg="${CSS.escape(String(d.id))}"]`); if (el && VIGN.get(d.id)) el.innerHTML = `<img src="${VIGN.get(d.id)}" alt="">`;
     await new Promise(r => setTimeout(r, 10));
   }
   montrer();
 }
-async function montrer() { const w = await vue3D(); $('#cadre3d').hidden = !w || !courante?.choix?.breloques; if (w && courante?.choix?.breloques) try { w.bnVoir(courante.choix); } catch (e) { console.warn(e); $('#cadre3d').hidden = true; } }
+const dessinable = d => !!(d?.choix?.breloques?.length || d?.choix?.vue?.pieces?.length);
+async function montrer() { const w = await vue3D(); $('#cadre3d').classList.toggle('vide', !w || !dessinable(courante)); if (w && dessinable(courante)) try { w.bnVoir(courante.choix); } catch (e) { console.warn(e); $('#cadre3d').classList.add('vide'); } }
 
 async function ouvrir(id) {
   courante = demandes.find(d => String(d.id) === String(id)); rendreListe(); if (cadre3D) montrer();
@@ -244,7 +245,7 @@ async function ouvrir(id) {
       const x = await charger(d.modele_slug);
       r = lignesCommande(x.modele, { catalogue: catalogue || [], fermoirs: fermoirs || [], couleurs: d.choix?.couleurs || {}, options: d.choix?.options || {}, ...fiche(x, d.choix?.couleurs || {}, null) });
     }
-    if (Math.abs(r.total - (+d.total || 0)) > 0.009) alerte = `Le total envoyé (${euros(d.total)}) ne correspond pas au calcul actuel (${euros(r.total)}). Vérifie avant de facturer.`;
+    if (!d.choix?.lot && Math.abs(r.total - (+d.total || 0)) > 0.009) alerte = `Le total envoyé (${euros(d.total)}) ne correspond pas au calcul actuel (${euros(r.total)}). Vérifie avant de facturer.`;
   } catch { /* modèle introuvable : pas de contrôle */ }
   const c = d.client || {};
   $('#vue').innerHTML = `

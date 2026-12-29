@@ -460,10 +460,11 @@ html.module #options { display: grid; gap: 16px; }
 html.module #mesPerso { display: block; padding: 4px 2px 10px; } html.module #mesPerso[hidden] { display: none !important; }
 #mesPerso summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font: 600 16px/1.2 var(--f-titre); text-decoration: underline; text-underline-offset: 4px; } #mesPerso summary span { min-width: 24px; padding: 0 6px; border-radius: 12px; background: var(--olive); font: 600 14px/24px var(--f-titre); text-align: center; }
 .lot-idees { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; } @media (max-width: 680px) { .lot-idees { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 8px; margin-inline: -2px; } .lot-carte { flex: 0 0 124px; scroll-snap-align: start; } }
-.bmenu:not(.ouvert) .bm-bt .f { transform: translateY(-2px) rotate(45deg) !important; }
+.bmenu:not(.ouvert) > .bm-bt .f { transform: translateY(-2px) rotate(45deg) !important; }
 .retrouver summary { cursor: pointer; font: 500 15px var(--f-titre); text-decoration: underline; text-underline-offset: 3px; min-height: 32px; list-style: none; } .retrouver summary::-webkit-details-marker { display: none; } .retrouver form { display: flex; gap: 8px; margin-top: 6px; } .retrouver input { flex: 1; min-width: 0; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--ligne-forte); background: #fff; font: 500 16px var(--f-titre); color: var(--prune); } .retrouver p { margin: 6px 0 0; font-size: 14.5px; }
 html.vue, html.vue body { background: #3c114b !important; } html.vue .panneau, html.vue header, html.vue footer, html.vue .scene-aide, html.vue .indicatif, html.vue .bt-idees { display: none !important; } html.vue #page, html.vue .perso { display: block !important; padding: 0 !important; margin: 0 !important; max-width: none !important; } html.vue .scene { position: fixed !important; inset: 0; max-width: none !important; width: 100% !important; height: 100% !important; max-height: none !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; }
-.lot-carte { position: relative; display: grid; } .lot-carte .idee { align-content: start; box-shadow: none; background: #fff; }
+.lot-carte { position: relative; display: grid; } .lot-carte .ref { text-align: center; font-size: 13px; color: var(--prune-doux); margin-top: 3px; overflow-wrap: anywhere; }
+#ajoutListe:not([hidden]) { padding: 10px; border-top: 1.5px solid var(--ligne); } .ajout > .bm-bt .ph { font-size: 26px; font-weight: 500; } .lot-carte .idee { align-content: start; box-shadow: none; background: #fff; }
 .lot-carte .idee.choisie { background: #f7f5e3; } .lot-carte .idee b { line-height: 1.2; } .lot-carte .idee span:last-of-type { font-size: 13.5px; }
 .lot-carte .x { position: absolute; right: 2px; top: 2px; width: 40px; height: 40px; border: 0; background: none; cursor: pointer; font-size: 20px; color: var(--prune); }
 .perle-choix { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 0 4px; } .perle-choix > span { flex: 1 0 100%; font-size: 14.5px; color: var(--prune-doux); }
@@ -1586,7 +1587,7 @@ function vignette(cle, regler) {
   if (VIGNETTES.has(cle)) return VIGNETTES.get(cle);
   let url = '';
   try { regler(); url = scene.rendreVue({ largeur: 220, hauteur: 220, deFace: true, marge: 1.05 }).toDataURL('image/png'); } catch (e) { url = ''; }
-  VIGNETTES.set(cle, url); return url;
+  if (url) VIGNETTES.set(cle, url); return url;
 }
 function rendreIdees() {
   const bt = $('#btIdees'), el = $('#idees');
@@ -1928,7 +1929,7 @@ function nomPiece(i) {
 }
 function activerPiece(i, ouvrir = null) {
   if (!etat.breloques[i]) return;
-  if (estChainmail(modeleDe(etat.breloques[i].slug))) { mod.menu = mod.complements.indexOf(toutFait(etat.breloques[i])?.c); rendreBundle(); return ouvrirEtape('bundle', true); }   // chainmail : tout se choisit dans la liste du bundle
+  if (estChainmail(modeleDe(etat.breloques[i].slug))) { mod.ajout = true; mod.menu = mod.complements.indexOf(toutFait(etat.breloques[i])?.c); rendreBundle(); return ouvrirEtape('bundle', true); }   // chainmail : tout se choisit dans la liste du bundle
   etat.actif = i; mod.edition = true; mod.ouverte = null;
   monterModule(ouvrir); rendre3D({ cadrer: true }); toutRendre();
 }
@@ -2157,7 +2158,7 @@ function lotDeChoix(x) {
   const noms = [...breloques.map(b => estChainmail(modeleDe(b.slug)) ? toutFait(b)?.nom || nomCourt(modeleDe(b.slug)) : nomModele(b) ? nomCourt(modeleDe(b.slug)) + ' · ' + nomModele(b) : nomPerso(nomCourt(modeleDe(b.slug)))), ...dispo.map(([id]) => { const t = trouve(id); return t.x.nom ? t.c.titre + ' ' + t.x.nom : t.c.titre; })];
   return { nom: noms.length ? noms[0] + (noms.length > 1 ? ' + ' + (noms.length - 1) : '') : x.resume || 'Création', complet: dispo.length === voulus.length && noms.length > 0, contenu: { nom: x.numero, breloques, extras: Object.fromEntries(dispo.map(([id, q]) => [id, +q])), attache: c.lot?.attache || null } };
 }
-const imageCrea = k => k.complet ? imageLot(k.contenu) : /^data:image\//.test(k.lot?.img || '') ? k.lot.img : '';
+const imageCrea = k => (k.contenu.breloques.length || Object.keys(k.contenu.extras).length) && (k.complet || !k.lot?.img) ? imageLot(k.contenu) || k.lot?.img || '' : /^data:image\//.test(k.lot?.img || '') ? k.lot.img : '';
 function mesCreations() {
   if (!MODE_BUNDLE || !mod.persos.length) return [];
   const out = [], vus = new Set(), piece = (e, numero) => { if (!modeles.some(m => m.slug === e?.modele) || !persoDe(e.modele)?.dispo) return; const b = breloqueEnregistree(e); if (!numero && !aSesCouleurs(b)) return;
@@ -2209,15 +2210,16 @@ function rendreBundle() {
   el.innerHTML = `${MODE_BUNDLE ? '' : `<p class="bundle-intro">Facultatif : choisissez une attache et ajoutez d'autres créations à votre ${esc(nomCourt(modeleDe(etat.breloques[0].slug)).toLowerCase())}.</p>`}
     ${crea.length ? `<div class="b-bloc"><h3>Vos créations</h3><div class="lot-idees">${crea.map((k, i) => { const dedans = k.b && presentes.includes(cleCrea(k.b));
       const img = k.lot ? imageCrea(k) : vignetteCrea(k.b), p = k.lot ? { prix: k.lot.total, stock: '' } : prixIdee({ breloque: k.b });
-      return `<div class="lot-carte">${carteIdee(img, k.nom, p.prix, `data-crea="${i}" aria-pressed="${dedans}"`).replace('class="idee"', `class="idee${dedans ? ' choisie' : ''}"`)}${k.numero ? `<button type="button" class="x" data-oublier-crea="${esc(k.numero)}" aria-label="Oublier cette création">×</button>` : ''}</div>`; }).join('')}</div></div>` : ''}
-    ${MODE_BUNDLE ? `<details class="retrouver" ${mod.cherche != null ? 'open' : ''}><summary>Retrouver une création avec sa référence</summary><form><input id="refCrea" autocomplete="off" autocapitalize="characters" placeholder="BN-P-…" aria-label="Référence de la création" value="${esc(mod.cherche || '')}"><button class="bl-aj" type="submit">Afficher</button></form><p role="status">${esc(mod.chercheInfo || '')}</p></details>` : ''}
+      return `<div class="lot-carte">${carteIdee(img, k.nom, p.prix, `data-crea="${i}" aria-pressed="${dedans}"`).replace('class="idee"', `class="idee${dedans ? ' choisie' : ''}"`)}${k.numero ? `<small class="ref">${esc(k.numero)}</small><button type="button" class="x" data-oublier-crea="${esc(k.numero)}" aria-label="Oublier cette création">×</button>` : ''}</div>`; }).join('')}</div></div>` : ''}
+    ${MODE_BUNDLE ? htmlRetrouver() : ''}
     ${lots.length ? `<div class="b-bloc"><h3>Idées de bundle</h3><div class="lot-idees">${lots.map((l, i) => `<div class="lot-carte">${carteIdee(imageLot(l), l.nom, essayerLot(l, totalModule), `data-lot-idee="${i}" aria-pressed="${signeLot(l) === ici}"`).replace('class="idee"', `class="idee${signeLot(l) === ici ? ' choisie' : ''}"`)}</div>`).join('')}</div></div>` : ''}
     <div class="b-bloc"><h3>Dans votre bundle</h3>${persos ? `<div class="bmenus">${persos}</div>` : '<p class="bundle-intro">Encore vide. Partez d\'une idée, ou ajoutez vos breloques une par une.</p>'}</div>
     ${nbPieces() && Object.keys(dispo).length ? `<div class="b-bloc"><h3>Votre attache</h3><div class="attaches" role="group" aria-label="Votre attache">${MODE_BUNDLE || nbPieces() > 1 ? '' : `<button type="button" class="attache" data-attache="" aria-pressed="${!choisie}"><span class="att-ic">${ICONES.poisson}</span><b>Sans</b><small>son petit fermoir</small></button>`}${ATTACHES.filter(([k]) => dispo[k]).map(([k, nom]) => {
       const px = dispo[k].reduce((t, a) => t + a.x.prix, 0) - (offert ? Math.min(...dispo[k].map(a => a.x.prix)) : 0);
       return `<button type="button" class="attache" data-attache="${k}" aria-pressed="${k === choisie}"><span class="att-ic">${k === 'mousqueton' ? IC_ACC.mousqueton : k === 'rond' ? IC_ACC.rond : IC_ACC.mousqueton + IC_ACC.rond}</span><b>${nom}</b><small>${px > 0 ? '+' + euros(px) : 'offert'}</small></button>`; }).join('')}</div>
       ${mod.offre ? `<p class="bundle-intro">${offert ? 'Une attache vous est offerte.' : `Une attache offerte dès ${mod.offre} créations de la collection Poisson : plus que ${manque}.`}</p>` : ''}</div>` : ''}
-    ${lignes || seuls ? `<div class="b-bloc"><h3>Ajouter une breloque</h3><div class="bmenus">${seuls}${lignes}</div>${plein ? `<p class="bundle-intro">Votre bundle est complet : ${MAX_PIECES} créations au maximum.</p>` : ''}</div>` : ''}`;
+    ${lignes || seuls ? `<div class="b-bloc"><div class="bmenu ajout ${mod.ajout ? 'ouvert' : ''}"><button class="bl bm-bt" type="button" data-ajout aria-expanded="${!!mod.ajout}" aria-controls="ajoutListe"><span class="ph" aria-hidden="true">+</span><span class="bl-t"><b>Ajouter une breloque</b><small>Poisson, arête, argile, chainmail, perle</small></span><span class="f" aria-hidden="true"></span></button>
+      <div class="bmenus" id="ajoutListe" ${mod.ajout ? '' : 'hidden'}>${seuls}${lignes}</div></div>${plein ? `<p class="bundle-intro">Votre bundle est complet : ${MAX_PIECES} créations au maximum.</p>` : ''}</div>` : ''}`;
   if (mod.aRedessiner) { mod.aRedessiner = false; rendre3D(); }
   if (foc) (el.querySelector(foc[4] != null ? `[data-lot-idee="${foc[4]}"]` : foc[5] ? `[data-perle-de="${CSS.escape(foc[5])}"][data-ou="${foc[6]}"]` : foc[3] != null ? `[data-attache="${foc[3]}"]` : foc[2] != null ? `[data-menu="${foc[2]}"]` : `[data-extra="${CSS.escape(foc[0] || '')}"] [data-q="${foc[1]}"]`) || el.querySelector(`[data-extra="${CSS.escape(foc[0] || '')}"] [data-q]`))?.focus({ preventScroll: true });
   const change = () => { rendreBundle(); rendreRecap(); rendre3D({ cadrer: true }); };      // le récapitulatif change : la validation est à refaire
@@ -2230,6 +2232,7 @@ function rendreBundle() {
       etat.breloques.push({ ...k.b, couleurs: { ...k.b.couleurs }, options: { ...k.b.options } }); return change(); }
     const ot = e.target.closest('[data-oter]'); if (ot) { extrasLocal({ ...mod.extras, [ot.dataset.oter]: 0 }); return change(); }
     const pp = e.target.closest('[data-perle-de]'); if (pp && !pp.disabled) { for (const c of mod.complements) for (const x of c.choix) if (String(x.id) === pp.dataset.perleDe) poserPerle(c, x, pp.dataset.ou); return change(); }
+    if (e.target.closest('[data-ajout]')) { mod.ajout = !mod.ajout; rendreBundle(); return el.querySelector('[data-ajout]')?.focus({ preventScroll: true }); }
     const menu = e.target.closest('[data-menu]'); if (menu) { mod.menu = mod.menu === +menu.dataset.menu ? null : +menu.dataset.menu; return rendreBundle(); }
     const at = e.target.closest('[data-attache]'); if (at) { mod.attache = at.dataset.attache || null; ecrireLocal(CLE_BROUILLON + '-attache', mod.attache); return change(); }
     const re = e.target.closest('[data-retirer]'); if (re) return retirerPiece(+re.dataset.retirer);
@@ -2520,16 +2523,17 @@ async function enregistrer() {
   }
   const choix = { ...choixActuels(), ...(MODULE ? vueAtelier() : {}) }, lignes = calcul();
   let numero = '', cle = null;
-  if (MODULE && !piecesNote().length) numero = 'BN-B-' + Date.now().toString(36).slice(-6).toUpperCase();      // bundle de breloques toutes faites : rien à fabriquer à vos couleurs, le n° sert à réunir les lignes de la commande
-  else if (sb) {
+  if (sb) {
     const brouillon = construireNote();
-    ({ numero, cle } = await envoyerDemande(sb, { modele: etat.breloques.map(b => b.slug).join('+') || 'bundle', choix,
+    const envoi = envoyerDemande(sb, { modele: etat.breloques.map(b => b.slug).join('+') || 'bundle', choix,
       lignes: { ...lignes, note: brouillon.texte, noteAtelier: brouillon.texteAtelier,
         // une production « en cours » par breloque dans l'app de gestion, dès que la commande Shopify est payée
         // (fiche produit : seulement ce qui est créé à la commande ; ce qui sort du stock est déduit par la vente elle-même)
         production: piecesNote().map((b, i) => [b, i]).filter(([, i]) => !MODULE || !repartition().persos[i]?.stock).map(([b, i]) => ({ bij: ficheStock(b).ref, nom: nomCourt(modeleDe(b.slug)), mats: ecartsStock(b, i),
           note: [brouillon.notesAtelier[i].replace(brouillon.titre + ' — ', ''), brouillon.ligneAccAtelier].filter(Boolean).join('\n') })) },
-      total: lignes.total }));
+      total: lignes.total || (MODULE ? totalModule() : 0) });
+    // bundle de breloques toutes faites : il a aussi sa référence, pour être retrouvé partout ; rien n'est à fabriquer à vos couleurs, la vente n'est donc jamais bloquée si l'atelier ne répond pas
+    try { ({ numero, cle } = await envoi); } catch (x) { if (!MODULE || piecesNote().length) throw x; console.warn(x); numero = 'BN-B-' + Date.now().toString(36).slice(-6).toUpperCase(); }
   }
   const n = construireNote(numero, lienReprise(cle));   // la note donne aussi à la cliente le lien de sa personnalisation
   valide = { numero: numero || 'APERÇU', cle, n, choix };
@@ -2615,16 +2619,17 @@ function fusionnerEnregistrees(l) { if (!Array.isArray(l) || !l.length) return; 
   ecrireLocal('bn-perso-enregistrees', tout.slice(0, 12)); }
 function rendreMesPerso() {
   const el = mod.noeuds?.mes || $('#mesPerso'), liste = lireLocal('bn-perso-enregistrees', []).filter(x => !MODULE || estDuModule(x.choix));
-  el.hidden = !liste.length || MODE_BUNDLE;            // fiche bundle : elles sont dans « Vos créations »
+  el.hidden = MODULE ? MODE_BUNDLE : !liste.length;            // fiche bundle : elles sont dans « Vos créations »
   if (MODULE) {
-    const o = el.querySelector('details')?.open;
-    el.innerHTML = `<details ${o ? 'open' : ''}><summary>Mes créations enregistrées <span>${liste.length}</span></summary><div class="lot-idees">${liste.map(x => { const k = { lot: x, ...lotDeChoix(x) };
-        return `<div class="lot-carte">${carteIdee(mod.pret ? imageCrea(k) : '', k.nom, x.total, `data-revoir="${esc(x.numero)}" title="${esc(x.numero)}"`).replace('class="idee"', `class="idee${mod.affichee === x.numero ? ' choisie' : ''}"`)}<button type="button" class="x" data-oublier="${esc(x.numero)}" aria-label="Retirer ${esc(x.numero)} de la liste">×</button></div>`; }).join('')}</div></details>`; if (mod.aRedessiner && mod.pret) { mod.aRedessiner = false; rendre3D(); }
+    const o = el.querySelector('.mes-crea')?.open;
+    el.innerHTML = `${liste.length ? `<details class="mes-crea" ${o ? 'open' : ''}><summary>Mes créations enregistrées <span>${liste.length}</span></summary><div class="lot-idees">${liste.map(x => { const k = { lot: x, ...lotDeChoix(x) };
+        return `<div class="lot-carte">${carteIdee(mod.pret ? imageCrea(k) : '', k.nom, x.total, `data-revoir="${esc(x.numero)}" title="${esc(x.numero)}"`).replace('class="idee"', `class="idee${mod.affichee === x.numero ? ' choisie' : ''}"`)}<small class="ref">${esc(x.numero)}</small><button type="button" class="x" data-oublier="${esc(x.numero)}" aria-label="Retirer ${esc(x.numero)} de la liste">×</button></div>`; }).join('')}</div></details>` : ''}${MODE_BUNDLE ? '' : htmlRetrouver()}`; if (mod.aRedessiner && mod.pret) { mod.aRedessiner = false; rendre3D(); }
     el.onclick = e => { const v = e.target.closest('[data-revoir]'), s = e.target.closest('[data-oublier]');
       if (s) { garderEnregistrees(lireLocal('bn-perso-enregistrees', []).filter(x => x.numero !== s.dataset.oublier)); return rendreMesPerso(); }
       const x = v && lireLocal('bn-perso-enregistrees', []).find(y => y.numero === v.dataset.revoir);
       if (!x || !restaurer(x.choix, true)) return;
-      mod.affichee = x.numero; el.querySelector('details').open = false; rendreMesPerso(); ouvrirEtape('fin'); };
+      mod.affichee = x.numero; { const dt = el.querySelector('.mes-crea'); if (dt) dt.open = false; } rendreMesPerso(); ouvrirEtape('fin'); };
+    el.onsubmit = e => { e.preventDefault(); retrouverReference($('#refCrea').value); };
     return;
   }
   el.innerHTML = '<h3>Vos personnalisations enregistrées</h3>' + liste.map(x => `
@@ -2770,13 +2775,15 @@ window.addEventListener('message', async e => {
     if (d.perso) await reprendre(d.perso);
   }
 });
+const htmlRetrouver = () => `<details class="retrouver" ${mod.cherche != null ? 'open' : ''}><summary>Retrouver une création avec sa référence</summary><form><input id="refCrea" autocomplete="off" autocapitalize="characters" placeholder="BN-P-…" aria-label="Référence de la création" value="${esc(mod.cherche || '')}"><button class="bl-aj" type="submit">Afficher</button></form><p role="status">${esc(mod.chercheInfo || '')}</p></details>`;
 /* « BN-P-… » : la création de cet appareil, sinon celle enregistrée à l'atelier (fonction lire_personnalisation_numero, facultative) ; seulement des couleurs, jamais de donnée cliente */
 async function retrouverReference(v) {
   const num = String(v || '').trim().toUpperCase(); mod.cherche = num; if (!num) return;
   let c = lireLocal('bn-perso-enregistrees', []).find(x => String(x.numero).toUpperCase() === num)?.choix || null;
   if (!c && sbBase) try { const { data } = await avecDelai(sbBase.rpc('lire_personnalisation_numero', { p_numero: num })); c = data?.choix || null; } catch (x) { console.warn(x); }
-  if (c && estDuModule(c)) { etat.breloques.forEach(garder); mod.cherche = null; mod.chercheInfo = ''; if (restaurer(c, true)) return; }
-  mod.cherche = num; mod.chercheInfo = 'Aucune création trouvée avec cette référence.'; rendreBundle();
+  if (c && estDuModule(c)) { etat.breloques.forEach(garder); mod.cherche = null; mod.chercheInfo = ''; if (restaurer(c, true)) { rendreMesPerso(); return ouvrirEtape('fin'); } }
+  mod.cherche = num; mod.chercheInfo = c ? 'Cette création est un bundle : ouvrez-la depuis la fiche « Bundle à personnaliser ».' : 'Aucune création trouvée avec cette référence. Vérifiez les chiffres, puis réessayez.';
+  MODE_BUNDLE ? rendreBundle() : rendreMesPerso();
 }
 async function reprendre(cle) {
   if (!sb || !/^[0-9a-f-]{36}$/i.test(cle)) return false;
