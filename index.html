@@ -2550,7 +2550,7 @@ function qteMat(m, mat) {
 // (comme les pièces d'un lot), reliée à la production qui les utilise par ⟨id⟩ dans sa note.
 const LIEN_PROD=/⟨([^⟩]+)⟩/;
 let _prisCache={n:-1,m:{}};
-function compositionsPrises(prodId){
+function compositionsLiees(){
   if(_prisCache.n!==PRODS.length||_prisCache.ref!==PRODS){ const m={};
     const prend=(id,x)=>{ (m[id] ||= {})[x.bij_id]=(m[id][x.bij_id]||0)-(+x.qty); };
     PRODS.forEach(x=>{ if(!(+x.qty<0)) return; const k=String(x.perso_note||'').match(LIEN_PROD); if(k) return prend(k[1],x);
@@ -2558,8 +2558,29 @@ function compositionsPrises(prodId){
       const l=String(x.perso_note||'').match(/^🎁 utilisées dans le lot « (.+) »/); if(!l) return;
       const c=PRODS.find(p=>+p.qty>0&&p.date===x.date&&(b=>b&&b.nom===l[1]&&(LOTS[b.id]||[]).some(i=>i.bij_id===x.bij_id&&((m[p.id]||{})[x.bij_id]||0)<(+i.qty||1)*p.qty))(getBij(p.bij_id))); if(c) prend(c.id,x); });
     _prisCache={n:PRODS.length,ref:PRODS,m}; }
-  return _prisCache.m[prodId]||null;
 }
+function compositionsPrises(prodId){
+  compositionsLiees();
+  const v=repartitionPieces().parProd[prodId], l=_prisCache.m[prodId]; if(!v) return l||null;
+  const t={...(l||{})}; Object.entries(v).forEach(([k,q])=>t[k]=(t[k]||0)+q); return t;
+}
+// Un bundle prend d'abord, tout seul, les pièces déjà fabriquées (breloque lettres, arête…) : leurs perles sont déjà déduites par leur propre production,
+// les compter encore dans le bundle les retirait deux fois. Rien n'est écrit dans la base ; « 🔨 Refaites avec des matériaux » l'annule pour une production.
+const NOTE_ARTICLES='🔨 pièces refaites avec des matériaux';
+let _repart=null;
+function repartitionPieces(){
+  if(_repart&&_repart.r===PRODS&&_repart.n===PRODS.length&&_repart.b===BIJS.length) return _repart;
+  const x=_repart={r:PRODS,n:PRODS.length,b:BIJS.length,parProd:{},total:{}}; setTimeout(()=>{ if(_repart===x) _repart=null; },0);
+  _prisCache.n=-1; compositionsLiees(); const reste={};
+  const libre=id=>reste[id]??=(()=>{ const ps=PRODS.filter(p=>p.bij_id===id&&estProduite(p)&&!(+p.qty>0&&horsVente(p))); return Math.max(0,ps.reduce((t,p)=>t+(+p.qty||0)-Object.values(lireMiseEnVente(p).lieux).reduce((u,q)=>u+(+q||0),0),0)-venteTot(id).qty); })();
+  // d'abord les bundles terminés (leurs pièces sont vraiment parties), puis ceux en cours ; du plus ancien au plus récent
+  PRODS.filter(p=>+p.qty>0&&!p.perso&&!String(p.perso_note||'').includes(NOTE_ARTICLES)).sort((a,b)=>(estProduite(b)?1:0)-(estProduite(a)?1:0)||String(a.date||'').localeCompare(String(b.date||''))).forEach(p=>{
+    const deja=_prisCache.m[p.id]||{};
+    piecesDe(getBij(p.bij_id)).forEach(i=>{ const q=Math.min(Math.max(0,i.qty*p.qty-(deja[i.bij_id]||0)),libre(i.bij_id)); if(q<=0) return;
+      reste[i.bij_id]-=q; (x.parProd[p.id] ||= {})[i.bij_id]=q; x.total[i.bij_id]=(x.total[i.bij_id]||0)+q; }); });
+  return x;
+}
+const pieceDansBundles = id => repartitionPieces().total[id]||0;
 const noteSansLien = t => String(t||'').replace(/\s*⟨[^⟩]*⟩/g,'');
 // mémo le temps d'un rendu : stockPris est appelé pour chaque matériau × chaque production (le recalcul récursif était refait à chaque fois)
 let _mdp=null;
@@ -2583,7 +2604,7 @@ const sansPrix = b => !b.no_sell && !b.is_mat && !(+b.pv || +(b.parent_id && get
 function horsVente(p){ const v=lireMiseEnVente(p); return !!v.hors_vente || (!Object.keys(v.lieux).length && /vitrine|proto/i.test(v.note)); }
 // Stock fini d'une composition (ou d'un bijou) : produit − vendu − utilisé ailleurs (lignes négatives), hors pièces mises de côté
 function stockFini(bijId){
-  return PRODS.filter(p=>p.bij_id===bijId&&(!p.statut||p.statut==='produit')&&!(+p.qty>0&&horsVente(p))).reduce((t,p)=>t+(+p.qty||0),0) - venteTot(bijId).qty;
+  return PRODS.filter(p=>p.bij_id===bijId&&(!p.statut||p.statut==='produit')&&!(+p.qty>0&&horsVente(p))).reduce((t,p)=>t+(+p.qty||0),0) - venteTot(bijId).qty - pieceDansBundles(bijId);
 }
 // Personnalisation du configurateur : composition de la fiche + ce qui en diffère (couleurs choisies, lettres, options, porte-clés)
 function matsConsumedPerso(bij, qtyProd, pm, pris=null){
@@ -2601,6 +2622,12 @@ function matsConsumedPerso(bij, qtyProd, pm, pris=null){
   return res;
 }
 const estProduite = p => !p.statut || p.statut==='produit';
+// qui utilise ou réserve un matériau, production par production
+function quiPrend(id){
+  const m=MATS.find(x=>x.id===id); if(!m) return; const refs=MATS.filter(x=>baseRef(x.ref)===baseRef(m.ref)).map(x=>x.ref), u=getUniteShort(m), r2=v=>n(Math.round(v*100)/100);
+  const l=PRODS.filter(p=>+p.qty>0).map(p=>({p,q:refs.reduce((t,r)=>t+(matsDeProd(p)[r]||0),0)})).filter(x=>x.q>0).sort((a,b)=>(estProduite(a.p)?1:0)-(estProduite(b.p)?1:0)||String(b.p.date||'').localeCompare(String(a.p.date||'')));
+  ouvrirInfo(`${escA([m.designation||m.des,m.variante].filter(Boolean).join(' · '))}`,`<div class="tbl-wrap"><table><thead><tr><th>Production</th><th>Pièces</th><th>État</th><th>Quantité</th></tr></thead><tbody>${l.map(({p,q})=>`<tr><td>${escA(nomBij(getBij(p.bij_id)))}${p.perso?' ✨':''} <span class="dim">${escA(p.date||'')}</span></td><td>${n(p.qty)}</td><td>${estProduite(p)?'Produit':'En cours'}</td><td><b>${r2(q)}</b> ${u}</td></tr>`).join('')||'<tr><td colspan="4">Aucune production</td></tr>'}</tbody></table></div><p>Disponible : <b>${r2(mvtDispo(m))}</b> ${u}</p><p class="dim" style="font-size:12px">Si une production est terminée, passe-la en « Produit » dans l'onglet Productions.</p>`);
+}
 function stockUtilise(ref) { return stockPris(ref, estProduite); }          // déjà fabriqué : déduit
 function stockReserve(ref) { return stockPris(ref, p => !estProduite(p)); }  // en cours / sur mesure : pré-compté
 function stockConsome(ref) { return stockUtilise(ref)+stockReserve(ref); }
@@ -3157,7 +3184,7 @@ async function erreurFonction(nom, error){
   try{ brut=await rep.text(); c=JSON.parse(brut); }catch(e){}
   const m=String(c?.erreur||c?.message||c?.msg||c?.error||brut||error?.message||'erreur inconnue').slice(0,200), code=String(c?.code||'');
   let clair;
-  if(/jeton refus/i.test(m)) clair=`Shopify refuse la connexion (${m}). À vérifier dans l'ordre : 1. l'app « Bona Nodi sur mesure » est installée sur ta boutique (dev.shopify.com › ton app › Install app) ; 2. dans Supabase, le Client ID est bien la longue suite de lettres et de chiffres de Settings, pas le numéro de l'adresse ; 3. la boutique est bien h5gypf-w1.myshopify.com. Puis « ↻ Réessayer »`;
+  if(/jeton refus/i.test(m)) clair=`Shopify refuse la connexion (${m}). À vérifier dans l'ordre : 1. l'app « Bona Nodi sur mesure » est bien installée sur la boutique : elle doit apparaître dans Shopify › Paramètres › Applications (sinon dev.shopify.com › ton app › Installer) ; 2. dans Supabase, le Client ID est bien la longue suite de lettres et de chiffres de Settings, pas le numéro de l'adresse ; 3. la boutique est bien h5gypf-w1.myshopify.com. Puis « ↻ Réessayer »`;
   else if(!rep) clair=`la fonction « ${nom} » ne répond pas (réseau, ou fonction pas encore déployée)`;
   else if(/@supabase\/server|apikey header matched no key/i.test(m)) clair=`la fonction « ${nom} » dans Supabase contient encore le code d'exemple de Supabase, pas celui de Bona Nodi : ouvre-la › onglet Code › efface tout › colle le code « ${nom} » du guide (il commence par « // ===== Bona Nodi ») › Deploy`;
   else if(st===404||/not.?found/i.test(m+code)) clair=`la fonction « ${nom} » est introuvable dans Supabase : vérifie qu'elle est déployée sous ce nom exact (${nom}, en minuscules)`;
@@ -5874,7 +5901,7 @@ function renderMat() {
             <td class="dim col-opt">${m.fournisseur||'--'}</td>
             <td title="Stock ${n(tot)} − utilisé ${n(util)} − réservé ${n(res)}">${(tot||util||res)?('<b style="color:'+(sc2<=0?'var(--red)':'inherit')+'">'+n(Math.round(sc2*100)/100)+'</b> <span style="font-size:10px;color:var(--muted)">'+getUniteShort(m)+'</span>'
               +(util?'<div style="font-size:10px;color:var(--muted)">'+n(Math.round(tot*100)/100)+' au total · '+n(Math.round(util*100)/100)+' utilisé</div>':'')
-              +(res?'<div style="font-size:10px;color:var(--orange)">🔧 '+n(Math.round(res*100)/100)+' réservé</div>':'')
+              +(res?'<button type="button" class="btn btn-xs btn-ghost" style="font-size:10px;color:var(--orange);padding:2px 6px" onclick="event.stopPropagation();quiPrend(\''+m.id+'\')">🔧 '+n(Math.round(res*100)/100)+' réservé · voir</button>':'')
               +(estPerleAuPoids(m)?'<div style="font-size:10px;color:var(--muted)" title="Calibrage : '+calibrage(m).source+'">≈ '+n(Math.round(enPieces(m,sc2)))+' perles</div>':'')
               +(grp.length>1?'<div style="font-size:10px;color:var(--muted)">stock commun '+grp.map(x=>x.ref).join(' + ')+'</div>':'')):'<span class="dim">--</span>'}</td>
             <td class="${pu?'hi':'dim'} col-opt">${pu?eur(pu,4):'--'}</td>
@@ -8397,7 +8424,7 @@ function renderProdPrev() {
             <span class="ref" style="color:var(--purple)">🧩 ${bijComp.ref} — ${escA(bijComp.nom)}${bijComp.variante?' · '+escA(bijComp.variante):''}</span>
             <span style="color:${enough?'var(--purple)':'var(--red)'};font-weight:700;font-size:12px;white-space:nowrap">Besoin ${n(need)} · ${n(stockExist)} toute(s) faite(s) ${enough?'✓':'⚠'}</span>
           </div>
-          <select data-comp-id="${bijComp.id}" data-need="${need}" class="comp-prod-sel" style="font-size:12px;padding:5px 8px;border-radius:var(--rx);border:1px solid var(--border);width:100%">
+          <select data-comp-id="${bijComp.id}" data-need="${need}" data-stock="${stockExist}" class="comp-prod-sel" style="font-size:12px;padding:5px 8px;border-radius:var(--rx);border:1px solid var(--border);width:100%">
             ${stockExist>0?`<option value="stock" selected>📦 Prendre ${n(prises)} dans les compositions déjà faites${need>prises?` + fabriquer ${n(need-prises)} avec les articles`:''}</option>`:''}
             <option value="articles">🔨 Fabriquer avec les articles (déduits du stock matériaux)</option>
           </select>
@@ -8435,9 +8462,11 @@ async function saveProd() {
 
   // Compositions déjà faites prises dans leur stock : une ligne négative reliée à cette production (pas de double déduction)
   let nbPris=0;
-  for(const sel of document.querySelectorAll('#prod-prev .comp-prod-sel')) {
+  const choixP=[...document.querySelectorAll('#prod-prev .comp-prod-sel')], refaire=choixP.filter(x=>[...x.options].some(o=>o.value==='stock')&&x.value!=='stock');
+  if(refaire.length&&refaire.length===choixP.filter(x=>[...x.options].some(o=>o.value==='stock')).length&&await sbUpdate('productions',obj.id,{perso_note:NOTE_ARTICLES})) obj.perso_note=NOTE_ARTICLES;
+  for(const sel of choixP) {
     if(sel.value!=='stock') continue;
-    const compId=sel.dataset.compId, pris=Math.min(+sel.dataset.need||0, Math.max(0,stockFini(compId)));
+    const compId=sel.dataset.compId, pris=Math.min(+sel.dataset.need||0, +sel.dataset.stock||0);
     if(pris<=0) continue;
     const cobj={id:uid(),bij_id:compId,qty:-pris,date,statut:'produit',perso_note:`🧩 utilisées dans « ${bP?bP.nom+(bP.variante?' · '+bP.variante:''):'un bijou'} » ⟨${obj.id}⟩`};
     if(await sbInsert('productions',cobj)){ PRODS.push(cobj); nbPris+=pris; }
@@ -8900,7 +8929,7 @@ function libreBij(bijId, sauf=null){        // pièces finies réellement dispon
   const ps=PRODS.filter(x=>x.bij_id===bijId&&(!x.statut||x.statut==='produit')&&!(+x.qty>0&&horsVente(x)));
   const net=ps.reduce((t,x)=>t+(+x.qty||0),0), places=ps.reduce((t,x)=>t+Object.values(lireMiseEnVente(x).lieux).reduce((u,q)=>u+(+q||0),0),0);
   const drops=DROPS.filter(d=>d.statut!=='en_ligne'&&d.id!==sauf).reduce((t,d)=>t+(d.items||[]).filter(i=>ps.some(x=>x.id===i.prod_id)).reduce((u,i)=>u+(+i.qty||0),0),0);
-  return Math.max(0,net-venteTot(bijId).qty-places-drops);
+  return Math.max(0,net-venteTot(bijId).qty-places-drops-pieceDansBundles(bijId));
 }
 const lotsAssemblables = lotId => Math.min(...(LOTS[lotId]||[]).map(i=>Math.floor(libreBij(i.bij_id)/Math.max(1,+i.qty||1))), 999);
 function corpsLot(b){
@@ -8986,7 +9015,7 @@ function libresProd(p, sauf=null){
   const estP=x=>!x.statut||x.statut==='produit', autres=PRODS.filter(x=>x.bij_id===p.bij_id&&estP(x));
   const prodB=autres.reduce((t,x)=>t+(+x.qty||0),0), placesB=autres.reduce((t,x)=>t+Object.values(lireMiseEnVente(x).lieux).reduce((u,q)=>u+(+q||0),0),0);
   const prevuesB=DROPS.filter(d=>d.statut!=='en_ligne'&&d.id!==sauf).reduce((t,d)=>t+(d.items||[]).filter(i=>autres.some(x=>x.id===i.prod_id)).reduce((u,i)=>u+(+i.qty||0),0),0);
-  const libreB=prodB-venteTot(p.bij_id).qty-placesB-prevuesB;
+  const libreB=prodB-venteTot(p.bij_id).qty-placesB-prevuesB-pieceDansBundles(p.bij_id);
   return Math.max(0,Math.min((+p.qty||0)-places-prevues, libreB));
 }
 // d.voulus = [{ bij_id, qty } | { nom, qty }] : les articles prévus, déjà produits ou non (nom : article sans fiche).
@@ -8995,7 +9024,7 @@ function libresProd(p, sauf=null){
 function etatPieces(bijId, sauf){
   const ps=PRODS.filter(x=>x.bij_id===bijId&&estProduite(x)), pos=ps.filter(x=>+x.qty>0);
   const places=pos.reduce((t,x)=>t+Object.values(lireMiseEnVente(x).lieux).reduce((u,q)=>u+(+q||0),0),0), net=ps.reduce((t,x)=>t+(horsVente(x)&&+x.qty>0?0:+x.qty||0),0)-venteTot(bijId).qty;
-  return { produites:pos.reduce((t,x)=>t+(+x.qty||0),0), cote:pos.filter(horsVente).reduce((t,x)=>t+(+x.qty||0),0), utilisees:-ps.filter(x=>+x.qty<0).reduce((t,x)=>t+(+x.qty||0),0), vendues:venteTot(bijId).qty,
+  return { produites:pos.reduce((t,x)=>t+(+x.qty||0),0), cote:pos.filter(horsVente).reduce((t,x)=>t+(+x.qty||0),0), utilisees:pieceDansBundles(bijId)-ps.filter(x=>+x.qty<0).reduce((t,x)=>t+(+x.qty||0),0), vendues:venteTot(bijId).qty,
     placees:Math.max(0,Math.min(places,net)), autres:DROPS.filter(d=>d.statut!=='en_ligne'&&d.id!==sauf).reduce((t,d)=>t+(d.items||[]).filter(i=>pos.some(x=>x.id===i.prod_id)).reduce((u,i)=>u+(+i.qty||0),0),0) };
 }
 function motifPieces(e){ const l=[]; if(e.placees) l.push(`${n(e.placees)} déjà en vente`); if(e.utilisees) l.push(`${n(e.utilisees)} dans des bundles`); if(e.vendues) l.push(`${n(e.vendues)} vendue${e.vendues>1?'s':''}`); if(e.cote) l.push(`${n(e.cote)} mise${e.cote>1?'s':''} de côté`); if(e.autres) l.push(`${n(e.autres)} dans un autre drop`);
@@ -9072,21 +9101,32 @@ function ecartPieces(p){
   return l;
 }
 function lignePieces(p){
-  const l=ecartPieces(p); if(!l) return ''; const agir=l.some(x=>x.prendre||x.rendre);
-  return `<div style="flex-basis:100%;font-size:11.5px;color:var(--muted)">🧩 Prises dans le stock : ${l.map(x=>`${escA(nomBij(x.c))} ${n(x.prises)} / ${n(x.besoin)}${x.rendre?' ⚠':''}`).join(' · ')} ${agir?`<button class="btn btn-xs btn-p" onclick="event.stopPropagation();recalerPieces('${p.id}')">Recaler</button>`:''}</div>`;
+  const l=ecartPieces(p); if(!l) return ''; const refaites=String(p.perso_note||'').includes(NOTE_ARTICLES), rendre=l.some(x=>x.rendre), prises=l.reduce((t,x)=>t+x.prises,0), manque=l.filter(x=>x.besoin>x.prises);
+  return `<div style="flex-basis:100%;font-size:11.5px;color:var(--muted)">🧩 ${refaites?'Pièces refaites avec des matériaux':`Pièces déjà faites prises : ${l.map(x=>`${escA(nomBij(x.c))} ${n(x.prises)} / ${n(x.besoin)}${x.rendre?' ⚠':''}`).join(' · ')}`}
+    ${!refaites&&manque.length?`<div>Comptées en matériaux : ${manque.map(x=>`${n(x.besoin-x.prises)} ${escA(nomBij(x.c))}`).join(' · ')}</div>`:''}
+    ${rendre&&!refaites?`<button class="btn btn-xs btn-p" onclick="event.stopPropagation();recalerPieces('${p.id}')">Recaler</button>`:''}
+    ${refaites||prises?`<button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();piecesRefaites('${p.id}',${!refaites})">${refaites?'Prendre les pièces déjà faites':'Non, refaites avec des matériaux'}</button>`:''}</div>`;
+}
+async function piecesRefaites(id,oui){
+  const p=PRODS.find(x=>x.id===id); if(!p) return; const note=[String(p.perso_note||'').replace(NOTE_ARTICLES,'').trim(),oui?NOTE_ARTICLES:''].filter(Boolean).join(' ')||null;
+  const liees=oui?PRODS.filter(x=>+x.qty<0&&String(x.perso_note||'').includes('⟨'+id+'⟩')):[];
+  if(oui&&!confirm('Les pièces de ce bundle ont été fabriquées exprès, en plus de celles notées en production ?\n\nLeurs matériaux seront déduits du stock, et les pièces déjà faites y restent.')) return;
+  if(!await sbUpdate('productions',id,{perso_note:note})) return; p.perso_note=note;
+  for(const y of liees) if(await sbDelete('productions',y.id)) PRODS=PRODS.filter(z=>z.id!==y.id);
+  _repart=null; _mdp=null; if(remplirDrops()) sauverDrops(); renderBij(); renderRent(); renderStock(); renderMat(); toast(oui?'Compté en matériaux ✓':'Pièces déjà faites reprises ✓','ok');
 }
 async function recalerPieces(id){
   const p=PRODS.find(x=>x.id===id), l=p&&ecartPieces(p); if(!l) return; const b=getBij(p.bij_id);
-  const t=[...l.filter(x=>x.rendre).map(x=>`+${x.rendre} ${nomBij(x.c)} (retourne en stock)`),...l.filter(x=>x.prendre).map(x=>`−${x.prendre} ${nomBij(x.c)}`)];
-  if(!t.length||!confirm(`Recaler les pièces de « ${nomBij(b)} » (${p.qty}) ?\n\n${t.join('\n')}\n\nÀ faire seulement si ces bundles ont été montés avec des pièces déjà enregistrées en production.`)) return;
+  const t=[...l.filter(x=>x.rendre).map(x=>`+${x.rendre} ${nomBij(x.c)} (retourne en stock)`)];
+  if(!t.length||!confirm(`Recaler les pièces de « ${nomBij(b)} » (${p.qty}) ?\n\n${t.join('\n')}`)) return;
   const note=`🧩 utilisées dans « ${nomBij(b)} » ⟨${p.id}⟩`;
-  for(const x of l){ const q=x.prendre?-x.prendre:x.rendre; if(!q) continue; const o={id:uid(),bij_id:x.c.id,qty:q,date:p.date||today(),statut:'produit',perso_note:note};
+  for(const x of l){ const q=x.rendre; if(!q) continue; const o={id:uid(),bij_id:x.c.id,qty:q,date:p.date||today(),statut:'produit',perso_note:note};
     if(q>0){ let r=q; for(const y of PRODS.filter(y=>+y.qty<0&&y.bij_id===x.c.id&&String(y.perso_note||'').includes('⟨'+p.id+'⟩'))){ if(r<=0) break; const v=-y.qty;
         if(v<=r){ if(await sbDelete('productions',y.id)){ PRODS=PRODS.filter(z=>z.id!==y.id); r-=v; } } else if(await sbUpdate('productions',y.id,{qty:-(v-r)})){ y.qty=-(v-r); r=0; } }
       if(r>0) toast('Ancien assemblage : supprime la ligne « utilisées dans le lot » à la main','err',5000); }
     else if(await sbInsert('productions',o)) PRODS.push(o);
     planifierSynchro(x.c.id); }
-  _prisCache.n=-1; _mdp=null; if(remplirDrops()) sauverDrops(); renderBij(); renderRent(); renderStock(); toast('Pièces recalées ✓','ok');
+  _repart=null; _mdp=null; if(remplirDrops()) sauverDrops(); renderBij(); renderRent(); renderStock(); toast('Pièces recalées ✓','ok');
 }
 function renderDrops(){
   const el=document.getElementById('drops-body'); if(!el) return;
@@ -9567,7 +9607,7 @@ function renderRent() {
       qProd+=q; vProd+=q*prixDe(b); (parBij[b.id] ||= {b,q:0}).q+=q;
       const l=lireMiseEnVente(p).lieux; const en=+l['Boutique en ligne']||0; qLigne+=en; vLigne+=en*prixDe(b);
       qAilleurs+=Object.entries(l).filter(([k])=>k!=='Boutique en ligne').reduce((t,[,v])=>t+(+v||0),0); });
-    Object.values(parBij).forEach(({b,q})=>{ if(compoPure(b)) return; const st=Math.max(0,q-venteTot(b.id).qty); qStock+=st; vStock+=st*prixDe(b); cStock+=st*coutBijou(b); });
+    Object.values(parBij).forEach(({b,q})=>{ if(compoPure(b)) return; const st=Math.max(0,q-venteTot(b.id).qty-pieceDansBundles(b.id)); qStock+=st; vStock+=st*prixDe(b); cStock+=st*coutBijou(b); });
     rsEl.className='stats stats-prod';
     rsEl.innerHTML=`
       <div class="stat pur"><div class="v">${n(qProd)}</div><div class="l">pièces produites</div><div class="s">≈ ${eur(vProd)} au prix de vente</div></div>
@@ -9595,7 +9635,7 @@ function renderRent() {
   let liste=Object.values(groupes).map(g=>{
     const qProd=g.lignes.filter(p=>estProd(p)&&+p.qty>0).reduce((t,p)=>t+(+p.qty||0),0);
     const qHV=g.lignes.filter(p=>estProd(p)&&+p.qty>0&&horsVente(p)).reduce((t,p)=>t+(+p.qty||0),0);
-    const qLot=-g.lignes.filter(p=>estProd(p)&&+p.qty<0).reduce((t,p)=>t+(+p.qty||0),0);
+    const qLot=pieceDansBundles(g.b.id)-g.lignes.filter(p=>estProd(p)&&+p.qty<0).reduce((t,p)=>t+(+p.qty||0),0);
     const qEnc=g.lignes.filter(p=>!estProd(p)).reduce((t,p)=>t+(+p.qty||0),0);
     const vt=venteTot(g.b.id), cout=coutBijou(g.b), pvAff=g.b.pv||prixMin(g.b);
     const derniere=g.lignes.reduce((d,p)=>String(p.date||'')>d?String(p.date||''):d,'');
