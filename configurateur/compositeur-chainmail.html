@@ -45,6 +45,10 @@ h2 { font: 700 15px var(--f-display); margin: 0 0 6px; }
 .btn { font: 700 13px var(--f-body); border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
 .btn.prim { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .btn.mini { padding: 3px 8px; font-size: 12px; }
+.genres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.genres button { display: grid; gap: 4px; justify-items: center; align-content: center; min-height: 72px; font-size: 20px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); cursor: pointer; }
+.genres b { font: 700 13px var(--f-body); } .genres button.on { border-color: var(--accent); background: var(--accent-soft); }
+.departs { display: flex; flex-wrap: wrap; gap: 6px; } .departs[hidden] { display: none; } .departs .btn { min-height: 38px; }
 .btn:disabled { opacity: .45; cursor: default; }
 .ligne { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 select, input[type=number] { font: 14px var(--f-body); padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
@@ -133,19 +137,22 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
     </nav>
 
     <details class="etape" id="e1" open><summary><span class="n">1</span>Choisir<span class="etat" id="etat1"></span></summary><div class="corps">
-      <p class="aide" style="margin:0">Touche une fiche : elle s'ouvre avec ce qui existe déjà (sa composition 3D, ses éléments, ses variantes). Ou commence une nouvelle composition.</p>
-      <div class="ligne"><button class="btn mini prim" type="button" id="btVierge">＋ Nouvelle (vierge)</button>
-        <select id="depuisModele"><option value="">＋ d'un modèle…</option></select>
-        <select id="depuisCompo"><option value="">une de mes compositions…</option></select></div>
+      <div class="sous" style="margin-top:0">＋ Nouvelle pièce</div>
+      <div class="genres" id="genres" role="group" aria-label="Type de pièce">
+        <button type="button" data-genre="breloque">🧸<b>Breloque</b></button><button type="button" data-genre="bo">✨<b>Boucles d'oreilles</b></button><button type="button" data-genre="chaine">⛓<b>Chaîne, collier</b></button></div>
+      <div id="departs" class="departs" hidden></div>
+      <div class="ligne"><label class="aide" style="margin:0">Ou copier <select id="depuisCompo"><option value="">une de mes compositions…</option></select></label>
+        <span hidden><button type="button" id="btVierge"></button><select id="depuisModele"><option value=""></option></select></span></div>
+      <div class="sous">Ou modifier une fiche existante</div>
       <div class="ligne filtres" id="filtres">
         <button class="puce on" type="button" data-filtre="a">⚠ À modéliser</button><button class="puce" type="button" data-filtre="t">Toutes</button><button class="puce" type="button" data-filtre="c">🔎 Vérifier le classement</button>
         <input type="search" id="rechF" placeholder="🔍 nom, réf." style="flex:1;min-width:120px">
       </div>
-      <div class="ligne" style="margin:0"><label class="aide" style="margin:0">Ranger par <select id="ranger">
+      <details><summary class="aide" style="cursor:pointer">Changer le rangement</summary><div class="ligne" style="margin:6px 0 0"><label class="aide" style="margin:0">Ranger par <select id="ranger">
         <option value="motif">motif (croix, fleur, double…)</option><option value="categorie">catégorie de création (collection)</option><option value="dossier">mes dossiers (je classe moi-même)</option>
         <option value="type">type (composition, breloque, BO, chaîne)</option><option value="etat">état 3D (à faire, brouillon, validé)</option>
         <option value="nom">nom A → Z</option><option value="ref">réf.</option></select></label>
-        <span class="aide" id="aideRanger" style="margin:0"></span></div>
+        <span class="aide" id="aideRanger" style="margin:0"></span></div></details>
       <div class="liste-c" id="fiches"><p class="aide">Chargement…</p></div>
     </div></details>
 
@@ -205,14 +212,14 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
         <button class="btn prim" id="btSauver" type="button">💾 Enregistrer et relier</button>
         <button class="btn" id="btCreerFiche" type="button">＋ Créer la fiche</button>
       </div>
-      <div class="ligne">
+      <details><summary class="aide" style="cursor:pointer">🖼 Images, copie et dépannage</summary><div class="ligne" style="margin-top:6px">
         <button class="btn mini" id="btImage" type="button">🖼 Miniature</button>
         <button class="btn mini" id="btImageDetail" type="button">🖼 Détail</button>
         <button class="btn mini" id="btPhoto" type="button">📸 Photo de la fiche</button>
         <button class="btn mini" id="btDupliquer" type="button">⧉ Dupliquer</button>
         <button class="btn mini" id="btCopier" type="button">📋 Copier la liste</button>
         <button class="btn mini" id="btDiag" type="button" title="Copie cette composition (et les éléments qu'elle utilise) pour me l'envoyer si le 3D ne colle pas">🩺 Copier pour Claude</button>
-      </div>
+      </div></details>
       <p class="aide" id="etatSb"></p>
       <details><summary class="sous" style="cursor:pointer">Tes compositions enregistrées</summary><div class="liste-c" id="mesCompos" style="margin-top:6px"></div></details>
       <div class="pas-nav"><button class="btn" type="button" data-pas="2">‹ Composer</button></div>
@@ -675,6 +682,20 @@ function construireDepuisFiche(b, interne = false) {
 $('#depuisModele').innerHTML += Object.keys(RECETTES).map(n => `<option>${esc(n)}</option>`).join('');
 $('#depuisModele').addEventListener('change', e => { if (!e.target.value) return; const g = { id: compo.id, fiche: compo.fiche, nom: compo.fiche ? compo.nom : e.target.value };
   compo = { ...depuisRecette(e.target.value), ...g }; e.target.value = ''; rendreTout(true); allerPas(2); });
+/* nouvelle pièce : un type, puis un départ déjà monté */
+const CROIX = usage => ({ ...VIERGE(), usage, motif: [{ k: 'forme', f: 'croix' }], nb: 1 });
+const DEPARTS = { breloque: [['Croix', () => CROIX('breloque')], ['Mini chain fleur', 'Mini chain fleur'], ['Mini chain alternative', 'Mini chain alternative']],
+  bo: [['Croix', () => CROIX('bo')], ['Byzantine courte', 'Mini chain alternative'], ['Fleur', 'Mini chain fleur']],
+  chaine: ['Double byzantine 8 mm', 'Chunky byzantine 10 mm', 'Byzantine fleur', 'Byzantine alternative'].map(n => [n, n]) };
+let GENRE = null;
+function choisirGenre(g) { GENRE = g; document.querySelectorAll('[data-genre]').forEach(b => b.classList.toggle('on', b.dataset.genre === g)); const d = $('#departs'); d.hidden = !DEPARTS[g];
+  d.innerHTML = '<span class="aide" style="width:100%;margin:0">Partir de :</span>' + (DEPARTS[g] || []).map(([n], i) => `<button class="btn" type="button" data-depart="${i}">${esc(n)}</button>`).join('') + '<button class="btn" type="button" data-depart="vierge">Zéro</button>'; }
+function demarrer(i) { const x = (DEPARTS[GENRE] || [])[+i], src = x && (typeof x[1] === 'function' ? x[1]() : depuisRecette(x[1]));
+  compo = normer({ ...VIERGE(), ...(src ? clone(src) : {}), id: null, fiche: null, usage: GENRE, nom: x ? (GENRE === 'bo' ? 'Boucles ' + x[0].toLowerCase() : x[0]) + ' (nouvelle)' : 'Nouvelle composition' });
+  if (GENRE === 'bo') { compo.attache = { type: 'creole', taille: 25 }; compo.paire = true; compo.type = 'produit'; compo.pampille = false; if (compo.motif.length && x?.[0] !== 'Croix') compo.nb = 1; }
+  rendreTout(true); allerPas(2); toast('Change les éléments, puis « Enregistrer »'); }
+document.querySelectorAll('[data-genre]').forEach(b => b.addEventListener('click', () => choisirGenre(b.dataset.genre)));
+$('#departs').addEventListener('click', e => { const b = e.target.closest('[data-depart]'); if (b) demarrer(b.dataset.depart); });
 $('#btVierge').addEventListener('click', () => { compo = VIERGE(); rendreTout(true); allerPas(2); toast('Composition vierge : ajoute tes éléments, puis Enregistre (tu pourras la relier à une fiche ou en créer une)'); });
 $('#depuisCompo').addEventListener('change', e => { const c = mes.find(x => x.id === e.target.value); if (c) { compo = normer(clone(c)); rendreTout(true); allerPas(2); } e.target.value = ''; });
 $('#ficheCible').addEventListener('change', e => { compo.fiche = e.target.value || null; const b = ficheDe(compo.fiche); if (b && /^(ma chaine|nouvelle composition)$/i.test(norm(compo.nom))) compo.nom = nomFiche(b); rendreTout(); });
@@ -760,7 +781,7 @@ function ligneFiche(b, s, cls = '', complet = false) {
     <button class="btn mini ${s.ok ? '' : 'prim'}" type="button" data-ouvrir-f="${esc(b.ref)}">${s.cat ? 'Variantes' : s.ok ? 'Ouvrir' : 'Composer'}</button></div>`;
 }
 function rendreFiches() {
-  if (!sb) { $('#fiches').innerHTML = '<p class="aide">Ouvre le compositeur depuis l\'app (Conception 3D › ⛓ Composer) pour voir tes fiches.</p>'; return; }
+  if (!sb) { $('#fiches').innerHTML = '<p class="aide">Ouvre le compositeur depuis l\'app (Conception 3D › ⛓ Modèle chainmail) pour voir tes fiches.</p>'; return; }
   definirLiensFormes(liens); definirCompositions(mes, { brouillons: true });
   const auto = AUTO = new Map([...catalogueChaineDepuisBijoux(bijoux), ...catalogueChainmailDepuisBijoux(bijoux)].map(c => [c.ref, c.forme]));
   const q = norm($('#rechF').value), tous = bijoux.filter(b => chainmailish(b) || chainmailish(parent(b.parent_id) || { nom: '' }));
@@ -1013,7 +1034,8 @@ $('#ranger').addEventListener('change', e => { RANGER = e.target.value; try { lo
 mes = await lireMes();          // tes compositions restent telles que tu les as enregistrées (aucune mise à jour automatique)
 rendreMes(); rendreFiches(); rendreTout();
 rendreTout(true);
-window.__compo = { get compo() { return compo; }, set compo(v) { compo = v; }, rendre, rendreTout, image, listeAFaire };
+{ const g = new URLSearchParams(location.search).get('nouveau'); if (DEPARTS[g]) { allerPas(1); choisirGenre(g); } }
+window.__compo = { nouveau(g) { allerPas(1); choisirGenre(g); },  get compo() { return compo; }, set compo(v) { compo = v; }, rendre, rendreTout, image, listeAFaire };
 </script>
 </body>
 </html>

@@ -551,6 +551,7 @@ body.selection-active #gpanel-mat{padding-bottom:150px!important}
 /* Conception 3D : pleine largeur, menu vertical aux couleurs de l'app */
 #p-c3d{padding:0;max-width:none}
 #p-c3d.on{display:block;height:100%}
+body:has(#p-c3d.on) .fab-top{display:none!important} /* sinon « haut de page » recouvre les boutons des éditeurs */
 .c3-app{display:grid;grid-template-columns:200px minmax(0,1fr);height:100%;min-height:0}
 .c3-nav{background:var(--purple);overflow-y:auto;padding:8px 8px 14px;display:flex;flex-direction:column;gap:2px;border-right:2px solid rgba(255,247,198,.22)}
 .c3-nav-t{font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,247,198,.45);padding:12px 10px 4px}
@@ -577,7 +578,6 @@ body.selection-active #gpanel-mat{padding-bottom:150px!important}
 .c3l-r .nom .dim{font-size:11px}
 .c3l-aj{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border)}
 .c3l-aj select{flex:1;min-width:200px}
-#c3-ctrl{overflow-y:auto;max-height:45%;padding:0 12px;background:var(--bg);border-bottom:1px solid var(--border)}
 .c3-gest-hd h2{font-family:var(--serif);font-weight:500;font-size:20px;color:var(--purple);margin:0 0 2px}
 .c3-gest-hd p{font-size:12px;color:var(--muted);margin:0 0 10px}
 .c3-sim{border-left:1px solid var(--border);background:#fff}
@@ -596,7 +596,26 @@ body.selection-active #gpanel-mat{padding-bottom:150px!important}
   .c3-zone>div.vu{height:calc(100dvh - 200px)}
   .c3-gest{height:auto!important}
 }
-.c3-onglets{display:none}
+.c3-onglets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.c3-onglets button.on{background:var(--purple);color:var(--gold);border-color:var(--purple)}
+.c3-onglets button span{font-weight:400;opacity:.75}
+.c3h{display:grid;gap:14px}
+.c3h-cartes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.c3h-cartes button{display:grid;gap:2px;text-align:left;background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:12px;font:inherit;cursor:pointer;color:var(--purple);min-height:64px}
+.c3h-cartes button:hover{border-color:var(--purple)}
+.c3h-cartes b{font-size:14px}.c3h-cartes span{font-size:12px;color:var(--muted)}
+.c3h h3{margin:0 0 6px;font-size:14px;color:var(--purple)}
+.c3h-l{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:6px;display:grid;gap:8px}
+.c3h-l .t{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.c3h-l .t b{flex:1;min-width:130px;font-size:14px}
+.c3h-l select{width:100%;min-width:0;font-size:13px}
+.c3h-l .c3s,.c3h-l .btn{min-height:34px}
+.c3h-ok{background:#e8f5ec;color:#2e7d4f;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600}
+.c3h-a{display:flex;gap:8px;align-items:center;background:#fff7e0;border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:6px;color:#5c4300}.c3h-a span{flex:1}
+.c3f{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px}
+.c3f button{border:0;background:none;padding:0;font:inherit;cursor:pointer;text-align:center;font-size:13px;font-weight:600;color:var(--purple)}
+.c3f i{display:grid;place-items:center;aspect-ratio:4/3;border-radius:14px;border:1px solid #0002;margin-bottom:6px;overflow:hidden}
+.c3f i img{width:62%;max-height:76%;object-fit:contain}
+.c3f button.on i{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--purple)}
 .c3-onglets button{border:1.5px solid var(--purpleP);background:#fff;color:var(--purple);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .c3-onglets button.on{background:var(--purple);border-color:var(--purple);color:#fff}
 .c3-onglets button span{font-weight:500;opacity:.75;font-size:11px}
@@ -892,16 +911,16 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
 <div id="p-c3d" class="page">
   <div class="c3-app">
     <nav class="c3-nav" aria-label="Conception 3D">
+      <button type="button" data-c3="g:accueil" onclick="switchC3dTab('g:accueil')">🏠 Vue d'ensemble <span class="n"></span></button>
       <div class="c3-nav-t">Créer</div>
-      <button type="button" data-c3="m3d" onclick="switchC3dTab('m3d')">🧊 Modèles</button>
-      <button type="button" data-c3="cmp" onclick="switchC3dTab('cmp')">⛓ Composer</button>
-      <div class="c3-nav-t">Gestion</div>
-      <button type="button" data-c3="g:breloques" onclick="switchC3dTab('g:breloques')">🧸 Breloques <span class="n"></span></button>
+      <button type="button" data-c3="m3d" onclick="switchC3dTab('m3d')">🐟 Modèle en perles</button>
+      <button type="button" data-c3="cmp" onclick="switchC3dTab('cmp')">⛓ Modèle chainmail</button>
+      <div class="c3-nav-t">Sur le site</div>
+      <button type="button" data-c3="g:breloques" onclick="switchC3dTab('g:breloques')">👁 Ce qui est proposé</button>
       <button type="button" data-c3="cou" onclick="switchC3dTab('cou')">🎨 Couleurs par partie</button>
-      <button type="button" data-c3="g:idees" onclick="switchC3dTab('g:idees')">💡 Idées de couleurs <span class="n"></span></button>
-      <button type="button" data-c3="g:bundles" onclick="switchC3dTab('g:bundles')">🎁 Bundles <span class="n"></span></button>
-      <button type="button" data-c3="g:chaines" onclick="switchC3dTab('g:chaines')">⛓ Chaînes de sac <span class="n"></span></button>
-      <button type="button" data-c3="g:offres" onclick="switchC3dTab('g:offres')">🏷 Offres</button>
+      <button type="button" data-c3="g:fond" onclick="switchC3dTab('g:fond')">🖼 Fond et logo</button>
+      <button type="button" data-c3="g:offres" onclick="switchC3dTab('g:offres')">🏷 Offres et prix</button>
+      <div class="c3-nav-t">Vérifier</div>
       <button type="button" data-c3="ref" onclick="switchC3dTab('ref')">🔗 Références</button>
       <button type="button" data-c3="rup" onclick="switchC3dTab('rup')">📦 Ruptures</button>
       <div class="c3-nav-pied">
@@ -920,7 +939,7 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
       </div>
       <div id="c3panel-m3d"><iframe id="c3frame-m3d" title="Modèles 3D"></iframe></div>
       <div id="c3panel-cmp"><iframe id="c3frame-cmp" title="Composer une chaîne chainmail"></iframe></div>
-      <div id="c3panel-ref"><div id="c3-ctrl"></div><iframe id="c3frame-ref" title="Références du configurateur"></iframe></div>
+      <div id="c3panel-ref"><iframe id="c3frame-ref" title="Références du configurateur"></iframe></div>
       <div id="c3panel-cou"><iframe id="c3frame-cou" title="Couleurs proposées pour chaque partie"></iframe></div>
       <div id="c3panel-rup"><iframe id="c3frame-rup" title="Ruptures du configurateur"></iframe></div>
     </section>
@@ -5183,13 +5202,12 @@ function rendreC3(){
   const compte=(ids)=>`${ids.filter(id=>c3Vu('idee:'+id)).length}/${ids.length}`;
   const onglets=[['breloques','🧸 Breloques',`${MODELES_3D.filter(m=>vuM(m,'breloque')||vuM(m,'bundle')).length}/${MODELES_3D.length}`],['idees','💡 Idées de couleurs',compte([...idsIdees,...altI.map(a=>'alt:'+a.id)])],
     ['bundles','🎁 Bundles tout prêts',compte([...idsLots,...altB.map(a=>'alt:'+a.id)])],['chaines','⛓ Chaînes de sac',RUPTURES_3D.includes('activer:chaine')?'parcours affiché':'parcours masqué'],['offres','🏷 Offres','']];
-  onglets.forEach(([k,,n])=>{ const e=document.querySelector(`.c3-nav [data-c3="g:${k}"] .n`); if(e) e.textContent=k==='chaines'?(RUPTURES_3D.includes('activer:chaine')?'👁':'🚫'):(n||''); });
   const plier=`<button class="btn btn-xs btn-ghost" onclick="c3ToutPlier(false)">Tout replier</button><button class="btn btn-xs btn-ghost" onclick="c3ToutPlier(true)">Tout déplier</button>`;
   const tout=(ids,on)=>`<button class="btn btn-xs btn-ghost" onclick="c3Tous(${escA(JSON.stringify(ids)).replace(/"/g,'&quot;')},${on})">${on?'Tout afficher':'Tout masquer'}</button>`;
   let corps='';
   if(C3_ONGLET==='breloques'){
-    corps=`<p class="dim c3-aide">Les modèles 3D proposés au client, dans chaque parcours (breloque seule / bundle). Un modèle se publie dans 🧊 Modèles.</p>`
-      +(MODELES_3D.length?MODELES_3D.map(m=>c3Ligne((nomsAff()['modele:'+m.slug]?`<b>${escA(nomsAff()['modele:'+m.slug])}</b> <span class="dim">(${escA(m.nom||m.slug)})</span>`:escA(m.nom||m.slug))+` <button class="btn btn-xs btn-ghost" title="Nom affiché aux clientes" onclick="renommerAffiche('modele:${escA(m.slug)}','${escA(String(m.nom||m.slug).replace(/'/g,'’'))}')">✎</button>`,c3Inter(vuM(m,'breloque'),`basculerModele('${escA(m.slug)}','breloque')`,'breloque seule')+c3Inter(vuM(m,'bundle'),`basculerModele('${escA(m.slug)}','bundle')`,'bundle + chaîne de sac'),{sous:m.publie?'':'non publié'})).join(''):'<p class="dim">Aucun modèle 3D enregistré (onglet 🧊 Modèles) : le configurateur montre les modèles d\'exemple.</p>')
+    corps=`<p class="dim c3-aide">Les modèles 3D proposés au client, dans chaque parcours (breloque seule / bundle). Un modèle se met en ligne dans 🐟 Modèle en perles.</p>`
+      +(MODELES_3D.length?MODELES_3D.map(m=>c3Ligne((nomsAff()['modele:'+m.slug]?`<b>${escA(nomsAff()['modele:'+m.slug])}</b> <span class="dim">(${escA(m.nom||m.slug)})</span>`:escA(m.nom||m.slug))+` <button class="btn btn-xs btn-ghost" title="Nom affiché aux clientes" onclick="renommerAffiche('modele:${escA(m.slug)}','${escA(String(m.nom||m.slug).replace(/'/g,'’'))}')">✎</button>`,c3Inter(vuM(m,'breloque'),`basculerModele('${escA(m.slug)}','breloque')`,'breloque seule')+c3Inter(vuM(m,'bundle'),`basculerModele('${escA(m.slug)}','bundle')`,'bundle + chaîne de sac'),{sous:m.publie?'':'non publié'})).join(''):'<p class="dim">Aucun modèle 3D enregistré (menu 🐟 Modèle en perles) : le configurateur montre les modèles d\'exemple.</p>')
       +(()=>{ // formes de la breloque chainmail = exactement celles du configurateur : croix, mini chains, tes compositions « breloque » (pas les chaînes, pas les BO)
           const ficheDe=f=>{ const r=LIENS_3D['forme:'+f]; const b=r&&BIJS.find(x=>x.ref===r); return b?nomFiche3(b)+' · '+b.ref+(b.collection?' — '+b.collection:''):'pas encore de fiche reliée'; };
           const cps=COMPOS_3D.filter(c=>c.usage==='breloque'&&c.statut!=='brouillon');
@@ -5197,7 +5215,7 @@ function rendreC3(){
           // tes compositions remplacent les formes d'origine (comme dans le configurateur) : croix pampille → plus de « Croix » seule, etc.
           const remplace={croix:cps.some(c=>/croix/.test(n3(c))||(c.motif||[]).some(e=>e&&e.f==='croix')),'mini-fleur-4':cps.some(c=>estMC(c)&&/fleur/.test(n3(c).replace(/mini ?cha\w*/,''))&&!/mini fleur/.test(n3(c).replace(/mini ?cha\w*/,''))),'mini-intercalaire-4':cps.some(c=>estMC(c)&&/intercal|altern/.test(n3(c)))};
           const L=[...FORMES_3D.filter(([f])=>!remplace[f]).map(([f,nom])=>({rk:LIENS_3D['forme:'+f]||'',k:'forme:'+f,nom,grp:/^mini/.test(f)?'Mini chain':'Formes',sous:ficheDe(f)})),...cps.map(c=>({rk:LIENS_3D['forme:compo-'+c.id]||'',k:'forme:compo-'+c.id,nom:c.nom,grp:estMC(c)?'Mini chain':'Formes',sous:ficheDe('compo-'+c.id)}))];
-          return c3Liste('formes','⛓ Breloque chainmail · formes',L,{aide:'La croix, les mini chains et tes compositions « breloque » validées dans ⛓ Composer. Jamais les chaînes de sac ni les boucles d\'oreilles.'}); })()
+          return c3Liste('formes','⛓ Breloque chainmail · formes',L,{aide:'La croix, les mini chains et tes compositions « breloque » validées dans ⛓ Modèle chainmail. Jamais les chaînes de sac ni les boucles d\'oreilles.'}); })()
       +`<p class="dim c3-aide">La fiche produit de chaque modèle / forme se relie dans 🔗 Références › Produits ↔ modèles 3D.</p>`;
   } else if(C3_ONGLET==='idees'){
     const L=[...D.fam.flatMap(f=>[f.base,...f.vars].map(b=>({rk:b.ref,cat:b.collection||f.base.collection||'',k:'idee:'+b.id,nom:b===f.base?(b.variante||'fiche de base'):(b.variante||b.nom||b.ref),sous:b.ref,grp:f.base.nom||f.base.ref,extra:c3Lien(b.id)}))),
@@ -5211,8 +5229,11 @@ function rendreC3(){
     const L=D.chaines.flatMap(b=>[b,...D.varsCh(b)].filter(D.proposee).map(x=>({rk:x.ref,cat:x.collection||b.collection||'',k:'idee:'+x.id,nom:x===b?'Fiche de base':(x.variante||x.nom||x.ref),sous:x.ref,grp:nomFiche3(b)})));
     corps=c3Ligne('<b>3e parcours « Chaîne de sac »</b>',c3Inter(RUPTURES_3D.includes('activer:chaine'),'basculerChaine()'))
       +c3Liste('chaines','⛓ Chaînes de sac proposées',L,{aide:'Le motif 3D vient du nom de la fiche (8 mm, 10 mm, fleur, alternative). Les variantes collier / choker ne sont pas proposées.'});
-  } else corps=renderOffres();
-  return `<div class="c3-onglets">${onglets.map(([k,t,n])=>`<button type="button" class="${C3_ONGLET===k?'on':''}" onclick="C3_ONGLET='${k}';renderModelesProposes()">${t}${n?` <span>${n}</span>`:''}</button>`).join('')}</div>
+  } else if(C3_ONGLET==='fond') corps=renderFond3D();
+  else if(C3_ONGLET==='offres') corps=renderOffres()+renderControlePrix();
+  else corps=renderAccueil3D();
+  const SOUS=['breloques','idees','bundles','chaines'];
+  return `${SOUS.includes(C3_ONGLET)?`<div class="c3-onglets">${onglets.filter(([k])=>SOUS.includes(k)).map(([k,t,n])=>`<button type="button" class="${C3_ONGLET===k?'on':''}" onclick="switchC3dTab('g:${k}')">${t}${n?` <span>${n}</span>`:''}</button>`).join('')}</div>`:''}
     ${['idees','bundles','chaines'].includes(C3_ONGLET)?`<input class="c3-filtre" placeholder="🔍 Filtrer…" value="${escA(C3_FILTRE)}" oninput="C3_FILTRE=this.value;clearTimeout(window.__c3f);window.__c3f=setTimeout(()=>{renderModelesProposes().then(()=>{const i=document.querySelector('.c3-filtre');i.focus();i.setSelectionRange(i.value.length,i.value.length);})},250)">`:''}
     <div class="c3-corps">${corps}</div>`;
 }
@@ -5253,6 +5274,60 @@ async function chargerOffresCfg(){ try{ const {data}=await SB.from('config').sel
 const PALIERS_DEF=[{id:'p55',seuil:55,pct:5,active:true},{id:'p110',seuil:110,pct:10,active:true}];
 const paliersOffre=()=>Array.isArray(OFFRES_CFG?.paliers)?OFFRES_CFG.paliers:PALIERS_DEF;
 /* 🏷 Offres : une carte par offre, une phrase avec les valeurs à changer ; remises sur la commande par paliers */
+/* 🖼 Fond et logo : les combinaisons fond / logo de l'aperçu 3D (config « configurateur_offres ».apparence) */
+const FONDS_3D=[['violet','#3c114b','logo-fond-violet.png','Violet · logo jaune'],['creme','#fff7c6','logo-fond.png','Crème · logo violet'],['vert','#cbc67c','logo-fond-rose.png','Vert · logo framboise'],['rose','#a7365b','logo-fond-violet.png','Framboise · logo jaune']];
+function renderFond3D(){
+  if(OFFRES_CFG===null){ chargerOffresCfg().then(renderModelesProposes); return ''; }
+  const ap=OFFRES_CFG?.apparence||{}, f=({jaune:'creme'})[ap.fond]||ap.fond||'violet', op=+ap.logo===100?100:30;
+  return `<div class="c3h"><div class="c3f">${FONDS_3D.map(([v,bg,img,l])=>`<button type="button" class="${f===v?'on':''}" aria-pressed="${f===v}" onclick="majOffre('apparence','fond','${v}','text')"><i style="background:${bg}"><img src="configurateur/${img}" alt="" style="opacity:${op/100}"></i>${l}${f===v?' ✓':''}</button>`).join('')}</div>
+    <div><h3>Logo derrière le bijou</h3>${[[30,'Discret (30 %)'],[100,'Bien visible (100 %)']].map(([o,l])=>`<button type="button" class="c3s ${op===o?'on':''}" style="min-height:36px;padding:6px 14px;font-size:13px" onclick="majOffre('apparence','logo',${o})">${l}</button>`).join(' ')}</div>
+    <p class="dim c3-aide">Le choix s'applique au configurateur et au module des fiches produit. L'aperçu se met à jour tout seul.</p></div>`;
+}
+/* 🏠 Vue d'ensemble : créer, ce qui reste à régler, chaque modèle avec sa fiche et sa mise en ligne */
+function ficheModele3D(m){          // même ordre de recherche que le configurateur : lien 🔗, réf. du modèle, puis nom
+  const d=m.donnees||{}, cle=r=>String(r||'').replace(/^#/,'').replace(/\s+/g,'').toUpperCase(), par=r=>r&&BIJS.find(b=>cle(b.ref)===cle(r));
+  if(d.bijZone) return {ok:true, multi:'une fiche par motif'};
+  const l=LIENS_3D['modele:'+m.slug]; if(par(l)) return {ok:true,b:par(l),lien:true};
+  const l1=par(LIENS_3D['modele:'+m.slug+':1']), l2=par(LIENS_3D['modele:'+m.slug+':2']); if(l1||l2) return {ok:true, multi:[l1,l2].filter(Boolean).map(nomFiche3).join(' / ')};
+  if(d.bijParMode) return {ok:true, multi:'fiches trouvées par leur nom'};
+  if(par(d.bij_ref)) return {ok:true,b:par(d.bij_ref)};
+  const nom=norm3(d.bijNom||m.nom), n=nom&&BIJS.find(b=>!b.parent_id&&norm3(b.nom).startsWith(nom)); return n?{ok:true,b:n,nom:true}:{ok:false};
+}
+function renderAccueil3D(){
+  const vu=(m,p)=>m.publie&&!RUPTURES_3D.includes(p+':'+m.slug), F=new Map(MODELES_3D.map(m=>[m.slug,ficheModele3D(m)]));
+  const enLigne=MODELES_3D.filter(m=>m.publie), sans=enLigne.filter(m=>!F.get(m.slug).ok), caches=enLigne.filter(m=>!vu(m,'breloque')&&!vu(m,'bundle')), brouillons=MODELES_3D.filter(m=>!m.publie), cBr=COMPOS_3D.filter(c=>c.statut==='brouillon');
+  const noms=l=>l.map(m=>escA(nomsAff()['modele:'+m.slug]||m.nom||m.slug)).join(', ');
+  const A=[]; const al=(t,lib,clic)=>A.push(`<div class="c3h-a"><span>${t}</span>${clic?`<button class="btn btn-xs btn-p" onclick="${clic}">${lib}</button>`:''}</div>`);
+  if(sans.length) al(`<b>${noms(sans)}</b> : aucune fiche produit trouvée, donc pas de vrai prix. Choisis la fiche ci-dessous.`);
+  if(caches.length) al(`<b>${noms(caches)}</b> : en ligne mais masqué${caches.length>1?'s':''} partout.`);
+  if(brouillons.length) al(`${brouillons.length} modèle${brouillons.length>1?'s':''} en brouillon : ${noms(brouillons)}.`);
+  if(cBr.length) al(`${cBr.length} composition${cBr.length>1?'s':''} chainmail en brouillon : ${cBr.map(c=>escA(c.nom)).join(', ')}.`,'Ouvrir',"switchC3dTab('cmp')");
+  { const e=document.querySelector('.c3-nav [data-c3="g:accueil"] .n'); if(e) e.textContent=A.length||''; }
+  const fiches=BIJS.filter(b=>!b.is_mat&&b.ref).sort((x,y)=>nomFiche3(x).localeCompare(nomFiche3(y),'fr'));
+  const ligne=m=>{ const f=F.get(m.slug), sl=escA(m.slug), l=LIENS_3D['modele:'+m.slug]||'';
+    return `<div class="c3h-l"><div class="t"><b>${escA(nomsAff()['modele:'+m.slug]||m.nom||m.slug)}</b><span class="badge ${m.publie?'bgn':'bp'}">${m.publie?'en ligne':'brouillon'}</span><button class="btn btn-xs btn-p" onclick="ouvrirEditeur3D({ouvrir:'${sl}'})">Modifier</button><button class="btn btn-xs btn-ghost" onclick="ouvrirEditeur3D({copier:'${sl}'})">Copier</button></div>
+      ${f.multi?`<span class="dim" style="font-size:12px">Fiche : ${escA(f.multi)}</span>`:`<select aria-label="Fiche produit de ${escA(m.nom||m.slug)}" onchange="lierModele3D('${sl}',this.value)"><option value="">${f.ok&&!f.lien?'Fiche trouvée seule : '+escA(nomFiche3(f.b)):'⚠ Choisir la fiche produit…'}</option>${fiches.map(b=>`<option value="${escA(b.ref)}" ${b.ref===l?'selected':''}>${escA(nomFiche3(b))} · ${escA(b.ref)}${+b.pv?' · '+eur(+b.pv):''}</option>`).join('')}</select>`}
+      <div class="t">${c3Inter(vu(m,'breloque'),`basculerModele('${sl}','breloque')`,'seule')}${c3Inter(vu(m,'bundle'),`basculerModele('${sl}','bundle')`,'dans un bundle')}</div></div>`; };
+  return `<div class="c3h"><div><h3>Créer</h3><div class="c3h-cartes">
+      <button type="button" onclick="ouvrirEditeur3D({nouveau:'poisson'})"><b>🐟 Un poisson</b><span>Patron rang par rang</span></button>
+      <button type="button" onclick="ouvrirEditeur3D({nouveau:'arete'})"><b>🦴 Une arête</b><span>Même technique</span></button>
+      <button type="button" onclick="ouvrirChainmail3D('breloque')"><b>⛓ Breloque chainmail</b><span>Croix, mini chain…</span></button>
+      <button type="button" onclick="ouvrirChainmail3D('bo')"><b>✨ Boucles chainmail</b><span>Croix, byzantine…</span></button></div></div>
+    <div><h3>À régler</h3>${A.join('')||'<div class="c3h-ok">✓ Tout est en ordre dans le configurateur.</div>'}</div>
+    <div><h3>Tes modèles en perles, argile et autres</h3>${MODELES_3D.map(ligne).join('')||'<p class="dim">Aucun modèle enregistré : le configurateur montre les modèles d\'exemple.</p>'}
+      <p class="dim c3-aide">Les formes chainmail se gèrent dans « Ce qui est proposé », leurs fiches dans « Références ».</p></div></div>`;
+}
+function ouvrirEditeur3D(q){ const f=document.getElementById('c3frame-m3d'), a=f.getAttribute('src')&&f.contentWindow?.atelier; switchC3dTab('m3d', false, a?null:q); if(a) a.demander(q); }
+function ouvrirChainmail3D(g){ const f=document.getElementById('c3frame-cmp'), a=f.getAttribute('src')&&f.contentWindow?.__compo; switchC3dTab('cmp', false, a?null:{nouveau:g}); if(a) a.nouveau(g); }
+async function lierModele3D(slug,ref){
+  try{ const {data,error}=await SB.from('config').select('value').eq('key','configurateur_liens').maybeSingle(); if(error) throw error;   // relu juste avant d'écrire : rien d'autre n'est touché
+    let v=data?.value; if(typeof v==='string') v=JSON.parse(v); const li={...(v&&typeof v==='object'?v:{})}; if(ref) li['modele:'+slug]=ref; else delete li['modele:'+slug];
+    if(await sbUpsertConfig('configurateur_liens',li)===false) return; LIENS_3D=li; toast(ref?'Fiche reliée ✓':'Lien retiré','ok'); }
+  catch(e){ toast('Fiche non reliée : '+e.message,'err'); }
+  renderModelesProposes(); rafraichirApercu();
+}
+// l'éditeur (dans son cadre) vient d'enregistrer un modèle : listes et aperçu relus
+window.addEventListener('message',e=>{ if(e.origin===location.origin&&e.data?.type==='bona-nodi:modele'){ renderModelesProposes(); rafraichirApercu(); } });
 function renderOffres(){
   if(OFFRES_CFG===null){ chargerOffresCfg().then(renderModelesProposes); return ''; }
   const o=k=>({...OFFRES_DEF[k],...(OFFRES_CFG[k]||{})});
@@ -5274,12 +5349,6 @@ function renderOffres(){
         return (acc.length?'<div class="dim" style="font-weight:700">Porte-clés (choix du bundle)</div>'+acc.map(c=>ligne('acc:'+c.id,c.libelle||c.id,'porte-clés')).join(''):'')
           +(fer.length?'<div class="dim" style="font-weight:700;margin-top:4px">Fermoirs et porte-clés (matériaux)</div>'+fer.map(m=>ligne(m.ref,[m.designation,m.variante].filter(Boolean).join(' · '),m.ref)).join(''):''); })()}</div>
       <div class="of-pied"><span class="dim">Seul le nom vu par la cliente change : la référence, le stock et les liens restent les mêmes. Les breloques, idées, bundles, chaînes et formes se renomment avec ✎ dans leur onglet.</span></div></div>
-    <div class="of-carte"><div class="of-hd"><b>🎨 Fond de l'aperçu 3D</b></div>
-      <div class="of-phrase">${(()=>{ const ap=OFFRES_CFG?.apparence||{}, f=({jaune:'creme'})[ap.fond]||ap.fond||'violet', op=+ap.logo===100?100:30;
-        return [['creme','#fff7c6','#3c114b','Crème · logo violet'],['violet','#3c114b','#fff7c6','Violet · logo jaune'],['vert','#cbc67c','#a7365b','Vert · logo framboise'],['rose','#a7365b','#fff7c6','Framboise · logo jaune']]
-          .map(([v,bg,lg,l])=>`<button type="button" class="c3s ${f===v?'on':''}" style="display:inline-flex;gap:6px;align-items:center" onclick="majOffre('apparence','fond','${v}','text')"><span style="width:18px;height:18px;border-radius:50%;background:${bg};box-shadow:inset 0 0 0 4px ${bg},inset 0 0 0 9px ${lg};border:1px solid #0002"></span>${l}</button>`).join(' ')
-          +`<div style="margin-top:6px">Logo : ${[30,100].map(o=>`<button type="button" class="c3s ${op===o?'on':''}" onclick="majOffre('apparence','logo',${o})">${o} %</button>`).join(' ')}</div>`; })()}</div>
-      <div class="of-pied"><span class="dim">Le fond derrière le bijou en 3D, dans le configurateur.</span></div></div>
     <div class="of-carte"><div class="of-hd"><b>💶 Remise sur la commande</b><button class="btn btn-xs btn-ghost" onclick="ajouterPalier()">＋ Palier</button></div>
       ${P.map(x=>`<div class="of-phrase of-palier ${x.active===false?'of-off':''}">Dès <input type="number" step="1" min="0" class="of-in" style="width:64px" value="${escA(x.seuil)}" onchange="majPalier('${escA(x.id)}','seuil',this.value)"> € de commande : −<input type="number" step="1" min="0" max="90" class="of-in" style="width:48px" value="${escA(x.pct)}" onchange="majPalier('${escA(x.id)}','pct',this.value)"> %
         ${inter(x.active!==false,`majPalier('${escA(x.id)}','active',${x.active===false})`)}<button class="btn btn-xs btn-ghost" title="Supprimer ce palier" onclick="majPalier('${escA(x.id)}','suppr')">✕</button></div>`).join('')||'<p class="dim">Aucun palier.</p>'}
@@ -5424,24 +5493,24 @@ async function basculerModele(slug, parcours){
   toast(`${m.nom||slug} : ${etat.breloque?'👁':'🚫'} breloque seule · ${etat.bundle?'👁':'🚫'} bundle`,'ok');
   await renderModelesProposes(); rafraichirApercu();
 }
-const C3_GEST = { breloques:['🧸 Breloques','Affiché / Masqué : l\'aperçu client à droite se recharge après chaque changement.'],
-  idees:['💡 Idées de couleurs','L\'aperçu client à droite se recharge après chaque changement.'], bundles:['🎁 Bundles tout prêts','L\'aperçu client à droite se recharge après chaque changement.'],
-  chaines:['⛓ Chaînes de sac','L\'aperçu client à droite se recharge après chaque changement.'], offres:['🏷 Offres','Les offres du configurateur, les remises par paliers et le fond de l\'aperçu. Le contrôle des prix est dans 🔗 Références.'] };
-let C3_VUE = (()=>{ try{ return localStorage.getItem('c3_vue')||'g:breloques'; }catch(e){ return 'g:breloques'; } })();
-function switchC3dTab(tab, recharger) {
-  if(tab==='cfg' || (!C3D_PAGES[tab] && !String(tab).startsWith('g:'))) tab='g:breloques';   // l'aperçu client est affiché à côté de la gestion
+const C3_GEST = { accueil:['Vue d\'ensemble','Tout ce qu\'il faut pour créer et vérifier. Sur ordinateur, l\'aperçu client reste à droite.'],
+  breloques:['Ce qui est proposé','Affiche ou masque chaque élément du configurateur.'], fond:['Fond et logo','Touche une combinaison : elle est enregistrée tout de suite.'],
+  offres:['Offres et prix','Les offres, les remises par paliers, puis la rentabilité de chaque fiche.'] };
+C3_GEST.idees=C3_GEST.bundles=C3_GEST.chaines=C3_GEST.breloques;
+let C3_VUE = (()=>{ try{ return localStorage.getItem('c3_vue2')||'g:accueil'; }catch(e){ return 'g:accueil'; } })();
+function switchC3dTab(tab, recharger, params) {
+  if(tab==='cfg' || (!C3D_PAGES[tab] && !C3_GEST[String(tab).slice(2)])) tab='g:accueil';   // l'aperçu client est affiché à côté de la gestion
   if(tab==='m3d'||tab==='cmp'||tab==='ref'||tab==='rup'||tab==='cou'||tab==='cfg'||tab.startsWith('g:')) C3_VUE=tab;
-  try{ localStorage.setItem('c3_vue', tab); }catch(e){}
+  try{ localStorage.setItem('c3_vue2', tab); }catch(e){}
   const gest = tab.startsWith('g:'), voir = gest ? ['gest','cfg'] : [tab];
-  if(tab==='ref'){ const c=document.getElementById('c3-ctrl'); if(c) c.innerHTML=`<details class="c3p-det" style="margin:8px 0"><summary><b>💶 Contrôle des prix</b> <span class="dim">· rentabilité de chaque fiche, des suppléments et des offres</span> <span class="c3p-gerer">Voir ▾</span></summary><div id="c3-ctrl-corps">${renderControlePrix()}</div></details>`; }
-  if(gest){ C3_ONGLET=tab.slice(2); const [t,a]=C3_GEST[C3_ONGLET]||['','']; document.getElementById('c3-gest-hd').innerHTML=`<h2>${t}</h2><p>${a}</p>`; renderModelesProposes(); }
+  if(gest){ C3_ONGLET=tab.slice(2); const [t,a]=C3_GEST[C3_ONGLET]||['','']; document.getElementById('c3-gest-hd').innerHTML=`<h2>${t}</h2><p>${a}</p>`; const cp=document.getElementById('c3-proposes'); cp.innerHTML=MODELES_3D.length&&OFFRES_CFG?rendreC3():'<p class="dim">Chargement…</p>'; cp.parentElement.scrollTop=0; renderModelesProposes(); }
   document.getElementById('c3-zone').classList.toggle('avec-sim', gest);
   ['gest',...Object.keys(C3D_PAGES)].forEach(t => document.getElementById('c3panel-'+t).classList.toggle('vu', voir.includes(t)));
-  document.querySelectorAll('.c3-nav [data-c3]').forEach(b => b.classList.toggle('on', b.dataset.c3===tab));
+  document.querySelectorAll('.c3-nav [data-c3]').forEach(b => b.classList.toggle('on', b.dataset.c3===(['g:idees','g:bundles','g:chaines'].includes(tab)?'g:breloques':tab)));
   const cle = gest ? 'cfg' : tab, f = document.getElementById('c3frame-'+cle);
   // références et ruptures : toujours rechargées (données à jour) ; les autres au premier affichage
-  if (recharger || cle==='rup' || cle==='cou' || !f.getAttribute('src'))
-    f.setAttribute('src', 'configurateur/' + C3D_PAGES[cle] + (C3D_PAGES[cle].includes('?') ? '&' : '?') + 't=' + Date.now());
+  if (recharger || params || cle==='rup' || cle==='cou' || cle==='ref' || !f.getAttribute('src'))
+    f.setAttribute('src', 'configurateur/' + C3D_PAGES[cle] + (C3D_PAGES[cle].includes('?') ? '&' : '?') + (params ? new URLSearchParams(params) + '&' : '') + 't=' + Date.now());
 }
 // l'aperçu client se recharge (une fois) après un changement de gestion
 function rafraichirApercu(tout){ clearTimeout(window.__c3ap); window.__c3ap=setTimeout(()=>{ const f=document.getElementById('c3frame-cfg'); if(tout||f.getAttribute('src')) f.setAttribute('src','configurateur/'+C3D_PAGES.cfg+'&t='+Date.now()); }, tout?0:700); }

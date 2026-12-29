@@ -328,7 +328,7 @@ const PROD = [];
   for (const [fo, t] of [['croix', 'Croix'], ['mini-fleur-4', 'Mini chain · Byzantine fleur'], ['mini-intercalaire-4', 'Mini chain · Byzantine alternative']])
     PROD.push({ cle: 'forme:' + fo, section: 'produits', sous: 'Breloques chainmail', titre: t, autoTxt: nomB(mm[fo]), mini: fo === 'croix' ? 'modele-breloque-chainmail-croix' : fo === 'mini-fleur-4' ? 'modele-breloque-mini-chaine-byzantine-fleur' : 'modele-breloque-mini-chaine-byzantine-alternative' });
   for (const [fo, F] of Object.entries(FORMES_CHAINMAIL).filter(([, F]) => F.compo))
-    PROD.push({ cle: 'forme:' + fo, section: 'produits', sous: 'Tes compositions (⛓ Composer)', titre: F.nom + (F.chaine ? ' · chaîne' : ' · breloque'), autoTxt: '' });
+    PROD.push({ cle: 'forme:' + fo, section: 'produits', sous: 'Tes compositions (⛓ Modèle chainmail)', titre: F.nom + (F.chaine ? ' · chaîne' : ' · breloque'), autoTxt: '' });
   for (const fo of ['chaine-8', 'chaine-10', 'chaine-fleur', 'chaine-intercalaire'])
     PROD.push({ cle: 'forme:' + fo, section: 'produits', sous: 'Chaînes de sac', titre: NOMS_CHAINE[fo], autoTxt: (ch[fo] || []).filter(Boolean).map(nomB).join(' / '),
       mini: 'modele-chaine-de-sac-double-byzantine-' + { 'chaine-8': '8mm', 'chaine-10': '10mm', 'chaine-fleur': 'fleur', 'chaine-intercalaire': 'intercalaire' }[fo] + '-detail' });
@@ -612,7 +612,7 @@ function rendreUtilises() {
     const mo = appliquerLienModele(resoudreDefauts(relierModele(m0, liens), cat, fL)), brut = resoudreDefauts(m0, catalogue, fermoirs), L = [];
     // modifier sur place : une référence d'exemple se relie ici ; une vraie référence écrite dans le modèle se change dans 🧊 Modèles
     const edit = (rb, d) => !rb ? '' : estExemple(rb) ? selAssoc(rb, { d: d || EX.get(rb), choisi: liens[rb], vide: '— à relier —', indices: [EX.get(rb)?.nom, EX.get(rb)?.categorie].join(' ') })
-      : '<span class="ref">réf. écrite dans le modèle (🧊 Modèles)</span>';
+      : '<span class="ref">réf. écrite dans le modèle (🐟 Modèle en perles)</span>';
     // la fiche bijou sur laquelle la commande est produite (et dont la composition est déduite du stock)
     const ficheL = (nom, texte, cle) => { const r = bijouBreloque(mo, { couleurs: {}, texte, bijoux }); const b = bijoux.find(x => x.id === r.id);
       const sel = selAssoc(cle, { choisi: liens[cle], vide: '— automatique (d\'après le nom) —', bijouxSeuls: true, indices: (mo.nom || '') + ' ' + nom });

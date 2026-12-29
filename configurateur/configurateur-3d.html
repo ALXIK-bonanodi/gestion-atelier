@@ -50,7 +50,7 @@ button, input, textarea { font: inherit; color: inherit; }
   border: 1.5px solid var(--prune); overflow: hidden; }
 /* logotype en fond, à 30 % d'opacité, derrière le modèle 3D */
 .scene::before { content: ""; position: absolute; inset: 12%; background: url('./logo-fond.png') center / contain no-repeat; opacity: .3; pointer-events: none; }
-/* fond de l'aperçu (app : Conception 3D › 🏷 Offres › 🎨 Fond) : crème / logo violet, violet / logo jaune, vert / logo rose, rose / logo jaune ; logo à 30 % ou 100 % */
+/* fond de l'aperçu (app : Conception 3D › 🖼 Fond et logo) : crème / logo violet, violet / logo jaune, vert / logo rose, rose / logo jaune ; logo à 30 % ou 100 % */
 .scene { --op-logo: .3; }
 .scene.logo-plein { --op-logo: 1; }
 .scene::before { opacity: var(--op-logo); }
