@@ -2623,6 +2623,10 @@ async function enregistrerTemps(id,v){ if(v===''||v==null) delete COUTS.temps[id
 async function enregistrerReglagesCouts(){ const g=k=>+document.getElementById('cc-'+k).value;
   COUTS.reglages={taux:g('taux')||0, emballage:g('emballage')||0, coef:g('coef')||2, frais:g('frais')||0};
   await sbUpsertConfig('couts', COUTS); toast('Réglages du coût de revient enregistrés ✓','ok'); }
+// prix minimum : paie les matériaux, l'emballage, les frais et ton temps au taux horaire, sans marge en plus
+function prixMini(b){ return Math.ceil(coutComplet(b)/(1-(+COUTS.reglages.frais||0)/100)*2)/2; }
+// ce que tu gagnes vraiment de l'heure à un prix donné, une fois frais, matériaux et emballage payés
+function gainHoraire(b,pv){ const t=tempsBij(b), r=COUTS.reglages; return t&&pv?(pv*(1-(+r.frais||0)/100)-coutBijou(b)-(+r.emballage||0))/(t/60):null; }
 function isDraft(bij){return bij.draft||((bij.mats||[]).some(m=>!m.qty));}
 function venteTot(bijId){return VENTES.filter(v=>v.bij_id===bijId).reduce((a,v)=>({qty:a.qty+(+v.qty||0),ca:a.ca+(+v.qty||0)*(+v.prix||0)}),{qty:0,ca:0});}
 function prodTot(bijId){return PRODS.filter(p=>p.bij_id===bijId).reduce((s,p)=>s+(+p.qty||0),0);}
@@ -3090,7 +3094,7 @@ async function erreurFonction(nom, error){
   try{ brut=await rep.text(); c=JSON.parse(brut); }catch(e){}
   const m=String(c?.erreur||c?.message||c?.msg||c?.error||brut||error?.message||'erreur inconnue').slice(0,200), code=String(c?.code||'');
   let clair;
-  if(/jeton refus/i.test(m)) clair=`Shopify refuse la connexion (${m}). À vérifier dans l'ordre : 1. l'app « Bona Nodi atelier » est installée sur ta boutique (dev.shopify.com › ton app › Install app) ; 2. dans Supabase, le Client ID est bien la longue suite de lettres et de chiffres de Settings, pas le numéro de l'adresse ; 3. la boutique est bien h5gypf-w1.myshopify.com. Puis « ↻ Réessayer »`;
+  if(/jeton refus/i.test(m)) clair=`Shopify refuse la connexion (${m}). À vérifier dans l'ordre : 1. l'app « Bona Nodi sur mesure » est installée sur ta boutique (dev.shopify.com › ton app › Install app) ; 2. dans Supabase, le Client ID est bien la longue suite de lettres et de chiffres de Settings, pas le numéro de l'adresse ; 3. la boutique est bien h5gypf-w1.myshopify.com. Puis « ↻ Réessayer »`;
   else if(!rep) clair=`la fonction « ${nom} » ne répond pas (réseau, ou fonction pas encore déployée)`;
   else if(/@supabase\/server|apikey header matched no key/i.test(m)) clair=`la fonction « ${nom} » dans Supabase contient encore le code d'exemple de Supabase, pas celui de Bona Nodi : ouvre-la › onglet Code › efface tout › colle le code « ${nom} » du guide (il commence par « // ===== Bona Nodi ») › Deploy`;
   else if(st===404||/not.?found/i.test(m+code)) clair=`la fonction « ${nom} » est introuvable dans Supabase : vérifie qu'elle est déployée sous ce nom exact (${nom}, en minuscules)`;
@@ -3644,7 +3648,7 @@ let ACCUEIL_ORDRE=[], ACCUEIL_TRI='perso', LANCEMENT_FAIT={};
 function etapesLancement(){
   const vend=BIJS.filter(b=>!compoPure(b)&&!b.no_sell&&!isDraft(b));
   const sansPhoto=vend.filter(b=>!b.photo&&!b.parent_id).length, sansTemps=vend.filter(b=>tempsBij(b)==null&&!b.parent_id).length;
-  const sousPrix=vend.filter(b=>{ const pv=+(b.pv||getBij(b.parent_id)?.pv||0); return pv&&pv<prixConseille(b)-0.01; }).length;
+  const sousPrix=vend.filter(b=>{ const pv=+(b.pv||getBij(b.parent_id)?.pv||0); return pv&&pv<prixMini(b)-0.01; }).length;
   const sansPoids=vend.filter(b=>poidsBij(b)==null).length, sansKit=vend.filter(b=>!kitBij(b)).length;
   const enLigne=BIJS.filter(venduEnLigne), nonRelies=enLigne.filter(b=>!b.shopify_variant_id).length;
   const sh=SHOPIFY.etat?.configure, A=(ok,det)=>({ok:!!ok, det}), duree=(nb,m)=>Math.min(60,Math.max(10,Math.ceil(nb*m/5)*5));
@@ -3667,7 +3671,7 @@ function etapesLancement(){
       ['site-prix','Afficher les prix à la française',5,'Paramètres › Général › format de la devise.'],
       ['site-mep','Trier la collection Bundle',5,'Elle contient tous les produits : ne garder que les bundles.'],
       ['site-photo','Nouvelle photo pour le poisson à personnaliser',30,'Il a la même photo que la Petite sardine.'],
-      ['perles-photos','Reprendre les photos des perles',60,'Sur les pastilles, presque toutes les couleurs paraissent plus sombres que le poisson en 3D.'],
+      ['perles-photos','Couleurs 3D accordées aux photos des perles',0,'',{deja:true}],
       ['tel','Acheter et brancher le téléphone fixe',30,'DECT avec répondeur, prise RJ11, sur le port « Tél » de la box. Détails : doc, onglet Téléphone, médiateur, légal.'],
       ['tel-rouge','Passer le numéro en liste rouge',10,'Gratuit, dans l\'espace client de l\'opérateur. À faire avant d\'afficher le numéro, pour que l\'annuaire ne donne pas ton adresse.'],
       ['leg-mediateur','Demander au CM2C s\'il couvre les bijoux',10,'Un message suffit. L\'inscription se fera après, avec le nouveau SIRET.'],
@@ -3680,7 +3684,7 @@ function etapesLancement(){
       ['prod-bundle','Ajouter argile et chainmail au bundle',10,'Section Personnalisation 3D : deux blocs « Produit du bundle ». L\'arête y est déjà ; éteindre son suivi de stock si elle est faite à la commande.',{apres:['theme','prod-argile']}],
       ['perles-ex','Relier les perles d\'exemple',10,'Conception 3D › Couleurs par partie, si un encadré les liste.',{go:"goTabNom('c3d');switchC3dTab('cou')"}],
       ['temps','Noter le temps de fabrication',duree(sansTemps,2),'Sur chaque fiche, ⏱.',{auto:A(!sansTemps, sansTemps?sansTemps+' sans temps':'✓'),go:"goTabNom('bij');switchCreatTab('bij')"}],
-      ['prix','Vérifier les prix sous le conseillé',duree(sousPrix,2),'Comparer le prix de vente au prix conseillé.',{auto:A(!sousPrix, sousPrix?sousPrix+' sous le conseillé':'✓'),go:"goTabNom('c3d');switchC3dTab('g:offres')"}],
+      ['prix','Revoir les prix trop bas',duree(sousPrix,2),'Un prix sous le plancher ne paie pas tout ton temps. Au-dessus, c\'est ton choix.',{auto:A(!sousPrix, sousPrix?sousPrix+' sous le plancher':'✓'),go:"goTabNom('c3d');switchC3dTab('g:offres')"}],
       ['poids','Poids et kit d\'emballage',duree(sansPoids+sansKit,2),'Pour calculer la livraison.',{auto:A(!sansPoids&&!sansKit, [sansPoids?sansPoids+' sans poids':'',sansKit?sansKit+' kit à tester':''].filter(Boolean).join(' · ')||'✓'),go:"goTabNom('cfg');switchCfgTab('emballages')"}],
       ['livraison','Modes de livraison et tarifs',20,'À recopier ensuite dans Shopify › Expédition.',{auto:A(EMB.modes.length, EMB.modes.length?EMB.modes.length+' mode(s)':'aucun'),go:"goTabNom('cfg');switchCfgTab('emballages')"}],
     ]],
@@ -3688,10 +3692,10 @@ function etapesLancement(){
       ['sh-forfait','Forfait Shopify et nom de domaine',0,'',{deja:true}],
       ['wx-theme','Thème aux couleurs Bona Nodi',0,'',{deja:true}],
       ['wx-config','Module petit poisson installé sur sa fiche',0,'',{deja:true}],
-      ['sh-app','App « Bona Nodi atelier » créée, secrets dans Supabase',0,'',{deja:true}],
+      ['sh-app','App « Bona Nodi sur mesure » créée, secrets dans Supabase',0,'',{deja:true}],
       ['sh-fonction','Fonction Supabase de la boutique déployée',0,'',{deja:true}],
       ['sh-sql','Lancer sql-boutique-en-ligne.sql',10,'Supabase › SQL Editor. Se coche tout seul quand la base est prête.',{auto:A(BIJS.some(b=>'shopify_variant_id' in b), BIJS.some(b=>'shopify_variant_id' in b)?'✓':'colonnes Shopify absentes')}],
-      ['sh-install','Installer l\'app sur ta boutique',10,'dev.shopify.com › ton app › Install app › ta boutique › Installer. Puis onglet Boutique en ligne › ↻ Réessayer.',{auto:A(sh, sh?'reliée à '+(SHOPIFY.etat.boutique||''):SHOPIFY.erreur?'connexion refusée':'à vérifier (onglet Boutique en ligne)'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
+      ['sh-install','Installer l\'app sur ta boutique',10,'L\'app que tu avais désinstallée. dev.shopify.com › Bona Nodi sur mesure › Install app › ta boutique › Installer. Puis onglet Boutique en ligne › ↻ Réessayer.',{auto:A(sh, sh?'reliée à '+(SHOPIFY.etat.boutique||''):SHOPIFY.erreur?'connexion refusée':'à vérifier (onglet Boutique en ligne)'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
       ['sh-webhook','Webhook « Création de commande »',10,'Il fait arriver les commandes dans l\'app.',{apres:['sh-install']}],
       ['sh-relies','Relier les créations à leur produit',20,'Onglet Boutique en ligne.',{apres:['sh-install','sh-sql'],auto:A(sh&&!nonRelies, sh?(nonRelies?nonRelies+' à relier':'✓'):'après la connexion'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
       ['sh-stock','Envoyer tout le stock',5,'🔄 Envoyer tout le stock.',{apres:['sh-relies'],go:"goTabNom('bij');switchCreatTab('boutique')"}],
@@ -5310,8 +5314,8 @@ function renderControlePrix(){
   const badge=(m,seuil=0.5)=>`<span class="badge ${m>=seuil?'bgn':m>=0.25?'bp':'br'}">${pct(m)}</span>`;
   // A. fiches vendues : prix ↔ coût de revient complet (matériaux + temps + emballage) ↔ prix conseillé
   const fiches=BIJS.filter(b=>!compoPure(b)&&!b.no_sell&&(+b.pv||(b.parent_id&&+getBij(b.parent_id)?.pv))).map(b=>{ const pv=+(b.pv||getBij(b.parent_id)?.pv||0), cc=coutComplet(b), cm=coutBijou(b), pc=prixConseille(b);
-    const net=pv*(1-(+r.frais||0)/100); return {b,pv,cm,cc,pc,marge:pv?(net-cc)/pv:0, sousConseil:pv<pc-0.01, sansTemps:tempsBij(b)==null}; });
-  const aRevoir=fiches.filter(f=>f.sousConseil||f.marge<0.3);
+    const net=pv*(1-(+r.frais||0)/100); return {b,pv,cm,cc,pc,marge:pv?(net-cc)/pv:0, sousConseil:pv<prixMini(b)-0.01, sansTemps:tempsBij(b)==null}; });
+  const aRevoir=fiches.filter(f=>f.sousConseil||f.marge<0.15);
   const vues=(CTRL_TOUT?fiches:aRevoir).sort((a,b)=>a.marge-b.marge);
   // B. suppléments du configurateur (fermoirs, porte-clés, options perle)
   const sup=[]; const vus=new Set();
@@ -5330,10 +5334,10 @@ function renderControlePrix(){
   { const o=O('mousqueton'); if(o.active!==false){ const ca=+o.minAchat||25, mq=supDe(/mousqueton$/i)||supDe(/mousqueton/i), cout=ca*ratio+(mq?.cout||0); lignesOffre.push(['Mousqueton offert', `${o.minBundles||2} porte-clés, dès ${eur(ca)}`, ca, cout, mq?`le mousqueton coûte ${eur(mq.cout)}`:'mousqueton non relié']); } }
   { const o=O('lettres'); if(o.active!==false){ const ca=(+o.min||3)*(+o.prixMin||15), lt=fiches.filter(f=>/lettre/i.test(f.b.nom)).sort((a,b)=>a.cc-b.cc)[0], cout=ca*ratio+(lt?.cc||0); lignesOffre.push(['Breloque lettre offerte', `${o.min} breloques à ${eur(+o.prixMin||15)}`, ca, cout, lt?`la lettre coûte ${eur(lt.cc)} (coût complet)`:'pas de fiche lettre']); } }
   return `<details class="c3p-det" open style="margin-top:12px"><summary><b>💶 Contrôle des prix</b> <span class="dim">· ${aRevoir.length} fiche(s) à revoir${fiches.filter(f=>f.sansTemps).length?` · ⏱ ${fiches.filter(f=>f.sansTemps).length} sans temps de fabrication (leur coût est sous-estimé)`:''} · coût complet = matériaux + temps (${r.taux} €/h) + emballage (${eur(r.emballage)}), frais de vente ${r.frais} % · réglages dans ⚙ Paramètres › Atelier</span></summary><div class="c3p-tab">
-    <div style="font-weight:700;margin:4px 0">Fiches ${CTRL_TOUT?'(toutes)':'à revoir (marge < 30 % ou prix sous le conseillé)'} <button class="btn btn-xs btn-ghost" onclick="CTRL_TOUT=!CTRL_TOUT;renderModelesProposes()">${CTRL_TOUT?'Seulement à revoir':'Tout voir ('+fiches.length+')'}</button></div>
+    <div style="font-weight:700;margin:4px 0">Fiches ${CTRL_TOUT?'(toutes)':'à revoir (marge < 15 % ou prix sous le plancher)'} <button class="btn btn-xs btn-ghost" onclick="CTRL_TOUT=!CTRL_TOUT;renderModelesProposes()">${CTRL_TOUT?'Seulement à revoir':'Tout voir ('+fiches.length+')'}</button></div>
     <div class="tbl-wrap"><table><thead><tr><th>Fiche</th><th>Prix</th><th>Matériaux</th><th>Coût complet</th><th>Conseillé</th><th>Marge nette</th></tr></thead><tbody>
       ${vues.map(f=>`<tr><td style="font-size:12px">${escA(f.b.nom)}${f.b.variante?' · '+escA(f.b.variante):''} <span class="ref">${escA(f.b.ref||'')}</span>${f.sansTemps?' <span class="dim" title="Temps de fabrication non renseigné : coût complet sans ton temps">⏱ ?</span>':''}</td>
-        <td><b>${eur(f.pv)}</b></td><td class="dim">${eur(f.cm)}</td><td>${eur(f.cc)}</td><td style="color:${f.sousConseil?'var(--red)':'var(--green)'}">${eur(f.pc)}</td><td>${badge(f.marge,0.3)}</td></tr>`).join('')||'<tr><td colspan="6" class="dim">Rien à revoir ✓</td></tr>'}
+        <td><b>${eur(f.pv)}</b></td><td class="dim">${eur(f.cm)}</td><td>${eur(f.cc)}</td><td style="color:${f.sousConseil?'var(--red)':'var(--green)'}">${eur(f.pc)}</td><td>${badge(f.marge,0.15)}</td></tr>`).join('')||'<tr><td colspan="6" class="dim">Rien à revoir ✓</td></tr>'}
     </tbody></table></div>
     <div style="font-weight:700;margin:12px 0 4px">Suppléments du configurateur</div>
     <div class="tbl-wrap"><table><thead><tr><th>Supplément</th><th>Prix</th><th>Coût de la pièce</th><th>Marge</th></tr></thead><tbody>
@@ -6421,7 +6425,8 @@ function corpsBij(b) {
           ${tempsBij(b)!=null&&cout>0?`<div class="bij-foot-cell" style="background:#F7E3EE;color:#8E3F6E" title="Matériaux + ton temps (${COUTS.reglages.taux} €/h) + emballage (${eur(COUTS.reglages.emballage)}) · prix conseillé = coût × ${COUTS.reglages.coef}, frais de vente (${COUTS.reglages.frais} %) compris">
             <div class="cell-label">Coût de revient</div>
             <div class="cell-val">${eur(coutComplet(b))}</div>
-            <div style="font-size:10px">conseillé ${eur(prixConseille(b))}</div>
+            <div style="font-size:10px">plancher ${eur(prixMini(b))} · conseillé ${eur(prixConseille(b))}</div>
+            ${(()=>{ const pv=+(b.pv||getBij(b.parent_id)?.pv||0), g=gainHoraire(b,pv); return g==null?'':`<div style="font-size:10px" title="Ce qu'il te reste par heure de travail à ce prix, après frais, matériaux et emballage">à ${eur(pv)} : <b>${eur(Math.round(g*10)/10)}/h</b></div>`; })()}
           </div>`:''}
           ${noSell
             ? `<div class="bij-foot-cell" style="background:var(--grayP);color:var(--muted)">
@@ -8352,6 +8357,8 @@ function vueBoutique(v){
   if(v==='wix') renderFichesWix(); else renderBoutique();
 }
 const slugDe = t => cleNom(t).replace(/ /g,'-');
+// charms en perles de rocaille : couleurs fragiles → conseils d'entretien plus complets
+const entretienDe = b => /poisson|ar[êe]te|sardine|anchois|rocaille/i.test([b?.nom,b?.variante].join(' ')) ? 'évitez l\'eau, le parfum et les frottements, qui peuvent ternir la couleur des perles. À porter en charm de sac plutôt que sur un trousseau de clés.' : 'à garder au sec, loin des parfums et de l\'eau.';
 function propositionWix(pr){
   const r0=racineDe(pr.fiches[0]), nom=pr.nom, coloris=pr.fiches.map(f=>pr.o.valeurs(f).join(' ')).filter(v=>v&&v!=='Classique');
   const mat=descriptionAuto({...r0,variante:''}).split('\n').find(l=>/^Matériaux/.test(l))?.replace(/^Matériaux : /,'').replace(/\.$/,'')||'';
@@ -8360,10 +8367,10 @@ function propositionWix(pr){
     nom, slug:slugDe(nom),
     titre:(`${nom} fait main | Bona Nodi`).slice(0,60),
     meta:(`${nom} fait main à l'atelier Bona Nodi${mat?' : '+mat:''}.${coloris.length>1?' '+coloris.length+' coloris au choix.':''} Pièce artisanale, envoi soigné.`).slice(0,160),
-    description:[descriptionAuto({...r0,variante:''}), coloris.length>1?'Coloris disponibles : '+coloris.join(', ')+'.':'', 'Entretien : à garder au sec, loin des parfums et de l\'eau.'].filter(Boolean).join('\n'),
+    description:[descriptionAuto({...r0,variante:''}), coloris.length>1?'Coloris disponibles : '+coloris.join(', ')+'.':'', 'Entretien : '+entretienDe(r0)].filter(Boolean).join('\n'),
     alt:`${nom} – bijou fait main Bona Nodi`,
     motscles:[nom.toLowerCase(), r0.collection?r0.collection.toLowerCase():'', 'bijou fait main', 'perles', 'cadeau artisanal'].filter(Boolean).join(', '),
-    entretien:'À garder au sec, loin des parfums et de l\'eau.', prix:prix.length?(prix.length>1?eur(prix[0])+' à '+eur(prix[prix.length-1]):eur(prix[0])):'',
+    entretien:entretienDe(r0), prix:prix.length?(prix.length>1?eur(prix[0])+' à '+eur(prix[prix.length-1]):eur(prix[0])):'',
   };
 }
 function controlesWix(pr, f){

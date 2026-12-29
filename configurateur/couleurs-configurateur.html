@@ -59,9 +59,9 @@ button:disabled { opacity: .5; cursor: default; }
 <script type="module">
 import {
   CATALOGUE_DEMO, FERMOIRS_DEMO, modeleDemo, modeleAreteDemo, listerModelesPublies, chargerCatalogueBoutique, chargerFermoirsBoutique, chargerBijouxBoutique,
-  completerCatalogue, resoudreDefauts, couleursProposees, couleursDeBase, appliquerCouleursParPartie, cleCouleur, estReglageCouleur, familleCouleur, FAMILLES_PASTILLES,
+  completerCatalogue, resoudreDefauts, couleursProposees, couleursDeBase, appliquerCouleursParPartie, cleCouleur, estReglageCouleur, familleCouleur, FAMILLES_PASTILLES, cadragePastille,
   ordreModeles, chargerRuptures, enregistrerRuptures, chargerLiens, enregistrerLiens, liensAutomatiques, estExemple, appliquerLiens, relierModele, chargerMateriauxParRefs,
-} from './bead-core.js?v=cbe6add9';
+} from './bead-core.js?v=8d93ec19';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './perles-config.js?v=b2c9a685';
 
 const $ = s => document.querySelector(s);
@@ -120,7 +120,7 @@ function rendre() {
     <thead><tr><th>Perle</th><th>Partout</th>${Z.map(k => `<th>${esc(k.z.nom)}<small>${k.vus.size} couleurs</small></th>`).join('')}</tr></thead>
     <tbody>${fams.map(([t, l]) => `<tr class="fam"><td colspan="${Z.length + 2}">${esc(t)}</td></tr>` + l.map(x => {
       const cases = Z.filter(k => k.base.has(x.ref) || k.vus.has(x.ref) || (petites.includes(k) && !x.double && petites.some(p => p.vus.has(x.ref) || p.base.has(x.ref)))), n = cases.filter(k => k.vus.has(x.ref)).length;
-      return `<tr><td><span class="nom"><span class="pastille" style="background:${x.swatch ? `url('${esc(x.swatch)}') center/cover` : esc(x.hex || '#ccc')}"></span><span>${esc(grand(x.nom))}
+      return `<tr><td><span class="nom"><span class="pastille" style="background:${x.swatch ? `url('${esc(x.swatch)}') ${cadragePastille(x) || 'center/cover'}` : esc(x.hex || '#ccc')}"></span><span>${esc(grand(x.nom))}
           <span class="ref">${esc(x.ref)}${/-ex\d/.test(x.ref) ? ' · exemple' : ''}${x.enStock === false ? ' <span class="epuise">épuisée</span>' : ''}</span></span></span></td>
         <td><input type="checkbox" data-tout="${esc(x.ref)}" ${n === cases.length ? 'checked' : ''} data-mi="${n && n < cases.length ? 1 : ''}" aria-label="${esc(x.nom)}, partout"></td>
         ${Z.map(k => `<td>${cases.includes(k) ? `<input type="checkbox" data-ref="${esc(x.ref)}" data-z="${esc(k.z.id)}" ${k.vus.has(x.ref) ? 'checked' : ''} aria-label="${esc(x.nom)}, ${esc(k.z.nom)}">` : ''}</td>`).join('')}</tr>`; }).join('')).join('')}</tbody></table></div>

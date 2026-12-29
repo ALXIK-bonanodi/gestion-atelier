@@ -221,6 +221,7 @@ export const FINITIONS = {
   argente: 'Intérieur argenté', nacre: 'Nacré / ceylan',
   'transparent-metal': 'Transparent, reflet métal à l\'intérieur', 'transparent-metal-fort': 'Transparent métallisé (terne)',
   translucide: 'Translucide (moins transparent)', 'transparent-irise': 'Transparent irisé (reflets)',
+  'transparent-lustre': 'Transparent, léger reflet métal', 'opaque-irise': 'Opaque légèrement irisé',
   metallise: 'Métallisé doux', 'metallise-fort': 'Métallisé', 'opaque-vif': 'Opaque lumineux', 'opaque-fluo': 'Opaque presque fluo', 'opaque-pep': 'Opaque très vif', 'lustre-metal': 'Lustré métallisé', 'brun-reflet': 'Brun à reflets clairs',
   'translucide-metal': 'Translucide métallisé', 'transparent-irise-violet': 'Transparent, reflets métal violets', oeil: 'Perle œil (motif)', argile: 'Argile peinte (motif)',
 };
@@ -369,14 +370,29 @@ export const PLANCHE_ROCAILLES = [
   // d'après tes photos des bocaux : rouge 2 framboise métallisé, rouge 3 doublé argent vif, rouge 4 irisé à reflets violets ;
   // orange 2 = orange clair lustré, orange 3 = orange-rouge doublé argent (références inversées)
   ['rouge 1', '#c8101a', 'opaque'],              ['rouge 2', '#a3122e', 'transparent-metal'],   ['rouge 3', '#cc1420', 'transparent-metal'],  ['rouge 4', '#c8182c', 'transparent-irise-violet'],
-  ['orange 1', '#ff6a00', 'opaque-fluo'],             ['orange 2', '#ff8c2e', 'lustre-metal'],       ['orange 3', '#d8480c', 'transparent-metal'],  ['marron', '#3a1f0c', 'brun-reflet'],
-  ['jaune 1', '#ffb300', 'opaque-pep'],              ['jaune 2', '#f2d21e', 'translucide'],         ['pêche 1', '#f4a07a', 'translucide-metal'],        ['pêche 2', '#ee8a66', 'opaque'],
-  ['bleu 1', '#00c9be', 'opaque-vif'],               ['bleu 2', '#2fa6cc', 'transparent-metal'],    ['bleu 3', '#1a36aa', 'opaque'],              ['bleu 4', '#15246e', 'opaque'],
-  ['rose 1', '#f0288f', 'opaque'],               ['rose 2', '#f04ab8', 'translucide'],          ['vert 1', '#93b02a', 'transparent-metal'],   ['vert 2', '#2f7f3a', 'transparent'],
-  ['violet 1', '#ab98c6', 'metallise-fort'],     ['violet 2', '#9a78c0', 'metallise'],          ['violet 3', '#b07892', 'transparent-metal-fort'], ['violet 4', '#722a66', 'opaque'],
+  ['orange 1', '#d24800', 'opaque-pep'],             ['orange 2', '#c8780c', 'transparent-lustre'],       ['orange 3', '#d8480c', 'transparent-metal'],  ['marron', '#3a1f0c', 'brun-reflet'],
+  ['jaune 1', '#ffb300', 'opaque-pep'],              ['jaune 2', '#eeb600', 'transparent-lustre'],  ['pêche 1', '#c87858', 'transparent-lustre'],        ['pêche 2', '#f0704a', 'opaque-irise'],
+  ['bleu 1', '#0aa39c', 'opaque'],               ['bleu 2', '#2fa6cc', 'transparent-metal'],    ['bleu 3', '#1426a0', 'opaque'],              ['bleu 4', '#15246e', 'opaque'],
+  ['rose 1', '#f0288f', 'opaque'],               ['rose 2', '#d62fae', 'transparent-metal'],          ['vert 1', '#93b02a', 'transparent-metal'],   ['vert 2', '#2f7f3a', 'transparent'],
+  ['violet 1', '#8a6c86', 'transparent-metal'],  ['violet 2', '#7c55bd', 'metallise'],          ['violet 3', '#b07892', 'transparent-metal-fort'], ['violet 4', '#722a66', 'opaque'],
   ['blanc', '#eef2ec', 'opaque'],                ['noir', '#0a0c10', 'opaque'],
   ['argent 1', '#cfd0ca', 'metallique'],         ['argent 2', '#8c8d8a', 'metallique'],         ['doré', '#d9ad48', 'metallique'],
+  // ajoutées à la fin : les références d'exemple #PR-ex01… suivent l'ordre de cette liste, il ne doit pas bouger
+  ['vert 3', '#a8c62a', 'opaque'],               ['bleu 5', '#6b9196', 'metallique'],
 ];
+/* Noms montrés à la cliente quand la fiche matériau porte encore l'ancien nom */
+const NOMS_CLIENT = { 'vert anis opaque': 'Vert 3', 'vert anis': 'Vert 3', 'bleu canard metallise': 'Bleu 5', 'bleu metallise': 'Bleu 5', 'peche 1': 'Pêche 1', 'peche 2': 'Pêche 2', 'dore': 'Doré' };
+export const nomClientPerle = n => NOMS_CLIENT[norm(n)] || n;
+/* Photo où seule une partie est utilisable (écriture du paquet) : cadrage de la pastille, sans toucher à la photo */
+export const CADRAGE_PASTILLE = { 'bleu 5': '50% 26% / 300%' };
+export const cadragePastille = c => CADRAGE_PASTILLE[norm(c?.nom)] || null;
+/* Perles heishi des yeux : pâte mate ; teintes relevées sur la perle elle-même (la photo montre surtout la table en bois) */
+function perleOeil(c) {
+  const n = norm(c.nom), base = { ...c, swatch: null, hex: c.hex || c.hexNom || couleurParNom(c.nom), hexManuel: true, teinteFixe: true };
+  if (!c.double) return base;
+  return { ...base, hex: TEINTES_HEISHI.find(([re]) => re.test(n))?.[1] || base.hex, finition: 'mat', ...(/blanc/.test(n) ? { miniBlanche: true } : {}) };
+}
+const TEINTES_HEISHI = [[/marron|brun/, '#74505a'], [/bleu|turquoise/, '#55c4ea'], [/vert|olive/, '#8fbb55'], [/blanc/, '#f4f2ec']];
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 const PLANCHE = new Map(PLANCHE_ROCAILLES.map(([n, hex, finition], i) => [norm(n), { hex, finition, ordre: i }]));
 /* Ordre des pastilles : chaque famille de couleur dans l'ordre de ta planche, numéros croissants (un « vert 3 » ajouté
@@ -434,9 +450,9 @@ export const CATALOGUE_DEMO = [
   // petite perle plate blanche posée entre une perle heishi et la rocaille (œil « double perle plate »)
   { ref: '#PV-ex04', nom: 'plate blanche 4 mm', hex: '#f4f2ec', finition: 'opaque', categorie: 'Perles verre', perle: 'plate-4' },
   // perles heishi (plates colorées) : refs à créer ; double = la petite blanche s'ajoute automatiquement
-  { ref: '#PH-ex01', nom: 'heishi marron', hex: '#6a3a22', finition: 'opaque', categorie: 'Perles heishi', perle: 'plate-6', double: true },
-  { ref: '#PH-ex02', nom: 'heishi bleu',   hex: '#9fcde3', finition: 'opaque', categorie: 'Perles heishi', perle: 'plate-6', double: true },
-  { ref: '#PH-ex03', nom: 'heishi vert',   hex: '#7d8a3a', finition: 'opaque', categorie: 'Perles heishi', perle: 'plate-6', double: true },
+  { ref: '#PH-ex01', nom: 'heishi marron', hex: '#74505a', finition: 'mat', categorie: 'Perles heishi', perle: 'plate-6', double: true },
+  { ref: '#PH-ex02', nom: 'heishi bleu',   hex: '#55c4ea', finition: 'mat', categorie: 'Perles heishi', perle: 'plate-6', double: true },
+  { ref: '#PH-ex03', nom: 'heishi vert',   hex: '#8fbb55', finition: 'mat', categorie: 'Perles heishi', perle: 'plate-6', double: true },
   // perles étoile relevées sur tes photos (refs #PE à confirmer)
   // les 3 perles étoile du listing ; la métal pétrole a des reflets rose doré qui changent selon l'angle
   { ref: '#PE-ex01', nom: 'étoile nacre',        hex: '#ece7da', finition: 'nacre',    categorie: 'Perles étoile', perle: 'etoile-nacre-6' },
@@ -597,7 +613,7 @@ export function completerCatalogue(catalogue, bijoux = []) {
   // chaînes de sac : tes fiches « chaîne … byzantine … », sinon les motifs d'exemple
   { const ch = catalogueChaineDepuisBijoux(bijoux); base = [...base.filter(c => c.categorie !== 'Chaînes de sac'), ...(ch.length ? ch : CHAINE_DEMO)]; }
   if (!base.some(c => /culture/i.test(c.categorie || ''))) base = [...base, ...CULTURE_DEMO];
-  if (!base.some(c => c.double)) base = [...base, ...CATALOGUE_DEMO.filter(c => c.double)];             // heishi d'exemple
+  if (!base.some(c => c.double && !c.miniBlanche)) base = [...base, ...CATALOGUE_DEMO.filter(c => c.double)];             // heishi d'exemple
   // perles plates noire et blanche des yeux : toujours proposées (exemples tant que ta base n'en a pas sous un nom « plat… noir/blanc »)
   const plate = (c, coul) => /\bplat/.test(texteCatalogue(c)) && new RegExp(coul).test(norm(c.nom)) && c.perle !== 'plate-4' && !c.double;
   if (!base.some(c => plate(c, 'noir'))) base = [...base, ...CATALOGUE_DEMO.filter(c => c.ref === '#PV-ex01')];
@@ -892,7 +908,7 @@ export function catalogueDepuisMateriaux(lignes, perlesImages = {}) {
     if (typeof meta === 'string') { try { meta = JSON.parse(meta); } catch { meta = null; } }
     meta = meta || {};
     const img = perlesImages?.[l.id] || {};
-    const nom = l.variante || l.designation || l.sc || l.ref;
+    const nom = nomClientPerle(l.variante || l.designation || l.sc || l.ref);
     const roc = /rocaille/i.test([l.mc, l.sc, l.designation].join(' ')), pl = plancheDe(nom, roc);
     const argile = /argile/i.test([l.mc, l.sc, l.designation].join(' ')) || meta.finition === 'argile';
     const motif = argile ? (meta.motif || motifArgile(nom) || null) : null;
@@ -920,6 +936,8 @@ export function catalogueDepuisMateriaux(lignes, perlesImages = {}) {
     };
   }).filter(c => c.visible).map(c => {
     if (c.finition === 'argile') return c;
+    // perles des yeux : une couleur, jamais la photo du paquet ou du fil ; la mini heishi blanche est la petite perle posée d'office sur les heishi
+    if (c.double || /\bplat/.test(texteCatalogue(c))) return perleOeil(c);
     // perles étoile métal / nacre / pétrole : la teinte et le reflet viennent de la finition (pastille chromée), jamais d'une photo
     if (/etoile/.test(c.perle || '') && ['hematite', 'nacre', 'petrole'].includes(c.finition)) {
       // étoile métal argent : le même argent que la rocaille « argent 1 » (clair, métallique)
@@ -1129,7 +1147,7 @@ export function couleursDeBase(zone, catalogue) {
     const noms = new Set(zone.choixNoms.map(norm)), petite = norm(zone.double?.kNom || '');
     const roleYeux = c => { const d = c.lienDe && exemplesParRef().get(c.lienDe); return !!d && (d.double || /\bplat/.test(texteCatalogue(d))); };
     dispo = dispo.filter(c => (noms.has(norm(c.nom)) || c.double || /\bplat/.test(texteCatalogue(c)) || roleYeux(c))
-      && c.perle !== 'plate-4' && (!petite || norm(c.nom) !== petite));
+      && c.perle !== 'plate-4' && !c.miniBlanche && (!petite || norm(c.nom) !== petite));
     const rang = c => c.double ? 3 : c.lienDe === '#PV-ex01' || /noir/.test(norm(c.nom)) ? 0 : c.lienDe === '#PV-ex03' || /blanc/.test(norm(c.nom)) ? 1 : 2;   // noire, blanche, autres plates, heishi
     dispo = [...dispo].sort((a, b) => rang(a) - rang(b));
     if (zone.choix?.length) { const set = new Set(zone.choix); return dispo.filter(c => set.has(c.ref)); }
@@ -1157,11 +1175,11 @@ export function appliquerCouleursParPartie(modele, reglages = []) {
   return { ...modele, zones: (modele.zones || []).map(z => zones[z.id] ? { ...z, ...zones[z.id] } : z) };
 }
 /* Famille d'une couleur, pour ranger les pastilles : d'après son nom, sinon d'après sa teinte */
-export const FAMILLES_PASTILLES = ['Rouges', 'Roses', 'Orangés', 'Jaunes', 'Verts', 'Bleus', 'Violets', 'Bruns', 'Métallisées', 'Noir et blanc'];
+export const FAMILLES_PASTILLES = ['Rouges', 'Roses', 'Orangés', 'Pêches', 'Jaunes', 'Verts', 'Bleus', 'Violets', 'Bruns', 'Métallisées', 'Noir et blanc'];
 export function familleCouleur(c) {
   const n = norm(c.nom);
-  for (const [f, re] of [['Métallisées', /^(argent|dore|or\b|bronze|cuivre|hematite|metal)/], ['Rouges', /rouge|bordeaux|grenat/], ['Roses', /rose|fuchsia|magenta/],
-    ['Orangés', /orange|peche|corail|saumon|abricot/], ['Jaunes', /jaune|moutarde|citron/], ['Verts', /vert|olive|menthe|kaki/], ['Bleus', /bleu|turquoise|cyan|marine/],
+  for (const [f, re] of [['Métallisées', /^(argent|dore|or\b|bronze|cuivre|hematite|metal|bleu 5\b)|metallis/], ['Rouges', /rouge|bordeaux|grenat/], ['Roses', /rose|fuchsia|magenta/],
+    ['Orangés', /orange/], ['Pêches', /peche|corail|saumon|abricot/], ['Jaunes', /jaune|moutarde|citron/], ['Verts', /vert|olive|menthe|kaki/], ['Bleus', /bleu|turquoise|cyan|marine/],
     ['Violets', /violet|mauve|lilas|prune|lavande/], ['Bruns', /marron|brun|beige|chocolat|caramel|terre/], ['Noir et blanc', /noir|blanc|gris|ivoire|creme|transparent|cristal/]]) if (re.test(n)) return f;
   const h = {}; new THREE.Color(c.hex || '#999999').getHSL(h, THREE.SRGBColorSpace);
   if (h.s < 0.14 || h.l > 0.93 || h.l < 0.08) return 'Noir et blanc';
@@ -1198,6 +1216,15 @@ export function creerMateriau(couleur) {
     case 'opaque-fluo':            // presque fluo (orange 1, jaune 1) : couleur éclatante, non ternie par le rendu
       Object.assign(p, { roughness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.08, emissive: c.clone().multiplyScalar(0.38),
         envMapIntensity: 0.7, toneMapped: false });
+      break;
+    case 'transparent-lustre':     // verre teinté transparent, pas tout à fait, avec un léger reflet métal (orange 2, pêche 1, jaune 2)
+      Object.assign(p, { transmission: 0.68, thickness: 1.2, ior: 1.54, roughness: 0.07, metalness: 0.16,
+        attenuationColor: c, attenuationDistance: 1.3, clearcoat: 1, clearcoatRoughness: 0.05,
+        emissive: c.clone().multiplyScalar(0.2), envMapIntensity: 1.2 });
+      break;
+    case 'opaque-irise':           // opaque avec un voile irisé (pêche 2)
+      Object.assign(p, { roughness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.08, iridescence: 0.55, iridescenceIOR: 1.5,
+        iridescenceThicknessRange: [220, 460], sheen: 0.3, sheenRoughness: 0.4, sheenColor: new THREE.Color('#ffd9f0') });
       break;
     case 'lustre-metal':           // verre teinté lustré, plus métallisé que transparent (orange 2)
       Object.assign(p, { transmission: 0.28, thickness: 1.2, ior: 1.55, roughness: 0.08, metalness: 0.55,
@@ -4036,6 +4063,7 @@ export function appliquerLiens(liens = {}, { catalogue, fermoirs, bijoux = [], l
     for (const k of ['double', 'perle', 'motif', 'forme']) if (d[k] !== undefined) r[k] = d[k];
     if (['argile', 'chainmail', 'petrole', 'nacre', 'hematite', 'irise-metal'].includes(d.finition)) r.finition = d.finition;
     if (d.finition === 'argile' || d.finition === 'chainmail') r.categorie = d.categorie;
+    if (/^#P[VH]-ex/.test(refEx) && !r.bijou) Object.assign(r, perleOeil(r));       // perle des yeux reliée : sa couleur, pas sa photo
     if (refVraie !== refEx) cat = cat.filter(c => c.ref !== refEx);     // même réf. que l'exemple : on garde la tienne
   }
   return { catalogue: cat, fermoirs: ferm };
