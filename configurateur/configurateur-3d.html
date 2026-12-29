@@ -464,7 +464,14 @@ html.module #mesPerso { display: block; padding: 4px 2px 10px; } html.module #me
 .retrouver summary { cursor: pointer; font: 500 15px var(--f-titre); text-decoration: underline; text-underline-offset: 3px; min-height: 32px; list-style: none; } .retrouver summary::-webkit-details-marker { display: none; } .retrouver form { display: flex; gap: 8px; margin-top: 6px; } .retrouver input { flex: 1; min-width: 0; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--ligne-forte); background: #fff; font: 500 16px var(--f-titre); color: var(--prune); } .retrouver p { margin: 6px 0 0; font-size: 14.5px; }
 html.vue, html.vue body { background: #3c114b !important; } html.vue .panneau, html.vue header, html.vue footer, html.vue .scene-aide, html.vue .indicatif, html.vue .bt-idees { display: none !important; } html.vue #page, html.vue .perso { display: block !important; padding: 0 !important; margin: 0 !important; max-width: none !important; } html.vue .scene { position: fixed !important; inset: 0; max-width: none !important; width: 100% !important; height: 100% !important; max-height: none !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; }
 .lot-carte { position: relative; display: grid; } .lot-carte .ref { text-align: center; font-size: 13px; color: var(--prune-doux); margin-top: 3px; overflow-wrap: anywhere; }
-#ajoutListe:not([hidden]) { padding: 10px; border-top: 1.5px solid var(--ligne); } .ajout > .bm-bt .ph { font-size: 26px; font-weight: 500; } .lot-carte .idee { align-content: start; box-shadow: none; background: #fff; }
+.tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.tu { position: relative; display: grid; grid-template-rows: 1fr auto; border-radius: 12px; border: 1.5px solid var(--ligne); background: #fff; overflow: hidden; } .tu.pris { border-color: var(--prune); background: #f7f5e3; } .tu.vue.pris { outline: 1.5px solid var(--prune); }
+.tu-b { display: grid; align-content: start; justify-items: center; gap: 2px; padding: 6px 4px 8px; border: 0; background: none; cursor: pointer; color: var(--prune); text-align: center; min-width: 0; } .tu-b:disabled { cursor: not-allowed; opacity: .5; }
+.tu-b img, .tu-b .ph { width: 64px; height: 64px; object-fit: cover; border-radius: 9px; display: grid; place-items: center; background: #f3ecdf; } .tu-b b { font: 600 14px/1.15 var(--f-titre); overflow-wrap: anywhere; } .tu-b small { font-size: 13px; color: var(--prune-doux); }
+.tu-q { display: grid; grid-template-columns: 1fr 20px 1fr; align-items: center; text-align: center; background: var(--prune); color: #fffaf7; font-weight: 600; } .tu-q button { height: 38px; border: 0; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; } .tu-q button:disabled { opacity: .4; }
+@media (max-width: 680px) { .tuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; } .tu-b { padding: 4px 0 6px; } .tu-b img, .tu-b .ph { width: 46px; height: 46px; } .tu-b b { font-size: 12.5px; letter-spacing: -.01em; } .tu-b small { font-size: 12px; line-height: 1.15; } .tu-q { grid-template-columns: 1fr 14px 1fr; } }
+.tu-r { display: grid; gap: 2px; margin-top: 10px; padding-top: 10px; border-top: 1.5px solid var(--ligne); } .tu-r > b { font: 600 16px/1.2 var(--f-titre); } .tu-r > small { font-size: 14.5px; color: var(--prune-doux); }
+#ajoutListe:not([hidden]) { padding: 8px; border-top: 1.5px solid var(--ligne); } .ajout > .bm-bt .ph { font-size: 26px; font-weight: 500; } .lot-carte .idee { align-content: start; box-shadow: none; background: #fff; }
 .lot-carte .idee.choisie { background: #f7f5e3; } .lot-carte .idee b { line-height: 1.2; } .lot-carte .idee span:last-of-type { font-size: 13.5px; }
 .lot-carte .x { position: absolute; right: 2px; top: 2px; width: 40px; height: 40px; border: 0; background: none; cursor: pointer; font-size: 20px; color: var(--prune); }
 .perle-choix { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 2px 0 4px; } .perle-choix > span { flex: 1 0 100%; font-size: 14.5px; color: var(--prune-doux); }
@@ -1929,7 +1936,7 @@ function nomPiece(i) {
 }
 function activerPiece(i, ouvrir = null) {
   if (!etat.breloques[i]) return;
-  if (estChainmail(modeleDe(etat.breloques[i].slug))) { mod.ajout = true; mod.menu = mod.complements.indexOf(toutFait(etat.breloques[i])?.c); rendreBundle(); return ouvrirEtape('bundle', true); }   // chainmail : tout se choisit dans la liste du bundle
+  if (estChainmail(modeleDe(etat.breloques[i].slug))) { mod.ajout = true; mod.tuile = String(toutFait(etat.breloques[i])?.x.id || ''); rendreBundle(); return ouvrirEtape('bundle', true); }   // chainmail : tout se choisit dans la liste du bundle
   etat.actif = i; mod.edition = true; mod.ouverte = null;
   monterModule(ouvrir); rendre3D({ cadrer: true }); toutRendre();
 }
@@ -2197,18 +2204,15 @@ function rendreBundle() {
       <span class="bl-liens"><button class="bl-perso" type="button" data-piece="${i}">Modifier</button>${i || MODE_BUNDLE ? `<button class="bl-perso" type="button" data-retirer="${i}">Retirer</button>` : ''}</span></span></div></div>`).join('')
     + mod.complements.flatMap(c => c.choix.filter(x => mod.extras[x.id]).map(x => { const nom = x.nom ? c.titre + ' ' + x.nom : c.titre, q = mod.extras[x.id];
       return `<div class="bmenu pris"><div class="bl seul" data-dedans="${esc(x.id)}">${vignetteProduit(vue(c, x), nom)}<span class="bl-t"><b>${esc(nom)}${q > 1 ? ' × ' + q : ''}</b><small>${euros(rep.faits.find(f => String(f.id) === String(x.id)).total)}${etatStock(c, x)}</small><span class="bl-liens"><button class="bl-perso" type="button" data-oter="${esc(x.id)}">Retirer</button></span></span></div></div>`; })).join('');
-  const lignes = mod.complements.map((c, i) => {
-    const choix = c.choix.filter(x => !piece3D(c, x)?.accroche && !ideePoisson(c, x)).map(x => vue(c, x)); if (!choix.length) return '';
-    if (choix.length === 1) { const x = choix[0], nom = x.nom ? c.titre + ' ' + x.nom : c.titre;      // sans variante : une simple ligne
-      return `<div class="bmenu ${mod.extras[x.id] ? 'pris' : ''}"><div class="bl seul" data-extra="${esc(x.id)}">${vignetteProduit(x, c.titre)}<span class="bl-t"><b>${esc(nom)}</b><small>${prixLigne(c, x)}${etatStock(c, x)}</small>${bouton(c, x)}</span>${compteur(x, nom, maxDe(c, x))}${perle(c, x)}</div></div>`; }
-    const o = mod.menu === i, pris = choix.filter(nbDe), prix = choix.map(x => x.prix), min = Math.min(...prix);
-    return `<div class="bmenu ${o ? 'ouvert' : ''} ${pris.length ? 'pris' : ''}"><button class="bl bm-bt" type="button" data-menu="${i}" aria-expanded="${o}" aria-controls="bm${i}">
-        ${vignetteProduit(pris[0] || choix.find(x => x.image), c.titre)}<span class="bl-t"><b>${esc(c.titre)}</b><small>${pris.length ? esc(pris.map(x => x.nom + (nbDe(x) > 1 ? ' × ' + nbDe(x) : '')).join(', ')) : choix.length + ' modèles, ' + (Math.max(...prix) > min ? 'dès ' : '') + euros(min)}</small></span><span class="f" aria-hidden="true"></span></button>
-      <div class="bm-liste" id="bm${i}" role="group" aria-label="${esc(c.titre)}" ${o ? '' : 'hidden'}>${choix.map(x => `<div class="bl ${nbDe(x) ? 'choisi' : ''} ${maxDe(c, x) ? '' : 'epuise'}" data-extra="${esc(x.id)}">${vignetteProduit(x, x.nom)}<span class="bl-t"><b>${esc(x.nom)}</b><small>${prixLigne(c, x)}${etatStock(c, x)}</small>${bouton(c, x)}</span>${compteur(x, c.titre + ' ' + x.nom, maxDe(c, x))}${perle(c, x)}</div>`).join('')}</div></div>`;
-  }).join('');
-  // modèle à personnaliser sans équivalent tout fait dans la liste
-  const seuls = mod.persos.filter(p => p.dispo && modeles.some(m => m.slug === p.modele) && !mod.complements.some(c => c.choix.some(x => x.dispo && !ideePoisson(c, x) && piece3D(c, x)?.breloque?.modele.slug === p.modele)))
-    .map(p => `<div class="bmenu"><div class="bl seul">${vignetteProduit(p.image ? p : { image: apercu3D({ modele: modeleDe(p.modele), couleurs: couleursSimples(modeleDe(p.modele)), options: {} }) }, p.nom)}<span class="bl-t"><b>${esc(nomCourt(modeleDe(p.modele)))}</b><small>${esc(ideesPour(modeleDe(p.modele)).slice(0, 2).map(nomIdee).concat('vos couleurs').join(', '))} · dès ${euros(Math.min(p.prix, ...mod.complements.flatMap(c => c.choix.filter(x => enStockDe(x) && ideePoisson(c, x)).map(x => x.prix))))}</small></span><button class="bl-aj" type="button" data-neuf="${esc(p.modele)}" ${plein ? 'disabled' : ''}>Créer</button></div></div>`).join('');
+  /* « Ajouter une breloque » : toutes les breloques en petites tuiles, visibles ensemble ; toucher ajoute, la grille reste ouverte */
+  const tuile = (id, image, nom, sous, n, max, attr) => `<div class="tu ${n ? 'pris' : ''} ${max ? '' : 'epuise'} ${mod.tuile === id ? 'vue' : ''}" ${attr}><button type="button" class="tu-b" data-tuile="${esc(id)}" ${!max || (plein && !n) ? 'disabled' : ''} aria-label="${n ? 'Réglages' : 'Ajouter'} : ${esc(nom)}">${vignetteProduit({ image }, nom)}<b>${esc(nom)}</b><small>${max ? sous : 'épuisé'}</small></button>${n ? `<span class="tu-q"><button type="button" data-tu-moins="${esc(id)}" aria-label="Retirer : ${esc(nom)}">−</button><span>${n}</span><button type="button" data-tu-plus="${esc(id)}" aria-label="En ajouter : ${esc(nom)}" ${plein ? 'disabled' : ''}>+</button></span>` : ''}</div>`;
+  const TU = new Map();
+  for (const p of mod.persos) { const m = p.dispo && modeles.find(x => x.slug === p.modele); if (!m || estArete(m)) continue;
+    ideesPour(m).slice(0, 4).forEach((i, k) => { const b = { ...nouvelleBreloque(m.slug), ...i.breloque }, c = cleCrea(b), px = prixIdee(i); if ([...TU.values()].some(t => t.b && (t.c === c || t.nomI === nomIdee(i)))) return; TU.set('i:' + m.slug + k, { b, c, m, nomI: nomIdee(i), n: etat.breloques.filter(y => cleCrea(y) === c).length, html: n => tuile('i:' + m.slug + k, vignetteCrea(b), nomIdee(i), nomCourt(m).toLowerCase() + '<br>' + euros(px.prix), n, 1, '') }); }); }
+  for (const c of mod.complements) for (const x0 of c.choix) { if (piece3D(c, x0)?.accroche || ideePoisson(c, x0)) continue; const x = vue(c, x0), id = String(x.id);
+    TU.set(id, { co: c, x: x0, n: nbDe(x), html: n => tuile(id, x.image, x.nom || c.titre.replace(/^Breloque /, '').replace(/^./, l => l.toUpperCase()), (x.nom ? esc(c.titre.replace(/^Breloque /, '').toLowerCase()) + '<br>' : '') + prixLigne(c, x), n, maxDe(c, x), `data-extra="${esc(id)}"`) }); }
+  const vueT = TU.get(mod.tuile), lignes = [...TU.values()].map(t => t.html(t.n)).join('');
+  const reglages = vueT && vueT.n ? `<div class="tu-r" data-extra="${esc(mod.tuile)}">${vueT.x ? `<b>${esc(vueT.x.nom ? vueT.co.titre + ' ' + vueT.x.nom : vueT.co.titre)}</b><small>${prixLigne(vueT.co, vueT.x)}${etatStock(vueT.co, vueT.x)}</small>${perle(vueT.co, vueT.x)}${bouton(vueT.co, vueT.x)}` : `<b>${esc(nomCourt(vueT.m) + ' · ' + nomModele(vueT.b))}</b><button class="bl-perso" type="button" data-tu-perso="${esc(mod.tuile)}">Personnaliser ses couleurs</button>`}</div>` : '';
   const manque = mod.offre - nbPourOffre();
   el.innerHTML = `${MODE_BUNDLE ? '' : `<p class="bundle-intro">Facultatif : choisissez une attache et ajoutez d'autres créations à votre ${esc(nomCourt(modeleDe(etat.breloques[0].slug)).toLowerCase())}.</p>`}
     ${crea.length ? `<div class="b-bloc"><h3>Vos créations</h3><div class="lot-idees">${crea.map((k, i) => { const dedans = k.b && presentes.includes(cleCrea(k.b));
@@ -2221,8 +2225,8 @@ function rendreBundle() {
       const px = dispo[k].reduce((t, a) => t + a.x.prix, 0) - (offert ? Math.min(...dispo[k].map(a => a.x.prix)) : 0);
       return `<button type="button" class="attache" data-attache="${k}" aria-pressed="${k === choisie}"><span class="att-ic">${k === 'mousqueton' ? IC_ACC.mousqueton : k === 'rond' ? IC_ACC.rond : IC_ACC.mousqueton + IC_ACC.rond}</span><b>${nom}</b><small>${px > 0 ? '+' + euros(px) : 'offert'}</small></button>`; }).join('')}</div>
       ${mod.offre ? `<p class="bundle-intro">${offert ? 'Une attache vous est offerte.' : `Une attache offerte dès ${mod.offre} créations de la collection Poisson : plus que ${manque}.`}</p>` : ''}</div>` : ''}
-    ${lignes || seuls ? `<div class="b-bloc"><div class="bmenu ajout ${mod.ajout ? 'ouvert' : ''}"><button class="bl bm-bt" type="button" data-ajout aria-expanded="${!!mod.ajout}" aria-controls="ajoutListe"><span class="ph" aria-hidden="true">+</span><span class="bl-t"><b>Ajouter une breloque</b><small>Poisson, arête, argile, chainmail, perle</small></span><span class="f" aria-hidden="true"></span></button>
-      <div class="bmenus" id="ajoutListe" ${mod.ajout ? '' : 'hidden'}>${seuls}${lignes}</div></div>${plein ? `<p class="bundle-intro">Votre bundle est complet : ${MAX_PIECES} créations au maximum.</p>` : ''}</div>` : ''}`;
+    ${lignes ? `<div class="b-bloc"><div class="bmenu ajout ${mod.ajout ? 'ouvert' : ''}"><button class="bl bm-bt" type="button" data-ajout aria-expanded="${!!mod.ajout}" aria-controls="ajoutListe"><span class="ph" aria-hidden="true">+</span><span class="bl-t"><b>Ajouter une breloque</b><small>${TU.size} breloques au choix${nbPieces() ? ' · ' + nbPieces() + ' dans votre bundle' : ''}</small></span><span class="f" aria-hidden="true"></span></button>
+      <div id="ajoutListe" ${mod.ajout ? '' : 'hidden'}><div class="tuiles">${lignes}</div>${reglages}</div></div>${plein ? `<p class="bundle-intro">Votre bundle est complet : ${MAX_PIECES} créations au maximum.</p>` : ''}</div>` : ''}`;
   if (mod.aRedessiner) { mod.aRedessiner = false; rendre3D(); }
   if (foc) (el.querySelector(foc[4] != null ? `[data-lot-idee="${foc[4]}"]` : foc[5] ? `[data-perle-de="${CSS.escape(foc[5])}"][data-ou="${foc[6]}"]` : foc[3] != null ? `[data-attache="${foc[3]}"]` : foc[2] != null ? `[data-menu="${foc[2]}"]` : `[data-extra="${CSS.escape(foc[0] || '')}"] [data-q="${foc[1]}"]`) || el.querySelector(`[data-extra="${CSS.escape(foc[0] || '')}"] [data-q]`))?.focus({ preventScroll: true });
   const change = () => { rendreBundle(); rendreRecap(); rendre3D({ cadrer: true }); };      // le récapitulatif change : la validation est à refaire
@@ -2236,7 +2240,19 @@ function rendreBundle() {
     const ot = e.target.closest('[data-oter]'); if (ot) { extrasLocal({ ...mod.extras, [ot.dataset.oter]: 0 }); return change(); }
     const pp = e.target.closest('[data-perle-de]'); if (pp && !pp.disabled) { for (const c of mod.complements) for (const x of c.choix) if (String(x.id) === pp.dataset.perleDe) poserPerle(c, x, pp.dataset.ou); return change(); }
     if (e.target.closest('[data-ajout]')) { mod.ajout = !mod.ajout; rendreBundle(); return el.querySelector('[data-ajout]')?.focus({ preventScroll: true }); }
-    const menu = e.target.closest('[data-menu]'); if (menu) { mod.menu = mod.menu === +menu.dataset.menu ? null : +menu.dataset.menu; return rendreBundle(); }
+    const tu = e.target.closest('[data-tuile], [data-tu-plus], [data-tu-moins], [data-tu-perso]'); if (tu && !tu.disabled) {
+      const d = tu.dataset, id = d.tuile || d.tuPlus || d.tuMoins || d.tuPerso, t = TU.get(id); if (!t) return; const y = el.querySelector('.tuiles').getBoundingClientRect().top; mod.tuile = id;
+      if (d.tuPerso) { const i = etat.breloques.findIndex(b => cleCrea(b) === t.c); return i >= 0 ? activerPiece(i) : undefined; }
+      const plus = d.tuPlus || (d.tuile && !t.n); if (plus && nbPieces() >= MAX_PIECES) return;
+      if (plus || d.tuMoins) {
+        if (t.b) { if (plus) etat.breloques.push({ ...t.b, couleurs: { ...t.b.couleurs }, options: { ...t.b.options } }); else etat.breloques.splice(etat.breloques.map(cleCrea).lastIndexOf(t.c), 1); }
+        else { const l = chainesDe(t.x), der = l[l.length - 1], q = mod.extras[id] || 0;
+          if (der) { if (plus) etat.breloques.push({ ...der, couleurs: { ...der.couleurs }, options: { ...der.options } }); else etat.breloques.splice(etat.breloques.indexOf(der), 1); }
+          else extrasLocal({ ...mod.extras, [id]: plus ? q + 1 : q - 1 }); }
+        etat.actif = Math.max(0, Math.min(etat.actif, etat.breloques.length - 1)); change(); } else rendreBundle();
+      // la grille ne bouge pas sous le doigt quand le reste de la page change de hauteur
+      const g = el.querySelector('.tuiles'), dy = g.getBoundingClientRect().top - y; if (dy) window.scrollBy(0, dy);
+      return g.querySelector(`[data-tuile="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); }
     const at = e.target.closest('[data-attache]'); if (at) { mod.attache = at.dataset.attache || null; ecrireLocal(CLE_BROUILLON + '-attache', mod.attache); return change(); }
     const re = e.target.closest('[data-retirer]'); if (re) return retirerPiece(+re.dataset.retirer);
     const nf = e.target.closest('[data-neuf]'); if (nf) return ajouterPiece(nf.dataset.neuf);

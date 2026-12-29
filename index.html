@@ -543,6 +543,16 @@ body.selection-active #gpanel-mat{padding-bottom:150px!important}
 .drop-it{display:inline-flex;align-items:center;gap:5px;background:var(--purpleP);color:var(--purple);border-radius:999px;padding:3px 10px 3px 4px;font-size:12px;font-weight:600}
 .drop-it img{width:22px;height:22px;border-radius:50%;object-fit:cover}
 .vb-l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--border);font-size:13px}.vb-a{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.vb-a select{flex:1 1 200px;min-width:0;font-size:12px;padding:6px}.vb-pb{color:var(--red);font-size:12px;margin-top:3px}.vb-n{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.dp-t{font:600 13px var(--sans,inherit);color:var(--purple);margin:14px 0 4px}
+.dp-l{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
+.dp-l img,.dp-l .ph,.pr-h img,.pr-h .ph,.sku-c img,.sku-c .ph{width:44px;height:44px;border-radius:10px;object-fit:cover;display:grid;place-items:center;background:var(--purpleP);flex:none}
+.dp-n{min-width:0;display:grid;gap:2px}.dp-n .dim{font-size:12px}.dp-e{display:grid;gap:4px;justify-items:end;text-align:right}.dp-e>b{color:var(--orange)}.dp-e>b.v{color:var(--green)}.dp-e .btn{min-height:34px}
+.dp-b{height:6px;border-radius:3px;background:var(--purpleP);margin:8px 0;overflow:hidden}.dp-b i{display:block;height:100%;background:var(--purple)}
+.dp-a{margin-top:12px;font-size:13px}.dp-a summary{cursor:pointer;font-weight:700;color:var(--purple)}.dp-a summary .dim{font-weight:400}.dp-a>div{padding:6px 0}
+.pr-l{border-top:1px solid var(--border)}.pr-h{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:9px 0;border:0;background:none;text-align:left;font:inherit;font-size:13px;color:inherit;cursor:pointer}
+.pr-n{display:grid;gap:2px;min-width:0}.pr-n .dim{font-size:12px}.pr-c{font-size:12px;color:var(--orange)}.pr-s{text-align:center;min-width:52px}.pr-s b{display:block;font-size:18px}.pr-s small{font-size:10.5px;color:var(--muted)}
+.pr-d{background:var(--purpleP);border-radius:10px;margin-bottom:8px}.pr-val{margin-bottom:12px;font-size:13px}
+.sku-c{display:flex;gap:10px;align-items:center;width:100%;padding:7px 4px;border:0;border-bottom:1px solid var(--border);background:none;font:inherit;text-align:left;cursor:pointer;color:inherit}.sku-c:hover{background:var(--purpleP)}.sku-c>span:last-child{min-width:0;display:grid}.sku-c small{color:var(--muted);font-size:12px}
 .drop-res{margin:8px 0;padding:8px 12px;border-radius:12px;background:var(--purpleP);color:var(--purple);font-size:13px;line-height:1.45}
 .drop-liste{display:grid;gap:8px;margin:8px 0}
 .drop-a{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;font-size:13px}
@@ -2347,6 +2357,7 @@ async function loadAll() {
     { const al=lireCfg('configurateur_alternatives');
       if(Array.isArray(al)) ALTERNATIVES=al;
       else if(cfg.length&&!cfg.some(c=>c.key==='configurateur_alternatives')){ ALTERNATIVES=ALTERNATIVES_DEPART.map(a=>({...a})); sbUpsertConfig('configurateur_alternatives',ALTERNATIVES); } }   // première fois : l'idée « Rose & violet »
+    { const cc=lireCfg('comptages'), fm=lireCfg('fiches_materiau'), rp=lireCfg('bundles_pieces'), ok=x=>x&&typeof x==='object'&&!Array.isArray(x); COMPTAGES=ok(cc)&&cc.refs?{snaps:{},...cc}:{refs:{},snaps:{}}; FICHES_MAT=ok(fm)?fm:{}; REGLES_PIECES=ok(rp)?rp:{}; }
     { const lt=lireCfg('lots'); LOTS=lt&&typeof lt==='object'&&!Array.isArray(lt)?lt:{}; }
     { const pp=lireCfg('boutique_page_perso'); PAGE_PERSO=typeof pp==='string'?pp:''; }
     { const fw=lireCfg('fiches_wix'); FICHES_WIX=fw&&typeof fw==='object'&&!Array.isArray(fw)?fw:{}; }
@@ -2422,8 +2433,50 @@ function stockCumul(mat) {
   const base = (+(mat.qty||0)) + REAPPROS.filter(r=>r.mat_id===mat.id&&(!r.statut||r.statut==='valide')).reduce((s,r)=>s+(+r.qty||0),0);
   // Ajustements manuels (positifs = ajout, négatifs = déduction)
   const adj = AJUSTEMENTS.filter(a=>a.mat_id===mat.id).reduce((s,a)=>s+(+a.qty||0),0);
-  return base + adj;
+  return base + adj + correctionComptage(mat);
 }
+/* ── Comptage réel : « il m'en reste 16 » fait foi. Tout ce qui est déjà noté (productions, ventes, réappros) est compris dedans ;
+   seules les productions, ventes et réappros notés ENSUITE changent le chiffre, même si une fiche ou une composition est corrigée après coup.
+   config « comptages » = { refs: { <réf. de base>: { qte, date, base, snap } }, snaps: { <clé>: { prods, ventes, reappros, ajust } } } */
+let COMPTAGES={refs:{},snaps:{}}, FICHES_MAT={}, REGLES_PIECES={}, _cpt=null;
+function correctionComptage(mat){
+  const k=baseRef(mat.ref), c=COMPTAGES.refs[k]; if(!c) return 0; const g=MATS.filter(m=>baseRef(m.ref)===k); if(g[0]!==mat) return 0;
+  if(!_cpt||_cpt.n!==PRODS.length||_cpt.r!==PRODS){ const x=_cpt={n:PRODS.length,r:PRODS,m:new Map()}; setTimeout(()=>{ if(_cpt===x) _cpt=null; },0); }
+  if(_cpt.m.has(k)) return _cpt.m.get(k); _cpt.m.set(k,0);
+  const s=COMPTAGES.snaps[c.snap]||{}, ids=new Set(g.map(m=>m.id)), refs=g.map(m=>m.ref), val=x=>!x.statut||x.statut==='valide';
+  const R=REAPPROS.filter(x=>ids.has(x.mat_id)&&val(x)), A=AJUSTEMENTS.filter(a=>ids.has(a.mat_id)), somme=l=>l.reduce((t,x)=>t+(+x.qty||0),0), base=somme(g);
+  const depuis=PRODS.filter(p=>+p.qty>0).reduce((t,p)=>{ const av=+(s.prods||{})[p.id]||0, part=Math.max(0,p.qty-av)/p.qty; return part?t+refs.reduce((u,rf)=>u+(matsDeProd(p)[rf]||0),0)*part:t; },0);
+  const vendus=Object.entries(FICHES_MAT).filter(([,m])=>ids.has(m)).reduce((t,[b])=>t+Math.max(0,venteTot(b).qty-(+(s.ventes||{})[b]||0)),0);
+  const cible=c.qte+(base-c.base)+somme(R.filter(x=>!(s.reappros||[]).includes(x.id)))+somme(A.filter(x=>!(s.ajust||[]).includes(x.id)))-depuis-vendus;
+  const v=cible-(base+somme(R)+somme(A)-refs.reduce((t,rf)=>t+stockConsome(rf),0)); _cpt.m.set(k,v); return v;
+}
+async function poserComptages(l){      // [{ ref, qte }]
+  const cle='c'+Date.now().toString(36), refs={...COMPTAGES.refs};
+  l.forEach(({ref,qte})=>{ const k=baseRef(ref); refs[k]={qte:+qte,date:today(),snap:cle,base:MATS.filter(m=>baseRef(m.ref)===k).reduce((t,m)=>t+(+m.qty||0),0)}; });
+  const snaps={...COMPTAGES.snaps,[cle]:{prods:Object.fromEntries(PRODS.filter(p=>+p.qty>0).map(p=>[p.id,+p.qty])),ventes:Object.fromEntries(Object.keys(FICHES_MAT).map(b=>[b,venteTot(b).qty])),reappros:REAPPROS.map(x=>x.id),ajust:AJUSTEMENTS.map(x=>x.id)}};
+  const utiles=new Set(Object.values(refs).map(x=>x.snap)); Object.keys(snaps).forEach(k=>utiles.has(k)||delete snaps[k]);
+  const av=COMPTAGES; COMPTAGES={refs,snaps}; if(await sbUpsertConfig('comptages',COMPTAGES)===false){ COMPTAGES=av; toast('Le comptage n\'a pas pu être enregistré : réessaie','err'); return false; }
+  _cpt=null; _mdp=null; return true;
+}
+async function retirerComptage(ref){ const k=baseRef(ref); if(!COMPTAGES.refs[k]||!confirm('Oublier ce comptage et revenir au stock calculé ?')) return; const refs={...COMPTAGES.refs}; delete refs[k]; COMPTAGES={...COMPTAGES,refs}; await sbUpsertConfig('comptages',COMPTAGES); _cpt=null; closeModal('m-compter'); renderMat(); renderStock(); }
+function compterMat(id){
+  const m=MATS.find(x=>x.id===id); if(!m) return; const u=getUniteShort(m), c=COMPTAGES.refs[baseRef(m.ref)], d=Math.round(mvtDispo(m)*100)/100;
+  modalVolante('m-compter',`<div class="modal-title">✋ Combien t'en reste-t-il ?</div><p style="font-size:14px;margin:0 0 10px"><b>${escA([m.designation||m.des,m.variante].filter(Boolean).join(' · '))}</b> <span class="ref">${escA(m.ref)}</span><br><span class="dim">L'app en compte ${n(d)} ${u}${c?` · dernier comptage : ${n(c.qte)} le ${dateCourte(c.date)}`:''}</span></p>
+    <div class="fg"><label>Il m'en reste (${u})</label><input id="cpt-q" type="number" min="0" step="any" inputmode="decimal" style="font-size:20px;font-weight:700" onkeydown="if(event.key==='Enter')validerComptage('${m.id}')"></div>
+    <div class="info-box">Compte ce que tu as dans la main maintenant. Toutes les productions déjà notées sont comprises : seules les prochaines seront déduites.</div>
+    <div class="mfoot">${c?`<button class="btn btn-ghost" onclick="retirerComptage('${escA(m.ref)}')">Oublier le comptage</button>`:''}<button class="btn btn-ghost" onclick="closeModal('m-compter')">Annuler</button><button class="btn btn-p" onclick="validerComptage('${m.id}')">C'est ce que j'ai</button></div>`);
+  setTimeout(()=>document.getElementById('cpt-q')?.focus(),60);
+}
+async function validerComptage(id){ const m=MATS.find(x=>x.id===id), v=document.getElementById('cpt-q').value; if(v===''||+v<0) return toast('Écris ce qu\'il te reste','err'); if(!await poserComptages([{ref:m.ref,qte:+v}])) return; closeModal('m-compter'); renderMat(); renderStock(); toast(`✓ ${n(+v)} ${getUniteShort(m)} : ce comptage fait foi`,'ok'); }
+// comptages donnés à Claude le 29 décembre : un seul bouton pour les valider
+const COMPTES_DITS=[{ref:'FM001',qte:16,nom:'Mousqueton'},{ref:'FR002',qte:14,nom:'Fermoir rond bundle'},{mot:/etoile/,qte:51,nom:'Perles étoile'}];
+function carteComptes(){
+  const l=COMPTES_DITS.map((c,i)=>{ const ms=c.ref?MATS.filter(m=>cleSkuB(m.ref)===c.ref):MATS.filter(m=>c.mot.test(cleNom([m.sc,m.designation,m.variante].join(' ')))); return {...c,i,ms}; }).filter(c=>c.ms.length&&!c.ms.some(m=>COMPTAGES.refs[baseRef(m.ref)])); if(!l.length||COMPTAGES.vus) return '';
+  return `<div class="card" style="margin:0 0 12px;border:1.5px solid var(--purple)"><div class="card-bd"><b>✋ Tes comptages du 29 décembre</b><div class="dim" style="font-size:12px;margin:2px 0 8px">Valide-les : ces chiffres feront foi, et seules tes prochaines productions seront déduites.</div>
+    ${l.map(c=>`<div style="display:flex;gap:8px;align-items:center;padding:5px 0;font-size:13px;flex-wrap:wrap"><span style="flex:1;min-width:120px"><b>${c.nom}</b></span>${c.ms.length>1?`<select id="cd-m${c.i}" style="width:auto;max-width:220px;font-size:12px"><option value="">laquelle ?</option>${c.ms.map(m=>`<option value="${escA(m.ref)}">${escA([m.variante||m.designation,m.ref].filter(Boolean).join(' · '))}</option>`).join('')}</select>`:`<input type="hidden" id="cd-m${c.i}" value="${escA(c.ms[0].ref)}">`}<input id="cd-q${c.i}" type="number" min="0" value="${c.qte}" aria-label="Restant : ${c.nom}" style="width:76px;padding:6px"></div>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-sm btn-p" onclick="validerComptes()">Valider ces comptages</button><button class="btn btn-sm btn-ghost" onclick="COMPTAGES.vus=true;sbUpsertConfig('comptages',COMPTAGES);renderMat();renderStock()">Masquer</button></div></div></div>`;
+}
+async function validerComptes(){ const l=COMPTES_DITS.map((_,i)=>({ref:document.getElementById('cd-m'+i)?.value,qte:document.getElementById('cd-q'+i)?.value})).filter(x=>x.ref&&x.qte!==''&&x.qte!=null); if(!l.length) return; if(await poserComptages(l)){ renderMat(); renderStock(); toast(`${l.length} comptage(s) enregistré(s) ✓`,'ok'); } }
 // Sorties de stock hors productions (ajustements négatifs : plaid, sac test…) : affichées en « utilisé », pas retirées du total acheté.
 // Le disponible ne change pas, et les dépenses viennent uniquement des prix d'achat et des réappros.
 const sortiesDe = mat => AJUSTEMENTS.filter(a=>a.mat_id===mat.id&&+a.qty<0);
@@ -2553,7 +2606,7 @@ let _prisCache={n:-1,m:{}};
 function compositionsLiees(){
   if(_prisCache.n!==PRODS.length||_prisCache.ref!==PRODS){ const m={};
     const prend=(id,x)=>{ (m[id] ||= {})[x.bij_id]=(m[id][x.bij_id]||0)-(+x.qty); };
-    PRODS.forEach(x=>{ if(!(+x.qty<0)) return; const k=String(x.perso_note||'').match(LIEN_PROD); if(k) return prend(k[1],x);
+    PRODS.forEach(x=>{ if(!(+x.qty<0)||ligneIgnoree(x)) return; const k=String(x.perso_note||'').match(LIEN_PROD); if(k) return prend(k[1],x);
       // lots assemblés avant la V.29 : retrouvés par le nom du lot et la date
       const l=String(x.perso_note||'').match(/^🎁 utilisées dans le lot « (.+) »/); if(!l) return;
       const c=PRODS.find(p=>+p.qty>0&&p.date===x.date&&(b=>b&&b.nom===l[1]&&(LOTS[b.id]||[]).some(i=>i.bij_id===x.bij_id&&((m[p.id]||{})[x.bij_id]||0)<(+i.qty||1)*p.qty))(getBij(p.bij_id))); if(c) prend(c.id,x); });
@@ -2566,17 +2619,26 @@ function compositionsPrises(prodId){
 }
 // Un bundle prend d'abord, tout seul, les pièces déjà fabriquées (breloque lettres, arête…) : leurs perles sont déjà déduites par leur propre production,
 // les compter encore dans le bundle les retirait deux fois. Rien n'est écrit dans la base ; « 🔨 Refaites avec des matériaux » l'annule pour une production.
+// Une pièce notée « produite » reste disponible à l'unité si elle se vend seule (arête, sardine…) : celles des bundles sont en plus.
+// Les autres (breloque lettres…) sont prises dans ce qui est déjà fabriqué. Modifiable pièce par pièce dans Productions.
+const skuVendus = () => _skuV&&_skuV.f===SKU_FICHES?_skuV.s:(_skuV={f:SKU_FICHES,s:new Set(SKU_BOUTIQUE.map(x=>x[0]))}).s;
+let _skuV=null;
+function vendueSeule(b){ if(!b) return false; const r=racineDe(b), fam=[b,r,...(b.id===r.id?BIJS.filter(x=>x.parent_id===b.id):[])], ids=Object.values(SKU_FICHES);
+  return fam.some(x=>x.shopify_variant_id||skuVendus().has(cleSkuB(x.ref))||ids.includes(x.id))||DROPS.some(d=>(d.voulus||[]).some(v=>v.bij_id===b.id)); }
+const reglePiece = id => REGLES_PIECES[id]||(vendueSeule(getBij(id))?'part':'stock');
+const ligneIgnoree = x => +x.qty<0&&(LIEN_PROD.test(String(x.perso_note||''))||/^🎁/.test(String(x.perso_note||'')))&&reglePiece(x.bij_id)==='part';
+const qProdReelle = x => ligneIgnoree(x)?0:(+x.qty||0);
 const NOTE_ARTICLES='🔨 pièces refaites avec des matériaux';
 let _repart=null;
 function repartitionPieces(){
   if(_repart&&_repart.r===PRODS&&_repart.n===PRODS.length&&_repart.b===BIJS.length) return _repart;
   const x=_repart={r:PRODS,n:PRODS.length,b:BIJS.length,parProd:{},total:{}}; setTimeout(()=>{ if(_repart===x) _repart=null; },0);
   _prisCache.n=-1; compositionsLiees(); const reste={};
-  const libre=id=>reste[id]??=(()=>{ const ps=PRODS.filter(p=>p.bij_id===id&&estProduite(p)&&!(+p.qty>0&&horsVente(p))); return Math.max(0,ps.reduce((t,p)=>t+(+p.qty||0)-Object.values(lireMiseEnVente(p).lieux).reduce((u,q)=>u+(+q||0),0),0)-venteTot(id).qty); })();
+  const libre=id=>reste[id]??=(()=>{ const ps=PRODS.filter(p=>p.bij_id===id&&estProduite(p)&&!(+p.qty>0&&horsVente(p))); return Math.max(0,ps.reduce((t,p)=>t+qProdReelle(p)-Object.values(lireMiseEnVente(p).lieux).reduce((u,q)=>u+(+q||0),0),0)-venteTot(id).qty); })();
   // d'abord les bundles terminés (leurs pièces sont vraiment parties), puis ceux en cours ; du plus ancien au plus récent
   PRODS.filter(p=>+p.qty>0&&!p.perso&&!String(p.perso_note||'').includes(NOTE_ARTICLES)).sort((a,b)=>(estProduite(b)?1:0)-(estProduite(a)?1:0)||String(a.date||'').localeCompare(String(b.date||''))).forEach(p=>{
     const deja=_prisCache.m[p.id]||{};
-    piecesDe(getBij(p.bij_id)).forEach(i=>{ const q=Math.min(Math.max(0,i.qty*p.qty-(deja[i.bij_id]||0)),libre(i.bij_id)); if(q<=0) return;
+    piecesDe(getBij(p.bij_id)).forEach(i=>{ if(reglePiece(i.bij_id)==='part') return; const q=Math.min(Math.max(0,i.qty*p.qty-(deja[i.bij_id]||0)),libre(i.bij_id)); if(q<=0) return;
       reste[i.bij_id]-=q; (x.parProd[p.id] ||= {})[i.bij_id]=q; x.total[i.bij_id]=(x.total[i.bij_id]||0)+q; }); });
   return x;
 }
@@ -2597,14 +2659,15 @@ function stockPris(ref, filtre) {
   return PRODS.filter(p=>+p.qty>0&&filtre(p)).reduce((s,p)=>s+(matsDeProd(p)[ref]||0),0);
 }
 // composition « pure » : sert seulement de composant (non vendue, ou sans prix) — une composition vendue (ex. petit poisson utilisé dans un lot) reste un article
-const compoPure = b => !!b?.is_mat && (!!b.no_sell || !(+b.pv || +(b.parent_id && getBij(b.parent_id)?.pv)));
+const compoPure = b => !!b?.is_mat && !b.shopify_variant_id && !vendueBoutique(b) && (!!b.no_sell || !(+b.pv || +(b.parent_id && getBij(b.parent_id)?.pv)));
+const vendueBoutique = b => skuVendus().has(cleSkuB(b.ref))||Object.values(SKU_FICHES).includes(b.id);
 // vendable seule mais sans prix de vente (ni le sien, ni celui de son modèle) : à compléter
 const sansPrix = b => !b.no_sell && !b.is_mat && !(+b.pv || +(b.parent_id && getBij(b.parent_id)?.pv));
 // Pièces mises de côté : vitrine, prototype, cadeau… — articles déduits, mais pas en vente
 function horsVente(p){ const v=lireMiseEnVente(p); return !!v.hors_vente || (!Object.keys(v.lieux).length && /vitrine|proto/i.test(v.note)); }
 // Stock fini d'une composition (ou d'un bijou) : produit − vendu − utilisé ailleurs (lignes négatives), hors pièces mises de côté
 function stockFini(bijId){
-  return PRODS.filter(p=>p.bij_id===bijId&&(!p.statut||p.statut==='produit')&&!(+p.qty>0&&horsVente(p))).reduce((t,p)=>t+(+p.qty||0),0) - venteTot(bijId).qty - pieceDansBundles(bijId);
+  return PRODS.filter(p=>p.bij_id===bijId&&(!p.statut||p.statut==='produit')&&!(+p.qty>0&&horsVente(p))).reduce((t,p)=>t+qProdReelle(p),0) - venteTot(bijId).qty - pieceDansBundles(bijId);
 }
 // Personnalisation du configurateur : composition de la fiche + ce qui en diffère (couleurs choisies, lettres, options, porte-clés)
 function matsConsumedPerso(bij, qtyProd, pm, pris=null){
@@ -2628,7 +2691,7 @@ function quiPrend(id){
   const l=PRODS.filter(p=>+p.qty>0).map(p=>({p,q:refs.reduce((t,r)=>t+(matsDeProd(p)[r]||0),0)})).filter(x=>x.q>0).sort((a,b)=>(estProduite(a.p)?1:0)-(estProduite(b.p)?1:0)||String(b.p.date||'').localeCompare(String(a.p.date||'')));
   ouvrirInfo(`${escA([m.designation||m.des,m.variante].filter(Boolean).join(' · '))}`,`<div class="tbl-wrap"><table><thead><tr><th>Production</th><th>Pièces</th><th>État</th><th>Quantité</th></tr></thead><tbody>${l.map(({p,q})=>`<tr><td>${escA(nomBij(getBij(p.bij_id)))}${p.perso?' ✨':''} <span class="dim">${escA(p.date||'')}</span></td><td>${n(p.qty)}</td><td>${estProduite(p)?'Produit':'En cours'}</td><td><b>${r2(q)}</b> ${u}</td></tr>`).join('')||'<tr><td colspan="4">Aucune production</td></tr>'}</tbody></table></div><p>Disponible : <b>${r2(mvtDispo(m))}</b> ${u}</p><p class="dim" style="font-size:12px">Si une production est terminée, passe-la en « Produit » dans l'onglet Productions.</p>`);
 }
-function stockUtilise(ref) { return stockPris(ref, estProduite); }          // déjà fabriqué : déduit
+function stockUtilise(ref) { return stockPris(ref, estProduite)+Object.entries(FICHES_MAT).reduce((t,[b,m])=>MATS.find(x=>x.id===m)?.ref===ref?t+venteTot(b).qty:t,0); }          // déjà fabriqué : déduit
 function stockReserve(ref) { return stockPris(ref, p => !estProduite(p)); }  // en cours / sur mesure : pré-compté
 function stockConsome(ref) { return stockUtilise(ref)+stockReserve(ref); }
 function stockDispo(mat) { return stockCumul(mat)-stockConsome(mat.ref); }
@@ -4588,7 +4651,7 @@ function mvtRendre(){
     <div class="mfoot"><button class="btn btn-ghost" onclick="mvtAnnuler()">Annuler</button><button class="btn btn-p" id="mvt-go" onclick="mvtValider()"></button></div>`;
   mvtEtats();
 }
-const mvtPrets = () => MVT.filter(l=>l.garder&&!l.fait&&mvtEcart(l)!=null&&mvtEcart(l)!==0);
+const mvtPrets = () => MVT.filter(l=>l.garder&&!l.fait&&mvtEcart(l)!=null&&(MVT_MODE==='reste'||mvtEcart(l)!==0));
 function mvtEtats(){
   let sans=0, neg=0;
   MVT.forEach((l,i)=>{ const el=document.getElementById('mvt-l-'+i); if(!el) return; const e=el.querySelector('.mvt-etat'), m=MATS.find(x=>x.id===l.mat);
@@ -4614,9 +4677,10 @@ async function mvtValider(){
     if(!frais.length&&AJUSTEMENTS.length) return toast('Lecture de la base impossible : rien n\'a été enregistré','err',5000);
     AJUSTEMENTS=frais; MVT.forEach(l=>{ if(frais.some(a=>a.id===l.id)){ l.fait=true; l.garder=false; } });
     const objs=mvtPrets().map(l=>({ id:l.id, mat_id:l.mat, qty:mvtEcart(l), note:l.motif, date:MVT_DATE }));
-    if(!objs.length) return toast('Tout est déjà enregistré');
+    const mvtComptes=MVT.filter(l=>l.garder&&l.mat&&l.qty!=null).map(l=>({ref:MATS.find(x=>x.id===l.mat).ref,qte:l.qty}));
+    if(!objs.length){ if(MVT_MODE==='reste'&&mvtComptes.length&&await poserComptages(mvtComptes)) return toast('Comptage enregistré ✓','ok'); return toast('Tout est déjà enregistré'); }
     if(!await sbInsert('stock_ajustements',objs)) return;
-    AJUSTEMENTS.push(...objs); MVT=[]; renderMat(); renderStock(); renderDep();
+    AJUSTEMENTS.push(...objs); if(MVT_MODE==='reste') await poserComptages(mvtComptes); MVT=[]; renderMat(); renderStock(); renderDep();
     document.getElementById('imp-corps').innerHTML=`<p style="font-size:15px;font-weight:700;color:var(--green);margin-bottom:8px">✓ Stock mis à jour (${objs.length} ligne${objs.length>1?'s':''})</p>
       <div style="max-height:40vh;overflow-y:auto;font-size:13px">${objs.map(o=>{ const m=MATS.find(x=>x.id===o.mat_id); return `<div style="padding:5px 0;border-bottom:1px solid var(--border)"><b style="color:var(--purple)">${escA(m.ref)}</b> ${escA(m.designation||m.des)} ${escA(m.variante)} : ${o.qty>0?'+':''}${n(o.qty)} → reste <b>${n(mvtR(mvtDispo(m)))}</b> ${getUniteShort(m)}</div>`; }).join('')}</div>
       <div class="mfoot"><button class="btn btn-red" id="mvt-defaire">Annuler ces mouvements</button><button class="btn btn-p" onclick="mvtAnnuler()">Terminé</button></div>`;
@@ -5863,7 +5927,7 @@ function renderMat() {
     if(!tree[m.mc][m.sc])tree[m.mc][m.sc]=[];
     tree[m.mc][m.sc].push(m);
   });
-  let html=CUR_MAT_TYPE==='envoi'?htmlKits():'';
+  let html=(CUR_MAT_TYPE==='envoi'?htmlKits():'')+carteComptes();
   const toutOuvert=!!(search||filter||MAT_A_COMPLETER);          // recherche ou filtre : tout est déplié
   const jsq=t=>String(t).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
   Object.entries(tree).forEach(([mc,subs])=>{
@@ -5902,11 +5966,13 @@ function renderMat() {
             <td title="Stock ${n(tot)} − utilisé ${n(util)} − réservé ${n(res)}">${(tot||util||res)?('<b style="color:'+(sc2<=0?'var(--red)':'inherit')+'">'+n(Math.round(sc2*100)/100)+'</b> <span style="font-size:10px;color:var(--muted)">'+getUniteShort(m)+'</span>'
               +(util?'<div style="font-size:10px;color:var(--muted)">'+n(Math.round(tot*100)/100)+' au total · '+n(Math.round(util*100)/100)+' utilisé</div>':'')
               +(res?'<button type="button" class="btn btn-xs btn-ghost" style="font-size:10px;color:var(--orange);padding:2px 6px" onclick="event.stopPropagation();quiPrend(\''+m.id+'\')">🔧 '+n(Math.round(res*100)/100)+' réservé · voir</button>':'')
+              +(COMPTAGES.refs[baseRef(m.ref)]?'<div style="font-size:10px;color:var(--green)">✋ compté le '+dateCourte(COMPTAGES.refs[baseRef(m.ref)].date)+' : '+n(COMPTAGES.refs[baseRef(m.ref)].qte)+'</div>':'')
               +(estPerleAuPoids(m)?'<div style="font-size:10px;color:var(--muted)" title="Calibrage : '+calibrage(m).source+'">≈ '+n(Math.round(enPieces(m,sc2)))+' perles</div>':'')
               +(grp.length>1?'<div style="font-size:10px;color:var(--muted)">stock commun '+grp.map(x=>x.ref).join(' + ')+'</div>':'')):'<span class="dim">--</span>'}</td>
             <td class="${pu?'hi':'dim'} col-opt">${pu?eur(pu,4):'--'}</td>
             <td onclick="event.stopPropagation()" style="white-space:nowrap">
               <div style="display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap">
+                ${estAbonnementSC(m.sc)?'':`<button class="btn btn-sm btn-ghost" onclick="compterMat('${m.id}')" style="padding:6px 11px" title="Dire combien il t'en reste">✋<span class="lbl"> Compter</span></button>`}
                 ${isFilMC(m.mc)?`<button class="btn btn-sm btn-ghost" onclick="openSimulateur('${m.id}')" style="padding:6px 11px">🧶 Simuler</button>`:''}
                 ${grp.length>1&&!estAbonnementSC(m.sc)?`<button class="btn btn-sm ${m.meta?.prefere?'btn-p':'btn-ghost'}" onclick="privilegier('${m.id}')" style="padding:6px 11px" title="${m.meta?.prefere?'Ne plus privilégier cette référence':'Privilégier cette référence pour les réassorts'}">${m.meta?.prefere?'⭐':'☆'}<span class="lbl"> ${m.meta?.prefere?'Privilégiée':'Privilégier'}</span></button>`:''}
                 ${estAbonnementSC(m.sc)?'':`<button class="btn btn-sm btn-ghost" onclick="openReappro('${m.id}')" style="padding:6px 11px" title="Enregistrer un réapprovisionnement">↑<span class="lbl"> Réappro</span></button>`}
@@ -6676,8 +6742,8 @@ async function enregistrerFil(){
     const mats=(b.mats||[]).map(x=>({...x})); if(k>=0) mats[k]={...mats[k],qty:q,qty_unite:'metre'}; else mats.push({ref:m.ref,qty:q,qty_unite:'metre',sc:m.sc||''});
     if(await sbUpdate('bijoux',b.id,{mats})) b.mats=mats; }
   _mdp=null;
-  const cible=u==='metre'?nb*L:u==='centimetre'?nb*L*100:nb, ecart=Math.round((cible-mvtDispo(m))*1000)/1000;
-  if(ecart){ const o={id:uid(),mat_id:m.id,qty:ecart,note:'Comptage du fil restant',date:today()}; if(!await sbInsert('stock_ajustements',o)){ go.disabled=false; return; } AJUSTEMENTS.push(o); }
+  const cible=u==='metre'?nb*L:u==='centimetre'?nb*L*100:nb;
+  if(!await poserComptages([{ref:m.ref,qte:cible}])){ go.disabled=false; return; }
   closeModal('m-fil'); renderMat(); renderStock(); renderBij(); toast(`Fil compté ✓ : il reste ${n(nb)} bobine(s), ${n(Math.round(nb*L))} m`,'ok',5000);
 }
 function verifCompositionsPerles() {
@@ -6691,7 +6757,7 @@ function verifCompositionsPerles() {
       <button class="btn btn-xs btn-p" onclick="corrigerUniteLaine('${x.b.id}',${x.i},true)">= ${n(x.m.qty)} g</button>
       <button class="btn btn-xs btn-ghost" onclick="corrigerUniteLaine('${x.b.id}',${x.i},false)">c'est bien en pelotes</button>
     </div>`).join('')}</div></div>`:'';
-  return hLaine+carteFil()+verifCompositionsPerlesSeules();
+  return carteComptes()+hLaine+carteFil()+verifCompositionsPerlesSeules();
 }
 function verifCompositionsPerlesSeules() {
   const l=lignesPerlesEnGrammes();
@@ -8425,8 +8491,8 @@ function renderProdPrev() {
             <span style="color:${enough?'var(--purple)':'var(--red)'};font-weight:700;font-size:12px;white-space:nowrap">Besoin ${n(need)} · ${n(stockExist)} toute(s) faite(s) ${enough?'✓':'⚠'}</span>
           </div>
           <select data-comp-id="${bijComp.id}" data-need="${need}" data-stock="${stockExist}" class="comp-prod-sel" style="font-size:12px;padding:5px 8px;border-radius:var(--rx);border:1px solid var(--border);width:100%">
-            ${stockExist>0?`<option value="stock" selected>📦 Prendre ${n(prises)} dans les compositions déjà faites${need>prises?` + fabriquer ${n(need-prises)} avec les articles`:''}</option>`:''}
-            <option value="articles">🔨 Fabriquer avec les articles (déduits du stock matériaux)</option>
+            ${stockExist>0&&reglePiece(bijComp.id)==='stock'?`<option value="stock" selected>📦 Prendre ${n(prises)} dans les compositions déjà faites${need>prises?` + fabriquer ${n(need-prises)} avec les articles`:''}</option>`:''}
+            <option value="articles">🔨 ${reglePiece(bijComp.id)==='part'?'Fabriquées pour ce bundle, en plus de celles à l\'unité':'Fabriquer avec les articles (déduits du stock matériaux)'}</option>
           </select>
         </div>`;
     }
@@ -8500,10 +8566,11 @@ async function appelShopify(action, donnees={}) {
 }
 // Vendable en ligne = même règle que le reste de l'app : un matériau qui a un prix de vente (breloque vendue seule, ex. petits poissons) compte aussi
 const cleSkuB = r => String(r||'').replace(/^#/,'').trim().toUpperCase();   // SKU Shopify = réf. de la fiche, sans #
-const venduEnLigne = b => !compoPure(b) && !b.no_sell;
+const venduEnLigne = b => !!b.shopify_variant_id || vendueBoutique(b) || (!compoPure(b) && !b.no_sell);
 const modeVente = b => b.mode_vente || 'stock';
 // Quantité proposée en ligne : pièces prêtes notées « Boutique en ligne » (Productions › 📍 Mise en vente)
-const stockEnLigne = b => PRODS.filter(p=>p.bij_id===b.id&&(!p.statut||p.statut==='produit')).reduce((t,p)=>t+(+lireMiseEnVente(p).lieux['Boutique en ligne']||0),0);
+const matDeFiche = b => MATS.find(m=>m.id===FICHES_MAT[b.id]);
+const stockEnLigne = b => matDeFiche(b)?Math.max(0,Math.floor(mvtDispo(matDeFiche(b)))):PRODS.filter(p=>p.bij_id===b.id&&(!p.statut||p.statut==='produit')).reduce((t,p)=>t+(+lireMiseEnVente(p).lieux['Boutique en ligne']||0),0);
 function ligneStock(b){ return { product_id:b.shopify_product_id, variant_id:b.shopify_variant_id, inventory_item_id:b.shopify_inventory_item_id,
   quantite: modeVente(b)==='stock'?stockEnLigne(b):0, mode:modeVente(b) }; }
 async function pousserStock(bijs, silencieux=false){
@@ -8694,31 +8761,58 @@ function fabricableAvecStock(b){
   return {l, nb:l.length?l[0].nb:null};
 }
 function verifierBoutique(){
-  return articlesBoutique().map(a=>{ const b=getBij(SKU_FICHES[a.sku])||BIJS.find(x=>x.ref&&cleSkuB(x.ref)===a.sku), mat=!b&&MATS.find(m=>cleSkuB(m.ref)===a.sku), pb=[]; let f=null;
+  return articlesBoutique().map(a=>{ const b=getBij(SKU_FICHES[a.sku])||BIJS.find(x=>x.ref&&cleSkuB(x.ref)===a.sku), mat=!b&&MATS.find(m=>'mat:'+m.id===SKU_FICHES[a.sku]||(!SKU_FICHES[a.sku]&&cleSkuB(m.ref)===a.sku)), pb=[]; let f=null;
     if(!b&&!mat) pb.push('aucune fiche associée dans ton app');
     if(b){ const mats=getMatsEffectifs(b), inconnus=mats.filter(m=>!getMat(m.ref)&&!BIJS.some(x=>x.ref===m.ref)), sans=mats.filter(m=>!(+m.qty>0));
       f=fabricableAvecStock(b); controlePieces(a.sku,b).forEach(x=>pb.push(x.absente?`pièce sans fiche dans l'app : ${x.absente}`:x.de?`pièce à remplacer : ${nomBij(x.de)} → ${nomBij(x.vers)}`:`pièce manquante : ${nomBij(x.vers)}`));
+      if(FICHES_MAT[b.id]) f=null;
       if(!mats.length&&!LOTS[b.id]) pb.push('composition vide : les matériaux ne seront pas comptés');
       if(inconnus.length) pb.push('matériau introuvable : '+inconnus.map(m=>m.ref).join(', ')); if(sans.length) pb.push('quantité à remplir : '+sans.map(m=>m.ref).join(', '));
       if(a.mode!=='supplement'){ if(SHOPIFY.etat?.configure&&!b.shopify_variant_id) pb.push('pas encore reliée à Shopify');
         else if(a.variante&&b.shopify_variant_id!==a.variante.id) pb.push('reliée à un autre article Shopify');
         if(a.mode&&modeVente(b)!==a.mode) pb.push(`mode de vente à passer sur « ${MODES_VENTE[a.mode].replace(/^\S+ /,'')} »`); }
-      if(a.mode!=='stock'&&f.nb===0) pb.push('plus assez de matériaux : '+f.l.filter(x=>x.nb===0).map(x=>x.nom).join(', ')); }
-    if(mat&&a.mode==='stock') pb.push('c\'est un matériau, sans fiche de vente : une commande ne le retire pas du stock');
+      if(a.mode!=='stock'&&f?.nb===0) pb.push('plus assez de matériaux : '+f.l.filter(x=>x.nb===0).map(x=>x.nom).join(', ')); }
+    if(mat&&a.mode==='stock') pb.push('matériau trouvé : touche « Vendre ce matériau » pour partager son stock');
     return {...a,b,mat,f,pb}; });
 }
 // les fiches dont le nom ressemble le plus à l'article en premier
 function fichesPour(titre){ const mots=cleNom(titre).split(' ').filter(m=>m.length>3), note=b=>{ const t=cleNom(b.nom+' '+(b.variante||'')); return mots.filter(m=>t.includes(m)).length; };
   return BIJS.filter(b=>!compoPure(b)).map(b=>[b,note(b)]).sort((a,b)=>b[1]-a[1]||String(a[0].nom).localeCompare(String(b[0].nom),'fr')).map(x=>x[0]); }
-let VERIF_TOUT=false;
+// ── Relier un article de la boutique à une création, une composition ou un matériau (fermoir, mousqueton…)
+let CHOIX_SKU={sku:'',q:'',type:''};
+function choisirPourSku(sku){ const a=articlesBoutique().find(x=>x.sku===sku); CHOIX_SKU={sku,q:'',type:''};
+  modalVolante('m-sku',`<div class="modal-title">🔗 ${escA(a?.titre||sku)}</div><p class="dim" style="font-size:13px;margin:0 0 8px">Qu'est-ce que c'est dans ton app ? Tu peux choisir une création, une composition ou un matériau.</p>
+    <input type="search" placeholder="🔍 Nom, couleur, référence…" oninput="CHOIX_SKU.q=this.value;listerPourSku()"><div class="c3-onglets" style="margin:8px 0" id="sku-types"></div><div id="sku-liste" style="max-height:46vh;overflow-y:auto"></div>
+    <div class="mfoot">${SKU_FICHES[sku]?`<button class="btn btn-ghost" onclick="closeModal('m-sku');associerSku('${sku}','')">Détacher</button>`:''}<button class="btn btn-ghost" onclick="closeModal('m-sku')">Fermer</button></div>`); listerPourSku(); }
+function listerPourSku(){
+  const {sku,q,type}=CHOIX_SKU, titre=articlesBoutique().find(x=>x.sku===sku)?.titre||'', mots=cleNom(titre).split(' ').filter(m=>m.length>3), k=cleNom(q).split(' ').filter(Boolean);
+  const tout=[...BIJS.filter(b=>!FICHES_MAT[b.id]).map(b=>({t:b.is_mat?'compo':'bij',id:b.id,nom:nomBij(b),ref:b.ref||'',img:b.photo,plus:''})),...MATS.filter(m=>(m.type||'creation')!=='outil').map(m=>({t:'mat',id:m.id,nom:[m.designation||m.des,m.variante].filter(Boolean).join(' · '),ref:m.ref||'',img:m.meta?.image,plus:`${n(Math.round(mvtDispo(m)*100)/100)} ${getUniteShort(m)} en stock`}))]
+    .map(x=>({...x,c:cleNom(x.nom+' '+x.ref)})).map(x=>({...x,s:mots.filter(m=>x.c.includes(m)).length+(cleSkuB(x.ref)===sku?9:0)}));
+  const T=[['','Tout'],['bij','💎 Créations'],['compo','🧩 Compositions'],['mat','🧵 Matériaux']];
+  document.getElementById('sku-types').innerHTML=T.map(([v,l])=>`<button type="button" class="btn btn-xs btn-ghost ${type===v?'on':''}" onclick="CHOIX_SKU.type='${v}';listerPourSku()">${l} <span>${tout.filter(x=>!v||x.t===v).length}</span></button>`).join('');
+  const l=tout.filter(x=>(!type||x.t===type)&&k.every(m=>x.c.includes(m))).sort((a,b)=>b.s-a.s||a.nom.localeCompare(b.nom,'fr'));
+  document.getElementById('sku-liste').innerHTML=l.map(x=>`<button type="button" class="sku-c" onclick="relierSku('${sku}','${x.t}','${x.id}')">${x.img?`<img src="${escA(x.img)}" alt="" loading="lazy">`:`<span class="ph">${{bij:'💎',compo:'🧩',mat:'🧵'}[x.t]}</span>`}<span><b>${escA(x.nom)}</b><small>${escA(x.ref)}${x.plus?' · '+x.plus:''}</small></span></button>`).join('')||'<p class="dim">Rien ne correspond.</p>';
+}
+async function relierSku(sku,type,id){
+  const a=articlesBoutique().find(x=>x.sku===sku); let bid=id;
+  if(type==='mat'){ const m=MATS.find(x=>x.id===id); if(!m) return;
+    if(a?.mode==='supplement'){ closeModal('m-sku'); return associerSku(sku,'mat:'+id); }
+    bid=Object.keys(FICHES_MAT).find(b=>FICHES_MAT[b]===id&&getBij(b));
+    if(!bid){ const v=a?.variante, b={id:uid(),collection:'Fermoirs et attaches',nom:a?.titre||m.designation,variante:'',ref:cleSkuB(m.ref),pv:+(v?.prix||{FM001:2,FR002:1.5}[sku]||0)||null,mats:[{ref:m.ref,qty:1,qty_unite:'native',sc:m.sc||''}],draft:false,is_mat:false,no_sell:false,created_at:new Date().toISOString()};
+      if(!await sbInsert('bijoux',b)) return; BIJS.push(b); bid=b.id; FICHES_MAT={...FICHES_MAT,[bid]:id}; await sbUpsertConfig('fiches_materiau',FICHES_MAT); } }
+  closeModal('m-sku'); SKU_FICHES={...SKU_FICHES,[sku]:bid}; await sbUpsertConfig('sku_fiches',SKU_FICHES);
+  const b=getBij(bid), v=a?.variante; if(b&&v){ const maj={shopify_variant_id:v.id,shopify_product_id:v.pid,shopify_inventory_item_id:v.inventory_item_id,...(a.mode&&a.mode!=='supplement'?{mode_vente:a.mode}:{})}; if(await sbUpdate('bijoux',b.id,maj)) Object.assign(b,maj); }
+  toast('Article relié ✓','ok'); renderBoutique();
+}
+let VERIF_TOUT=true;
 function carteVerifBoutique(){
   const l=verifierBoutique(), ko=l.filter(x=>x.pb.length), vus=VERIF_TOUT?l:ko, aRelier=SHOPIFY.etat?.configure?l.filter(x=>x.variante&&x.b&&(x.b.shopify_variant_id!==x.variante.id||(x.mode&&x.mode!=='supplement'&&modeVente(x.b)!==x.mode))&&x.mode!=='supplement'):[];
   return `<div class="card"><div class="card-hd"><h2>🧮 Articles de la boutique, fiches et matériaux</h2></div><div class="card-bd">
-    <div class="dim" style="font-size:12px;margin-bottom:8px">Chaque article vendu est rapproché de ta fiche par sa référence. ${ko.length?`<b>${ko.length} à corriger</b> sur ${l.length}.`:`<b>✅ Les ${l.length} références sont bonnes.</b>`}${SHOPIFY.etat?.configure?'':' La boutique ne répond pas encore : vérification faite avec les références connues.'}</div>
+    <div class="dim" style="font-size:12px;margin-bottom:8px">Chaque article vendu, et ce qu'il est dans ton app : une création, une composition ou un matériau. ${ko.length?`<b>${ko.length} à corriger</b> sur ${l.length}.`:`<b>✅ Les ${l.length} références sont bonnes.</b>`}${SHOPIFY.etat?.configure?'':' La boutique ne répond pas encore : vérification faite avec les références connues.'}</div>
     ${vus.map(x=>`<div class="vb-l"><div><b>${escA(x.titre)}</b> <span class="dim">${escA(x.sku)}${x.b?' → '+escA(x.b.nom+(x.b.variante?' · '+x.b.variante:'')):x.mat?' → matériau '+escA(x.mat.designation||''):''}</span>
       ${x.pb.map(p=>`<div class="vb-pb">⚠ ${escA(p)}</div>`).join('')}
-      ${!x.b||SKU_FICHES[x.sku]?`<div class="vb-a"><select aria-label="Fiche de ${escA(x.titre)}" onchange="associerSku('${x.sku}',this.value)"><option value="">— choisir la fiche —</option>${fichesPour(x.titre).map(b=>`<option value="${b.id}" ${SKU_FICHES[x.sku]===b.id?'selected':''}>${escA(b.nom+(b.variante?' · '+b.variante:''))}${b.ref?' · '+escA(b.ref):''}</option>`).join('')}</select>${!x.b&&LOTS_PROPOSES[x.sku]?`<button type="button" class="btn btn-xs btn-p" onclick="creerLotBoutique('${x.sku}')">＋ ${/^BO/.test(x.sku)?'Créer la fiche':'Créer le lot'}</button>`:''}</div>`:''}</div>
-      <div class="vb-n">${x.f&&x.f.nb!==null?`<button type="button" class="btn btn-xs btn-ghost" onclick="voirFabricable('${x.b.id}')">${n(x.f.nb)} fabricable${x.f.nb>1?'s':''}</button>`:''}${x.b&&x.pb.some(p=>/composition|quantité|matériau introuvable/.test(p))?`<button type="button" class="btn btn-xs btn-p" onclick="openBijModal('${x.b.id}')">Compléter</button>`:''}${x.b&&x.pb.some(p=>/^pièce (à remplacer|manquante)/.test(p))?`<button type="button" class="btn btn-xs btn-p" onclick="corrigerPiecesLot('${x.sku}')">Corriger les pièces</button>`:''}</div></div>`).join('')}
+      ${`<div class="vb-a"><button type="button" class="btn btn-xs ${x.b||x.mat?'btn-ghost':'btn-p'}" onclick="choisirPourSku('${x.sku}')">${x.b||x.mat?'Changer':'🔗 Choisir dans l\'app'}</button>${!x.b&&LOTS_PROPOSES[x.sku]?`<button type="button" class="btn btn-xs btn-ghost" onclick="creerLotBoutique('${x.sku}')">＋ ${/^BO/.test(x.sku)?'Créer la fiche':'Créer le lot'}</button>`:''}</div>`}</div>
+      <div class="vb-n">${x.f&&x.f.nb!==null?`<button type="button" class="btn btn-xs btn-ghost" onclick="voirFabricable('${x.b.id}')">${n(x.f.nb)} fabricable${x.f.nb>1?'s':''}</button>`:''}${x.b&&x.pb.some(p=>/composition|quantité|matériau introuvable/.test(p))?`<button type="button" class="btn btn-xs btn-p" onclick="openBijModal('${x.b.id}')">Compléter</button>`:''}${x.mat&&x.mode==='stock'?`<button type="button" class="btn btn-xs btn-p" onclick="relierSku('${x.sku}','mat','${x.mat.id}')">Vendre ce matériau</button>`:''}${x.b&&x.pb.some(p=>/^pièce (à remplacer|manquante)/.test(p))?`<button type="button" class="btn btn-xs btn-p" onclick="corrigerPiecesLot('${x.sku}')">Corriger les pièces</button>`:''}</div></div>`).join('')}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${aRelier.length?`<button class="btn btn-p" onclick="relierParReference()">🔗 Relier ${aRelier.length} fiche(s) par leur référence</button>`:''}
       <button class="btn btn-ghost" onclick="VERIF_TOUT=!VERIF_TOUT;renderBoutique()">${VERIF_TOUT?'Seulement les points à corriger':'Tout afficher'}</button></div></div></div>`;
 }
@@ -8763,8 +8857,8 @@ async function renderBoutique(force){
       <b>🔨 À la commande</b> et <b>🎨 Sur mesure</b> : toujours achetables ; chaque commande crée une production « en cours » qui réserve les matériaux.
       Le stock part tout seul à chaque mise en vente, vente ou suppression.</div>
     ${carteVerifBoutique()}
-    <div class="card"><div class="card-hd"><h2>Créations · ${relies.length}/${crea.length} reliées</h2></div><div class="card-bd" style="padding:0 6px">
-    ${produitsBoutique(crea).map(pr=>pr.fiches.length===1?ligneB(pr.fiches[0],b0=>b0.nom+(b0.variante?' · '+b0.variante:''),true):enteteGroupeB(pr)+pr.fiches.map(x=>ligneB(x,x0=>pr.o.valeurs(x0).join(' · '),false)).join('')+'</div>').join('')||'<div class="empty"><p>Aucune création à vendre.</p></div>'}</div></div>`;
+    <details class="card"><summary class="card-bd" style="cursor:pointer"><b>Voir par création</b> <span class="dim">· ${relies.length} reliée(s) sur ${crea.length}, mode de vente et stock envoyé</span></summary><div class="card-bd" style="padding:0 6px">
+    ${produitsBoutique(crea).map(pr=>pr.fiches.length===1?ligneB(pr.fiches[0],b0=>b0.nom+(b0.variante?' · '+b0.variante:''),true):enteteGroupeB(pr)+pr.fiches.map(x=>ligneB(x,x0=>pr.o.valeurs(x0).join(' · '),false)).join('')+'</div>').join('')||'<div class="empty"><p>Aucune création à vendre.</p></div>'}</div></details>`;
   function ligneB(b,titre,seule){ const v=vParId.get(b.shopify_variant_id), ok=aJour(b), m=modeVente(b);
       return `<div class="bt-l">
         <div class="bt-nom">${b.photo?`<img src="${b.photo}" alt="">`:'<span class="bt-ph">💎</span>'}<div><b>${escA(titre(b))}</b>
@@ -8927,7 +9021,7 @@ let LOTS={};
 const sauverLots = () => sbUpsertConfig('lots', LOTS);
 function libreBij(bijId, sauf=null){        // pièces finies réellement disponibles : produites − lots − vendues − mises en vente − prévues en drop
   const ps=PRODS.filter(x=>x.bij_id===bijId&&(!x.statut||x.statut==='produit')&&!(+x.qty>0&&horsVente(x)));
-  const net=ps.reduce((t,x)=>t+(+x.qty||0),0), places=ps.reduce((t,x)=>t+Object.values(lireMiseEnVente(x).lieux).reduce((u,q)=>u+(+q||0),0),0);
+  const net=ps.reduce((t,x)=>t+qProdReelle(x),0), places=ps.reduce((t,x)=>t+Object.values(lireMiseEnVente(x).lieux).reduce((u,q)=>u+(+q||0),0),0);
   const drops=DROPS.filter(d=>d.statut!=='en_ligne'&&d.id!==sauf).reduce((t,d)=>t+(d.items||[]).filter(i=>ps.some(x=>x.id===i.prod_id)).reduce((u,i)=>u+(+i.qty||0),0),0);
   return Math.max(0,net-venteTot(bijId).qty-places-drops-pieceDansBundles(bijId));
 }
@@ -9013,7 +9107,7 @@ function libresProd(p, sauf=null){
   const prevues=DROPS.filter(d=>d.statut!=='en_ligne'&&d.id!==sauf).reduce((t,d)=>t+(d.items||[]).filter(i=>i.prod_id===p.id).reduce((u,i)=>u+(+i.qty||0),0),0);
   // et jamais plus que le stock réel du bijou (pièces déjà vendues sans lieu, ex. au marché)
   const estP=x=>!x.statut||x.statut==='produit', autres=PRODS.filter(x=>x.bij_id===p.bij_id&&estP(x));
-  const prodB=autres.reduce((t,x)=>t+(+x.qty||0),0), placesB=autres.reduce((t,x)=>t+Object.values(lireMiseEnVente(x).lieux).reduce((u,q)=>u+(+q||0),0),0);
+  const prodB=autres.filter(x=>!(+x.qty>0&&horsVente(x))).reduce((t,x)=>t+qProdReelle(x),0), placesB=autres.reduce((t,x)=>t+Object.values(lireMiseEnVente(x).lieux).reduce((u,q)=>u+(+q||0),0),0);
   const prevuesB=DROPS.filter(d=>d.statut!=='en_ligne'&&d.id!==sauf).reduce((t,d)=>t+(d.items||[]).filter(i=>autres.some(x=>x.id===i.prod_id)).reduce((u,i)=>u+(+i.qty||0),0),0);
   const libreB=prodB-venteTot(p.bij_id).qty-placesB-prevuesB-pieceDansBundles(p.bij_id);
   return Math.max(0,Math.min((+p.qty||0)-places-prevues, libreB));
@@ -9023,14 +9117,14 @@ function libresProd(p, sauf=null){
 // où sont passées les pièces produites d'une fiche : sert à expliquer pourquoi le drop en demande encore
 function etatPieces(bijId, sauf){
   const ps=PRODS.filter(x=>x.bij_id===bijId&&estProduite(x)), pos=ps.filter(x=>+x.qty>0);
-  const places=pos.reduce((t,x)=>t+Object.values(lireMiseEnVente(x).lieux).reduce((u,q)=>u+(+q||0),0),0), net=ps.reduce((t,x)=>t+(horsVente(x)&&+x.qty>0?0:+x.qty||0),0)-venteTot(bijId).qty;
-  return { produites:pos.reduce((t,x)=>t+(+x.qty||0),0), cote:pos.filter(horsVente).reduce((t,x)=>t+(+x.qty||0),0), utilisees:pieceDansBundles(bijId)-ps.filter(x=>+x.qty<0).reduce((t,x)=>t+(+x.qty||0),0), vendues:venteTot(bijId).qty,
+  const places=pos.reduce((t,x)=>t+Object.values(lireMiseEnVente(x).lieux).reduce((u,q)=>u+(+q||0),0),0), net=ps.reduce((t,x)=>t+(horsVente(x)&&+x.qty>0?0:qProdReelle(x)),0)-venteTot(bijId).qty;
+  return { produites:pos.reduce((t,x)=>t+(+x.qty||0),0), cote:pos.filter(horsVente).reduce((t,x)=>t+(+x.qty||0),0), utilisees:pieceDansBundles(bijId)-ps.filter(x=>+x.qty<0).reduce((t,x)=>t+qProdReelle(x),0), vendues:venteTot(bijId).qty,
     placees:Math.max(0,Math.min(places,net)), autres:DROPS.filter(d=>d.statut!=='en_ligne'&&d.id!==sauf).reduce((t,d)=>t+(d.items||[]).filter(i=>pos.some(x=>x.id===i.prod_id)).reduce((u,i)=>u+(+i.qty||0),0),0) };
 }
 function motifPieces(e){ const l=[]; if(e.placees) l.push(`${n(e.placees)} déjà en vente`); if(e.utilisees) l.push(`${n(e.utilisees)} dans des bundles`); if(e.vendues) l.push(`${n(e.vendues)} vendue${e.vendues>1?'s':''}`); if(e.cote) l.push(`${n(e.cote)} mise${e.cote>1?'s':''} de côté`); if(e.autres) l.push(`${n(e.autres)} dans un autre drop`);
   return e.produites?`${n(e.produites)} produite${e.produites>1?'s':''}${l.length?' : '+l.join(', '):''}`:''; }
 // mêmes créations produites sous une autre fiche de la famille (ex. drop sur « Arête », production sur « Arête · Sardine »)
-function produitesAilleurs(b, sauf){ const r=racineDe(b).id; return BIJS.filter(x=>x.id!==b.id&&(racineDe(x).id===r||cleNom(x.nom)===cleNom(b.nom))&&!LOTS[x.id]).map(x=>({b:x,nb:libreBij(x.id,sauf)})).filter(x=>x.nb>0); }
+function produitesAilleurs(b, sauf){ const r=racineDe(b).id; return BIJS.filter(x=>x.id!==b.id&&x.parent_id!==b.id&&(racineDe(x).id===r||cleNom(x.nom)===cleNom(b.nom))&&!LOTS[x.id]).map(x=>({b:x,nb:libreBij(x.id,sauf)})).filter(x=>x.nb>0); }
 async function changerFicheDrop(dropId, de, vers){ const d=DROPS.find(x=>x.id===dropId); if(!d) return; const v=voulusDrop(d).map(x=>({...x})), i=v.findIndex(x=>x.bij_id===de); if(i<0) return;
   const deja=v.find(x=>x.bij_id===vers); if(deja){ deja.qty+=+v[i].qty||0; v.splice(i,1); } else v[i].bij_id=vers; d.voulus=v; remplirDrops(); await sauverDrops(); renderDrops(); toast('Fiche changée dans le drop ✓','ok'); }
 function voulusDrop(d){
@@ -9038,14 +9132,16 @@ function voulusDrop(d){
   const m=new Map(); (d.items||[]).forEach(i=>{ const b=PRODS.find(p=>p.id===i.prod_id)?.bij_id; if(b) m.set(b,(m.get(b)||0)+(+i.qty||0)); });
   return [...m].map(([bij_id,qty])=>({bij_id,qty}));
 }
+// un modèle sans couleur (« Arête ») compte aussi ses couleurs déjà produites (« Arête · Sardine »), sauf celles demandées à part dans le même drop
+const idsPourDrop = (voulus,id) => [id,...(getBij(id)?.variante||piecesDe(getBij(id)).length?[]:BIJS).filter(x=>x.parent_id===id&&!voulus.some(v=>v.bij_id===x.id)).map(x=>x.id)];
 function remplirDrops(){
   if(!PRODS.length||!BIJS.length) return false;      // données pas encore chargées : on ne touche à rien
   let change=false;
   DROPS.filter(d=>d.statut!=='en_ligne').sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999'))).forEach(d=>{
     const voulus=voulusDrop(d), items=[];
-    voulus.filter(v=>v.bij_id).forEach(v=>{ let reste=Math.min(+v.qty||0, libreBij(v.bij_id,d.id));
-      PRODS.filter(p=>p.bij_id===v.bij_id&&(!p.statut||p.statut==='produit')&&+p.qty>0&&!horsVente(p)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(p=>{
-        const q=Math.min(reste,libresProd(p,d.id)); if(q>0){ items.push({prod_id:p.id,qty:q}); reste-=q; } }); });
+    voulus.filter(v=>v.bij_id).forEach(v=>{ let total=+v.qty||0; idsPourDrop(voulus,v.bij_id).forEach(id=>{ let reste=Math.min(total, libreBij(id,d.id)); const av=reste;
+      PRODS.filter(p=>p.bij_id===id&&(!p.statut||p.statut==='produit')&&+p.qty>0&&!horsVente(p)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(p=>{
+        const q=Math.min(reste,libresProd(p,d.id)); if(q>0){ items.push({prod_id:p.id,qty:q}); reste-=q; } }); total-=av-reste; }); });
     if(!Array.isArray(d.voulus)||JSON.stringify(items)!==JSON.stringify(d.items||[])){ d.voulus=voulus; d.items=items; change=true; } });
   return change;
 }
@@ -9053,17 +9149,17 @@ function remplirDrops(){
 function lignesDrop(d){
   const prets=new Map(); (d.items||[]).forEach(i=>{ const b=PRODS.find(p=>p.id===i.prod_id)?.bij_id; if(b) prets.set(b,(prets.get(b)||0)+(+i.qty||0)); });
   const l=d.statut==='en_ligne'?[...prets].map(([bij_id,qty])=>({bij_id,qty})):voulusDrop(d);
-  return l.map(v=>{ const b=v.bij_id?getBij(v.bij_id):null, q=+v.qty||0, pret=b?Math.min(q,prets.get(b.id)||0):0, par=b?.parent_id?getBij(b.parent_id):null, manque=[];
+  return l.map(v=>{ const b=v.bij_id?getBij(v.bij_id):null, q=+v.qty||0, ids=b?(d.statut==='en_ligne'?[b.id]:idsPourDrop(l,b.id)):[], pret=b?Math.min(q,ids.reduce((t,i)=>t+(prets.get(i)||0),0)):0, par=b?.parent_id?getBij(b.parent_id):null, manque=[];
     if(!b) return {b:null, nom:v.nom||'Fiche supprimée', q, pret:0, manque:[{k:'fiche',t:'fiche à créer'}, ...(q?[{k:'prod',t:`${n(q)} à produire`,nb:q}]:[])]};
-    const cours=PRODS.filter(p=>p.bij_id===b.id&&p.statut==='en_cours'&&!p.perso).reduce((t,p)=>t+(+p.qty||0),0), f=FICHES_WIX[cleNom(racineDe(b).nom)];
-    const e=d.statut==='en_ligne'?null:etatPieces(b.id,d.id), deja=e?Math.min(q-pret,e.placees):0, faire=q-pret-deja, pieces=piecesDe(b);
+    const cours=PRODS.filter(p=>ids.includes(p.bij_id)&&p.statut==='en_cours'&&!p.perso).reduce((t,p)=>t+(+p.qty||0),0), f=FICHES_WIX[cleNom(racineDe(b).nom)];
+    const es=d.statut==='en_ligne'?[]:ids.map(i=>etatPieces(i,d.id)), e=es.length?es.reduce((t,x)=>Object.fromEntries(Object.keys(t).map(k=>[k,t[k]+x[k]]))):null, deja=e?Math.min(q-pret,Math.max(0,e.placees-DROPS.filter(x=>x.statut==='en_ligne').reduce((t,x)=>t+(x.items||[]).filter(i=>ids.includes(PRODS.find(p=>p.id===i.prod_id)?.bij_id)).reduce((u,i)=>u+(+i.qty||0),0),0))):0, faire=q-pret-deja, pieces=piecesDe(b);
     if(faire>0) manque.push({k:'prod',t:`${n(faire)} à ${pieces.length?'assembler':'produire'}${cours?` (${n(cours)} en cours)`:''}`,nb:faire});
     if(!(b.photo||par?.photo)) manque.push({k:'photo',t:'photo'});
     if(!prixPiece(b)) manque.push({k:'prix',t:'prix'});
     if(!(f?.envoye||f?.url)) manque.push({k:'texte',t:'texte de la fiche'});
     if(!b.shopify_variant_id) manque.push({k:'shop',t:'produit Shopify à relier'});
     if(poidsBij(b)==null) manque.push({k:'poids',t:'poids'});
-    return {b, nom:nomBij(b), q, pret, deja, manque, info:faire>0?motifPieces(e):'', ailleurs:faire>0?produitesAilleurs(b,d.id):[],
+    return {b, nom:nomBij(b), q, pret, deja, faire, cours, manque, info:faire>0?motifPieces(e):'', ailleurs:faire>0?produitesAilleurs(b,d.id):[],
       pieces:faire>0?pieces.map(i=>{ const c=getBij(i.bij_id), besoin=i.qty*faire, dispo=libreBij(c.id); return {c,besoin,dispo,reste:Math.max(0,besoin-dispo)}; }):[]}; });
 }
 function resumeManques(l){
@@ -9082,17 +9178,26 @@ function resteAFaire(){
   new Set([...cours.keys(),...drop.keys()]).forEach(id=>{ const b=getBij(id); if(!b) return; const q=Math.max(cours.get(id)||0,drop.get(id)||0), ps=piecesDe(b);
     if(!ps.length) return direct.set(id,q);
     assembler.push({b,q}); const prises={}; PRODS.filter(p=>p.bij_id===id&&+p.qty>0&&!estProduite(p)&&!p.perso).forEach(p=>Object.entries(compositionsPrises(p.id)||{}).forEach(([k,v])=>prises[k]=(prises[k]||0)+v));
-    ps.forEach(i=>plus(besoin,i.bij_id,i.qty*q-(prises[i.bij_id]||0))); });
+    ps.filter(i=>reglePiece(i.bij_id)==='stock').forEach(i=>plus(besoin,i.bij_id,i.qty*q-(prises[i.bij_id]||0))); });
   const pieces=[...new Set([...direct.keys(),...besoin.keys()])].map(id=>{ const pourB=besoin.get(id)||0, dispo=pourB?libreBij(id):0; return {b:getBij(id), pourB, dispo, seul:direct.get(id)||0, reste:(direct.get(id)||0)+Math.max(0,pourB-dispo)}; }).filter(x=>x.b&&(x.reste>0||x.pourB>0)).sort((a,b)=>b.reste-a.reste);
   return {assembler,pieces};
 }
 function carteResteAFaire(){
   const {assembler,pieces}=resteAFaire(), faire=pieces.filter(x=>x.reste>0); if(!assembler.length&&!faire.length) return '';
-  return `<details class="card reste-c" open><summary class="card-bd" style="cursor:pointer"><b>🧵 Reste à fabriquer</b> <span class="dim">· ${n(faire.reduce((t,x)=>t+x.reste,0))} pièce(s)${assembler.length?` et ${n(assembler.reduce((t,x)=>t+x.q,0))} bundle(s) à assembler`:''}</span></summary>
-    <div class="card-bd" style="padding-top:0">${pieces.map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px dashed var(--border);font-size:13px"><span style="flex:1;min-width:0">${escA(nomBij(x.b))}<span class="dim" style="display:block;font-size:11.5px">${[x.seul?`${n(x.seul)} à l'unité`:'',x.pourB?`${n(x.pourB)} pour des bundles, ${n(Math.min(x.dispo,x.pourB))} déjà prête(s)`:''].filter(Boolean).join(' · ')}</span></span>
-        ${x.reste?`<b>${n(x.reste)} à faire</b><button type="button" class="btn btn-xs btn-ghost" onclick="openProdModal('${x.b.id}')">＋ Production</button>`:'<span style="color:var(--green);font-weight:700">✓</span>'}</div>`).join('')}
-      ${assembler.map(x=>`<div style="display:flex;gap:8px;padding:5px 0;border-top:1px dashed var(--border);font-size:13px"><span style="flex:1">🎁 ${escA(nomBij(x.b))}</span><b>${n(x.q)} à assembler</b></div>`).join('')}</div></details>`;
+  const lg=(x,q,sous,ic)=>`<div class="dp-l">${x.photo||racineDe(x).photo?`<img src="${x.photo||racineDe(x).photo}" alt="">`:`<span class="ph">${ic}</span>`}<div class="dp-n"><b>${escA(nomBij(x))}</b><span class="dim">${sous}</span></div><div class="dp-e"><b>${n(q)} à faire</b><button type="button" class="btn btn-xs btn-p" onclick="noterFaite('${x.id}',${q})">✓ C'est fait</button></div></div>`;
+  return `<h3 class="dp-t" style="margin-top:0">À fabriquer</h3><div class="reste-c">${faire.map(x=>lg(x.b,x.reste,[x.seul?`${n(x.seul)} à l'unité`:'',x.pourB?`${n(x.pourB)} pour des bundles`:''].filter(Boolean).join(' · '),compoPure(x.b)?'🧩':'💎')).join('')}
+    ${assembler.map(x=>lg(x.b,x.q,'Bundle à assembler : '+piecesDe(x.b).map(i=>`${n(i.qty*x.q)} ${escA(nomBij(getBij(i.bij_id)))}`).join(', '),'🎁')).join('')}</div>`;
 }
+// réglage pièce par pièce : ce que veut dire « produite » pour une pièce aussi utilisée dans des bundles
+function cartePiecesBundles(){
+  const ids=new Map(); BIJS.forEach(b=>{ if(!PRODS.some(p=>p.bij_id===b.id&&+p.qty>0)) return; const nb=PRODS.filter(p=>p.bij_id===b.id&&+p.qty>0&&estProduite(p)).reduce((t,p)=>t+(+p.qty||0),0); piecesDe(b).forEach(i=>ids.set(i.bij_id,(ids.get(i.bij_id)||0)+i.qty*nb)); });
+  if(!ids.size) return ''; const fait=id=>PRODS.filter(p=>p.bij_id===id&&+p.qty>0&&estProduite(p)).reduce((t,p)=>t+(+p.qty||0),0);
+  return `<details class="card" style="margin-top:14px"><summary class="card-bd" style="cursor:pointer"><b>🎁 Les pièces de tes bundles</b> <span class="dim">· d'où elles viennent</span></summary><div class="card-bd" style="padding-top:0">
+    <p class="dim" style="font-size:12.5px;margin:0 0 6px">Quand tu notes « 10 arêtes produites », est-ce que celles de tes bundles sont dedans ?</p>
+    ${[...ids].map(([id,nb])=>{ const b=getBij(id), f=fait(id), g=reglePiece(id); return `<div class="dp-l"><span class="ph">${compoPure(b)?'🧩':'💎'}</span><div class="dp-n"><b>${escA(nomBij(b))}</b><span class="dim">${n(f)} notée${f>1?'s':''} produite${f>1?'s':''} · ${n(nb)} dans des bundles terminés → <b>${n(Math.max(0,stockFini(id)))} en stock</b></span></div>
+      <select aria-label="${escA(nomBij(b))}" onchange="changerReglePiece('${id}',this.value)" style="width:auto;max-width:190px;font-size:12px"><option value="part" ${g==='part'?'selected':''}>Non, elles sont en plus</option><option value="stock" ${g==='stock'?'selected':''}>Oui, elles sont dedans</option></select></div>`; }).join('')}</div></details>`;
+}
+async function changerReglePiece(id,v){ REGLES_PIECES={...REGLES_PIECES,[id]:v}; _repart=null; _mdp=null; _cpt=null; _prisCache.n=-1; await sbUpsertConfig('bundles_pieces',REGLES_PIECES); if(remplirDrops()) await sauverDrops(); renderRent(); toast('Réglage enregistré ✓','ok'); }
 // ── Pièces prises par une production de bundle : comparées à la composition, recalables d'un geste
 function ecartPieces(p){
   const b=getBij(p.bij_id), ps=piecesDe(b); if(!ps.length||!(+p.qty>0)) return null; const pr=compositionsPrises(p.id)||{};
@@ -9128,35 +9233,42 @@ async function recalerPieces(id){
     planifierSynchro(x.c.id); }
   _repart=null; _mdp=null; if(remplirDrops()) sauverDrops(); renderBij(); renderRent(); renderStock(); toast('Pièces recalées ✓','ok');
 }
+// noter une production terminée en un geste (depuis un drop ou « À fabriquer »)
+async function noterFaite(id,q){ const b=getBij(id); if(!b) return; const v=prompt(`Combien de « ${nomBij(b)} » viens-tu de terminer ?${(f=>f?`\nTu en as déjà noté ${f} : compte seulement les nouvelles.`:'')(PRODS.filter(p=>p.bij_id===id&&+p.qty>0&&estProduite(p)).reduce((t,p)=>t+(+p.qty||0),0))}`,String(q)); if(v===null) return; let nb=Math.round(+String(v).replace(',','.')||0); if(nb<1) return;
+  // les productions déjà en cours passent d'abord à « produit »
+  for(const p of PRODS.filter(x=>x.bij_id===id&&!estProduite(x)&&!x.perso&&+x.qty>0).sort((x,y)=>String(x.date||'').localeCompare(String(y.date||'')))){ if(!nb) break;
+    if(+p.qty<=nb){ if(await sbUpdate('productions',p.id,{statut:'produit'})){ p.statut='produit'; nb-=+p.qty; } }
+    else if(await sbUpdate('productions',p.id,{qty:p.qty-nb})){ p.qty-=nb; break; } }
+  if(nb>0){ const o={id:uid(),bij_id:id,qty:nb,date:today(),statut:'produit'}; if(!await sbInsert('productions',o)) return; PRODS.push(o); }
+  _repart=null; _mdp=null; _cpt=null; if(remplirDrops()) await sauverDrops(); if(document.getElementById('drops-body')?.offsetParent) renderDrops(); renderRent(); toast('Noté comme produit ✓','ok'); }
 function renderDrops(){
   const el=document.getElementById('drops-body'); if(!el) return;
   if(remplirDrops()) sauverDrops();
   const aVenir=DROPS.filter(d=>d.statut!=='en_ligne').sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999')));
   const passes=DROPS.filter(d=>d.statut==='en_ligne').sort((a,b)=>String(b.en_ligne_le||'').localeCompare(String(a.en_ligne_le||'')));
   const libres=PRODS.filter(p=>(!p.statut||p.statut==='produit')&&libresProd(p)>0).reduce((t,p)=>t+libresProd(p),0);
-  const carte=d=>{ const items=lignesDrop(d), fini=d.statut==='en_ligne', prevu=items.reduce((t,x)=>t+x.q,0), manques=fini?[]:resumeManques(items), prets=nbPiecesDrop(d);
-    const val=items.reduce((t,x)=>t+x.q*prixPiece(x.b),0), j=d.date?Math.round((new Date(d.date+'T12:00')-new Date(today()+'T12:00'))/864e5):null;
-    const quand=d.statut==='en_ligne'?`✅ en ligne depuis le ${new Date(d.en_ligne_le).toLocaleDateString('fr-FR')}`:j===null?'📝 date à choisir':j<0?`⏰ prévu le ${dateCourte(d.date)} (en retard)`:j===0?'🔥 aujourd\'hui':`📅 ${dateCourte(d.date)}${d.heure?' à '+d.heure:''} · dans ${j} jour${j>1?'s':''}`;
-    return `<div class="card drop-c ${d.statut==='en_ligne'?'drop-fait':''}"><div class="card-bd">
-      <div class="drop-hd"><div><b class="drop-nom">🚀 ${escA(d.nom)}</b><div class="dim" style="font-size:12px">${quand}</div></div>
-        <div class="drop-tot"><b>${fini?prets:prets+' / '+n(prevu)}</b> ${fini?'pièce(s)':'pièces prêtes'}<div class="dim">≈ ${eur(val)}</div></div></div>
+  const carte=d=>{ const items=lignesDrop(d), fini=d.statut==='en_ligne', prevu=items.reduce((t,x)=>t+x.q,0), prets=nbPiecesDrop(d), deja=items.reduce((t,x)=>t+(x.deja||0),0), val=items.reduce((t,x)=>t+x.q*prixPiece(x.b),0), j=d.date?Math.round((new Date(d.date+'T12:00')-new Date(today()+'T12:00'))/864e5):null;
+    const quand=fini?`En ligne depuis le ${new Date(d.en_ligne_le).toLocaleDateString('fr-FR')}`:j===null?'Date à choisir':j<0?`Prévu le ${dateCourte(d.date)}, en retard`:j===0?'C\'est aujourd\'hui':`${dateCourte(d.date)}${d.heure?' à '+d.heure:''}, dans ${j} jour${j>1?'s':''}`;
+    const nbFaire=x=>x.b?x.faire||0:x.q, faire=items.filter(x=>nbFaire(x)>0), ok=items.filter(x=>nbFaire(x)<=0), T=[['photo','Photo'],['prix','Prix'],['texte','Texte de la fiche'],['shop','Produit Shopify à relier'],['poids','Poids']], admin=T.map(([k,t])=>[k,t,items.filter(x=>x.manque.some(m=>m.k===k))]).filter(x=>x[2].length);
+    const lg=x=>{ const f=nbFaire(x), c=x.pret+(x.deja||0); return `<div class="dp-l ${f>0?'':'ok'}">${x.b?.photo?`<img src="${x.b.photo}" alt="">`:'<span class="ph">💎</span>'}<div class="dp-n"><b>${escA(x.nom)}</b>
+        <span class="dim">${x.b?`${n(x.q)} voulue${x.q>1?'s':''} · ${n(c)} faite${c>1?'s':''}${x.deja?` (dont ${n(x.deja)} déjà en vente)`:''}${x.cours?` · ${n(x.cours)} en cours`:''}`:'Pas encore de fiche dans l\'app'}</span>
+        ${f>0&&/:/.test(x.info||'')?`<span class="dim">Tes pièces : ${escA(x.info)}</span>`:''}
+        ${f>0?(x.ailleurs||[]).map(a=>`<span>Tu en as ${n(a.nb)} notée${a.nb>1?'s':''} « ${escA(nomBij(a.b))} » <button type="button" class="btn btn-xs btn-ghost" onclick="changerFicheDrop('${d.id}','${x.b.id}','${a.b.id}')">C'est la même</button></span>`).join(''):''}</div>
+        ${f>0?`<div class="dp-e"><b>${n(f)} à faire</b>${x.b?`<button type="button" class="btn btn-xs btn-p" onclick="noterFaite('${x.b.id}',${f})">✓ C'est fait</button>`:`<button type="button" class="btn btn-xs btn-ghost" onclick="formDrop('${d.id}')">Choisir la fiche</button>`}</div>`:'<div class="dp-e"><b class="v">✓ prêt</b></div>'}</div>`; };
+    if(fini) return `<div class="card drop-c drop-fait"><div class="card-bd"><b class="drop-nom">🚀 ${escA(d.nom)}</b> <span class="dim" style="font-size:12px">${quand} · ${n(prets)} pièce(s) · ≈ ${eur(val)}</span>
+      <div class="drop-items">${items.map(x=>`<span class="drop-it">${x.b?.photo?`<img src="${x.b.photo}" alt="">`:'💎'} ${escA(x.nom)} × ${n(x.q)}</span>`).join('')}</div>
+      <div class="drop-act"><button class="btn btn-xs btn-ghost" onclick="annoncerDrop('${d.id}')">📣 Posts</button><button class="btn btn-xs btn-red" onclick="supprimerDrop('${d.id}')">✕</button></div></div></div>`;
+    const fait=Math.min(prevu,prets+deja);
+    return `<div class="card drop-c"><div class="card-bd"><div class="drop-hd"><div><b class="drop-nom">🚀 ${escA(d.nom)}</b><div class="dim" style="font-size:12px">${quand} · ≈ ${eur(val)}</div></div><div class="drop-tot"><b style="font-size:17px">${n(fait)} / ${n(prevu)}</b><div class="dim">pièces faites</div></div></div>
+      <div class="dp-b"><i style="width:${prevu?Math.round(fait/prevu*100):0}%"></i></div>
       ${d.note?`<div class="dim" style="font-size:12px;margin:4px 0">${escA(d.note)}</div>`:''}
-      ${!fini&&items.length?`<div class="drop-res ${manques.length?'':'ok'}">${manques.length?`<b>Il manque</b> ${manques.join(' · ')}`:'✅ <b>Tout est prêt</b> pour la mise en ligne'}</div>`:''}
-      ${fini?`<div class="drop-items">${items.map(x=>`<span class="drop-it">${x.b?.photo?`<img src="${x.b.photo}" alt="">`:'💎'} ${escA(x.nom)} × ${n(x.q)}</span>`).join('')}</div>`
-        :`<div class="drop-liste">${items.map(x=>`<div class="drop-a">${x.b?.photo?`<img src="${x.b.photo}" alt="">`:'<span class="ph">💎</span>'}<div><b>${escA(x.nom)}</b> <span class="dim">${n(x.pret)} / ${n(x.q)} prête(s)${x.deja?` · ${n(x.deja)} déjà en vente`:''}</span>
-          ${x.info?`<div class="dim" style="font-size:11.5px">${escA(x.info)}</div>`:''}
-          ${(x.ailleurs||[]).map(a=>`<div style="font-size:12px;margin-top:3px">${n(a.nb)} prête(s) sous « ${escA(nomBij(a.b))} » <button type="button" class="btn btn-xs btn-ghost" onclick="changerFicheDrop('${d.id}','${x.b.id}','${a.b.id}')">Prendre cette fiche</button></div>`).join('')}
-          ${(x.pieces||[]).length?`<div class="dim" style="font-size:11.5px;margin-top:3px">🧩 ${x.pieces.map(i=>`${escA(nomBij(i.c))} : ${n(Math.min(i.besoin,i.dispo))} / ${n(i.besoin)}${i.reste?` <b style="color:var(--orange)">(${n(i.reste)} à faire)</b>`:' ✓'}`).join(' · ')}</div>`:''}
-          <div class="drop-m">${x.manque.map(m=>{ const go=actionManque(m.k,x.b); return go?`<button type="button" onclick="${go}">${escA(m.t)}</button>`:`<span>${escA(m.t)}</span>`; }).join('')||`<span class="ok">${x.deja&&!x.pret?'✓ déjà en vente':'✓ prêt'}</span>`}</div></div></div>`).join('')||'<span class="dim">Aucun article : ✎ pour en ajouter</span>'}</div>`}
-      <div class="drop-act">${d.statut==='en_ligne'?`<button class="btn btn-xs btn-ghost" onclick="annoncerDrop('${d.id}')">📣 Posts</button>`:`
-        <button class="btn btn-xs btn-ghost" onclick="formDrop('${d.id}')">✎ Modifier</button>
-        <button class="btn btn-xs btn-ghost" onclick="annoncerDrop('${d.id}')" title="Ajoute au calendrier des posts : teasing avant, annonce le jour J">📣 Annoncer</button>
-        <button class="btn btn-xs btn-ghost" onclick="visuelDrop('${d.id}')" title="Image prête à poster (story et post carré)">🎨 Visuel</button>
-        <button class="btn btn-xs btn-ghost" onclick="ficheDrop('${d.id}')" title="Liste imprimable pour préparer le drop">🖨 Fiche</button>
-        <button class="btn btn-xs btn-p" onclick="mettreEnLigneDrop('${d.id}')" ${prets||items.some(x=>x.deja)?'':'disabled title="Aucune pièce prête pour le moment"'}>🚀 Mettre en ligne</button>`}
-        <button class="btn btn-xs btn-red" onclick="supprimerDrop('${d.id}')">✕</button></div></div></div>`; };
-  el.innerHTML=carteResteAFaire()+`<div class="card"><div class="card-bd" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <div style="flex:1;min-width:200px"><b>Prépare tes mises en ligne</b><div class="dim" style="font-size:12px">${n(libres)} pièce(s) produite(s) pas encore en ligne ni prévue(s) dans un drop. Choisis tes articles, même pas encore produits : le drop te dit ce qu'il manque, et se remplit tout seul quand tu enregistres une production.</div></div>
+      ${!items.length?'<p class="dim">Aucun article : touche « Modifier » pour en ajouter.</p>':''}
+      ${faire.length?`<h3 class="dp-t">À fabriquer</h3>${faire.map(lg).join('')}`:''}${ok.length?`<h3 class="dp-t">Prêt</h3>${ok.map(lg).join('')}`:''}
+      ${admin.length?`<details class="dp-a"><summary>À compléter avant la mise en ligne <span class="dim">· ${admin.map(([,t,l])=>`${t} (${l.length})`).join(', ')}</span></summary>${admin.map(([k,t,l])=>`<div><b>${t}</b><span class="drop-m">${l.map(x=>`<button type="button" onclick="${actionManque(k,x.b)}">${escA(x.nom)}</button>`).join('')}</span></div>`).join('')}</details>`:''}
+      <div class="drop-act" style="margin-top:10px"><button class="btn btn-xs btn-ghost" onclick="formDrop('${d.id}')">✎ Modifier</button><button class="btn btn-xs btn-ghost" onclick="annoncerDrop('${d.id}')">📣 Annoncer</button><button class="btn btn-xs btn-ghost" onclick="visuelDrop('${d.id}')">🎨 Visuel</button><button class="btn btn-xs btn-ghost" onclick="ficheDrop('${d.id}')">🖨 Fiche</button>
+        <button class="btn btn-xs btn-p" onclick="mettreEnLigneDrop('${d.id}')" ${prets||deja?'':'disabled title="Aucune pièce prête pour le moment"'}>🚀 Mettre en ligne</button><button class="btn btn-xs btn-red" onclick="supprimerDrop('${d.id}')" aria-label="Supprimer le drop">✕</button></div></div></div>`; };
+  el.innerHTML=`<div class="card"><div class="card-bd" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px"><b>Tes mises en ligne</b><div class="dim" style="font-size:12px">Un drop, c'est une liste d'articles à mettre en ligne le même jour. Tout ce que tu notes « produit » le remplit tout seul.</div></div>
       <button class="btn btn-p" onclick="formDrop()">＋ Nouveau drop</button></div></div>
     ${aVenir.map(carte).join('')||'<div class="empty"><div class="empty-icon">🚀</div><p>Aucun drop prévu.</p></div>'}
     ${passes.length?`<div class="home-titre" style="margin-top:14px">Drops passés</div>${passes.slice(0,6).map(carte).join('')}`:''}`;
@@ -9164,7 +9276,7 @@ function renderDrops(){
 function formDrop(id){
   const d=DROPS.find(x=>x.id===id)||{items:[]};
   const vv=voulusDrop(d), choix=new Map(vv.filter(v=>v.bij_id).map(v=>[v.bij_id,+v.qty||0]));
-  const crea=BIJS.filter(b=>choix.has(b.id)||(!compoPure(b)&&!b.no_sell))
+  const crea=BIJS.filter(b=>choix.has(b.id)||(!compoPure(b)&&!b.no_sell&&!FICHES_MAT[b.id]))
     .sort((a,b)=>(choix.has(b.id)?1:0)-(choix.has(a.id)?1:0)||String(a.nom).localeCompare(String(b.nom),'fr')||String(a.variante||'').localeCompare(String(b.variante||''),'fr'));
   modalVolante('m-drop',`<div class="modal-title">🚀 ${d.id?'Modifier le drop':'Nouveau drop'}</div>
     <div class="fg"><label>Nom du drop</label><input id="dr-nom" value="${escA(d.nom||'')}" placeholder="ex. Drop d'automne, Collection Noël…"></div>
@@ -9296,7 +9408,7 @@ async function annoncerDrop(id){
 function toutProd(){ PROD_TOUT_OUVERT=!PROD_TOUT_OUVERT; const b=document.getElementById('bt-tout-prod'); if(b) b.textContent=PROD_TOUT_OUVERT?'⊖ Détails':'⊕ Détails'; renderRent(); }
 function toggleProdDetail(id) {
   const el=document.getElementById(id);
-  if(el) el.style.display=el.style.display==='none'?'table-row':'none';
+  if(el) el.style.display=el.style.display==='none'?(el.tagName==='TR'?'table-row':'block'):'none';
 }
 
 // ── Mise en vente des productions réalisées (boutique en ligne, point de vente physique…) ──
@@ -9608,12 +9720,8 @@ function renderRent() {
       const l=lireMiseEnVente(p).lieux; const en=+l['Boutique en ligne']||0; qLigne+=en; vLigne+=en*prixDe(b);
       qAilleurs+=Object.entries(l).filter(([k])=>k!=='Boutique en ligne').reduce((t,[,v])=>t+(+v||0),0); });
     Object.values(parBij).forEach(({b,q})=>{ if(compoPure(b)) return; const st=Math.max(0,q-venteTot(b.id).qty-pieceDansBundles(b.id)); qStock+=st; vStock+=st*prixDe(b); cStock+=st*coutBijou(b); });
-    rsEl.className='stats stats-prod';
-    rsEl.innerHTML=`
-      <div class="stat pur"><div class="v">${n(qProd)}</div><div class="l">pièces produites</div><div class="s">≈ ${eur(vProd)} au prix de vente</div></div>
-      <div class="stat grn"><div class="v">${n(qStock)}</div><div class="l">en stock</div><div class="s">valeur ≈ ${eur(vStock)} · coût mat. ${eur(cStock)}</div></div>
-      <div class="stat pur"><div class="v">${n(qLigne)}</div><div class="l">dispo boutique en ligne</div><div class="s">≈ ${eur(vLigne)}</div></div>
-      <div class="stat"><div class="v">${n(qAilleurs)}</div><div class="l">en point de vente / dépôts</div><div class="s">${qEnc?'🔧 '+n(qEnc)+' en cours de fabrication':'rien en cours'}${qHV?' · 🚫 '+n(qHV)+' hors vente / compositions':''}</div></div>`;
+    rsEl.className=''; rsEl.innerHTML=`<details class="card pr-val"><summary class="card-bd" style="cursor:pointer"><b>${n(qProd)}</b> faites · <b>${n(qStock)}</b> en stock · <b>${n(qLigne)}</b> en boutique${qEnc?` · <b>${n(qEnc)}</b> en cours`:''} <span class="dim">· valeur</span></summary>
+      <div class="card-bd" style="padding-top:0;font-size:13px">Stock ≈ <b>${eur(vStock)}</b> au prix de vente, ${eur(cStock)} de matériaux · en boutique ≈ ${eur(vLigne)}${qAilleurs?` · ${n(qAilleurs)} en point de vente`:''}${qHV?` · ${n(qHV)} mises de côté ou compositions`:''}</div></details>`;
   }
   // ── Productions : regroupées par bijou, avec recherche, filtre et tri
   const estProd=p=>!p.statut||p.statut==='produit';
@@ -9635,7 +9743,7 @@ function renderRent() {
   let liste=Object.values(groupes).map(g=>{
     const qProd=g.lignes.filter(p=>estProd(p)&&+p.qty>0).reduce((t,p)=>t+(+p.qty||0),0);
     const qHV=g.lignes.filter(p=>estProd(p)&&+p.qty>0&&horsVente(p)).reduce((t,p)=>t+(+p.qty||0),0);
-    const qLot=pieceDansBundles(g.b.id)-g.lignes.filter(p=>estProd(p)&&+p.qty<0).reduce((t,p)=>t+(+p.qty||0),0);
+    const qLot=pieceDansBundles(g.b.id)-g.lignes.filter(p=>estProd(p)&&+p.qty<0).reduce((t,p)=>t+qProdReelle(p),0);
     const qEnc=g.lignes.filter(p=>!estProd(p)).reduce((t,p)=>t+(+p.qty||0),0);
     const vt=venteTot(g.b.id), cout=coutBijou(g.b), pvAff=g.b.pv||prixMin(g.b);
     const derniere=g.lignes.reduce((d,p)=>String(p.date||'')>d?String(p.date||''):d,'');
@@ -9664,23 +9772,16 @@ function renderRent() {
   } else {
     const ouvrirTout=PROD_TOUT_OUVERT||!!flt||!!q;
     prodHtml=`<div class="dim" style="font-size:11px;margin:0 0 6px">${liste.length} bijou${liste.length>1?'x':''} · ${liste.reduce((t,g)=>t+g.lignesVues.length,0)} production(s)</div>`
-      +'<div class="tbl-wrap"><table><thead><tr><th>Bijou</th><th>Réf.</th><th>Produits</th><th>Mis en vente</th><th>Vendus</th><th>En stock</th><th>Coût mat.</th><th>PV unit.</th><th>Marge</th></tr></thead><tbody>';
+      +'<div class="pr-liste">';
     liste.forEach(g=>{
-      const {b}=g, bijId=b.id;
-      prodHtml+=`<tr style="cursor:pointer" onclick="toggleProdDetail('pd_${bijId}')">
-        <td style="font-size:12px;font-weight:600">${b.nom}${b.variante?' · '+b.variante:''}<div class="dim" style="font-weight:400;font-size:10px">${g.derniere?'dernière : '+g.derniere:''}</div></td>
-        <td class="ref">${b.ref||'--'}</td>
-        <td><b>${n(g.qProd)}</b>${g.qEnc?` <span class="badge bp" title="En cours">🔧 ${n(g.qEnc)}</span>`:''}${g.qLot?` <span class="badge bm" title="Pièces utilisées dans des lots ou d'autres créations">${g.b.is_mat?'🧩':'🎁'} −${n(g.qLot)}</span>`:''}${g.qHV?` <span class="badge bm" title="Hors vente : vitrine, prototype…">🚫 ${n(g.qHV)}</span>`:''}</td>
-        <td>${(()=>{ const t={}; g.lignes.forEach(p=>Object.entries(lireMiseEnVente(p).lieux).forEach(([l,qq])=>t[l]=(t[l]||0)+(+qq||0)));
-          const e=Object.entries(t).filter(([,qq])=>qq>0); return e.length?e.map(([l,qq])=>`<span title="${l}">${iconeLieu(l)} ${n(qq)}</span>`).join(' '):'<span class="dim">--</span>'; })()}</td>
-        <td style="color:var(--green)">${n(g.vendus)}</td>
-        <td><b style="color:${g.stock<0?'var(--red)':g.stock===0?'var(--muted)':'var(--green)'}">${n(g.stock)}</b></td>
-        <td class="dim">${g.cout>0?eur(g.cout):'--'}</td>
-        <td style="color:var(--purple);font-weight:600">${g.pvAff?eur(g.pvAff):'<span class="dim">--</span>'}</td>
-        <td>${g.marge!==null?`<span class="badge ${g.marge>=30?'bgn':g.marge>=10?'bp':'br'}">${g.marge}%</span>`:'<span class="dim">--</span>'}</td>
-      </tr>
-      <tr id="pd_${bijId}" style="display:${ouvrirTout?'table-row':'none'}">
-        <td colspan="9" style="padding:0">
+      const {b}=g, bijId=b.id, lieux={}; g.lignes.forEach(p=>Object.entries(lireMiseEnVente(p).lieux).forEach(([l,qq])=>lieux[l]=(lieux[l]||0)+(+qq||0)));
+      const enV=Object.values(lieux).reduce((t,x)=>t+x,0), drop=DROPS.filter(d=>d.statut!=='en_ligne').reduce((t,d)=>t+(d.items||[]).filter(i=>g.lignes.some(p=>p.id===i.prod_id)).reduce((u,i)=>u+(+i.qty||0),0),0), libre=Math.max(0,g.stock-enV-drop), ps=piecesDe(b);
+      const ou=[drop&&`${n(drop)} dans un drop`,enV&&`${n(enV)} en vente`,libre&&`${n(libre)} à placer`,g.vendus&&`${n(g.vendus)} vendue${g.vendus>1?'s':''}`,g.qLot&&`${n(g.qLot)} dans des bundles`,g.qHV&&`${n(g.qHV)} de côté`].filter(Boolean);
+      prodHtml+=`<div class="pr-l"><button type="button" class="pr-h" onclick="toggleProdDetail('pd_${bijId}')">${b.photo||racineDe(b).photo?`<img src="${b.photo||racineDe(b).photo}" alt="" loading="lazy">`:`<span class="ph">${compoPure(b)?'🧩':'💎'}</span>`}
+        <span class="pr-n"><b>${escA(nomBij(b))}</b><span class="dim">${g.qProd?`${n(g.qProd)} faite${g.qProd>1?'s':''}${ou.length?' : '+ou.join(', '):''}`:'rien de terminé'}</span>${g.qEnc?`<span class="pr-c">🔧 ${n(g.qEnc)} en cours</span>`:''}</span>
+        <span class="pr-s"><b style="color:${g.stock<0?'var(--red)':g.stock===0?'var(--muted)':'var(--green)'}">${n(g.stock)}</b><small>en stock</small></span></button>
+      <div id="pd_${bijId}" class="pr-d" style="display:${ouvrirTout?'block':'none'}">
+          <div class="dim" style="font-size:12px;padding:6px 10px 0">${escA(b.ref||'')} · matériaux ${g.cout>0?eur(g.cout):'--'} · prix ${g.pvAff?eur(g.pvAff):'--'}${g.marge!==null?` · marge ${g.marge} %`:''}${ps.length?`<br>Contient : ${ps.map(i=>`${n(i.qty)} ${escA(nomBij(getBij(i.bij_id)))}`).join(', ')}`:''}</div>
           <div style="padding:6px 10px;background:var(--purpleP)">
             ${g.lignesVues.map(p=>`
               <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;font-size:12px">
@@ -9692,15 +9793,13 @@ function renderRent() {
                 ${dropDeProd(p.id)?`<span class="badge bp" title="Prévue dans ce drop" style="cursor:pointer" onclick="event.stopPropagation();goTabNom('bij');switchCreatTab('drops')">🚀 ${escA(dropDeProd(p.id).nom)}${dropDeProd(p.id).date?' · '+dateCourte(dropDeProd(p.id).date):''}</span>`:''}
                 ${pasEnLigne(p)&&!dropDeProd(p.id)&&libresProd(p)>0?`<button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();ajouterAuDrop('${p.id}')" title="Prévoir ces pièces dans un drop (mise en ligne groupée)">🚀 Drop</button>`:''}
                 ${aVendre(p)?`<button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();openEditProd('${p.id}')" title="Indiquer où ces pièces sont mises en vente">📍 Mettre en vente</button>`:''}
+                ${!estProd(p)&&!p.perso&&+p.qty>0?`<button class="btn btn-xs btn-p" onclick="event.stopPropagation();noterFaite('${p.bij_id}',${+p.qty})">✓ C'est fait</button>`:''}
                 <button class="btn btn-xs btn-ghost" onclick="event.stopPropagation();openEditProd('${p.id}')">✎ Modifier</button>
                 <button class="btn btn-xs btn-red" onclick="event.stopPropagation();delProd('${p.id}')">✕</button>
-                ${lignePieces(p)}
               </div>`).join('')}
-          </div>
-        </td>
-      </tr>`;
+          </div></div></div>`;
     });
-    prodHtml+='</tbody></table></div>';
+    prodHtml+='</div>';
   }
   if(misesDeCote.length){
     misesDeCote.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
@@ -9720,7 +9819,8 @@ function renderRent() {
           <button class="btn btn-xs btn-red" onclick="delProd('${p.id}')">✕</button></div>`; }).join('')}
     </div>`;
   }
-  prodHtml = renderPersoAFaire() + carteResteAFaire() + prodHtml;
+  const afaire=!flt&&!q?renderPersoAFaire()+carteResteAFaire():'';
+  prodHtml = (afaire?afaire:'') + (PRODS.length?'<h3 class="dp-t">Ce qui est fait</h3>':'') + prodHtml + (!flt&&!q?cartePiecesBundles():'');
   setTimeout(majBadgesOnglets,0);
   // Écrire dans les deux containers (prod-list-body peut ne pas exister)
   ['prod-list-body','creat-prod-list-body'].forEach(id=>{
