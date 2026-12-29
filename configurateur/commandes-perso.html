@@ -27,7 +27,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .filtre { display: flex; gap: 6px; flex-wrap: wrap; padding: 12px; border-bottom: 1px solid var(--ligne); }
 .filtre button { border: 1px solid var(--ligne-forte); background: none; border-radius: 999px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
 .filtre button[aria-pressed="true"] { background: var(--prune); color: var(--creme); }
-.dem { display: grid; gap: 2px; padding: 12px 14px; border-bottom: 1px solid var(--ligne); cursor: pointer; }
+.droite { min-width: 0; } .cadre3d { height: 300px; margin: 20px auto 0; width: calc(100% - 40px); max-width: 210mm; border-radius: 16px; overflow: hidden; background: var(--prune); } .cadre3d iframe { width: 100%; height: 100%; border: 0; display: block; }
+.dem > div { min-width: 0; display: grid; gap: 2px; } .dem .vg { display: block; width: 64px; height: 64px; border-radius: 10px; background: #fff; } .vg img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.aide { padding: 12px 14px; font-size: 13px; color: var(--prune-doux); border-bottom: 1px solid var(--ligne); display: grid; gap: 8px; } .aide button { justify-self: start; border: 1px solid var(--ligne-forte); background: none; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.dem { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--ligne); cursor: pointer; }
 .dem:hover { background: var(--creme); }
 .dem.actif { background: var(--creme); box-shadow: inset 4px 0 0 var(--prune); }
 .dem b { font: 600 14px var(--f-titre); }
@@ -72,7 +75,7 @@ td.ref { font: 600 9.5pt var(--f-titre); white-space: nowrap; }
 @media print {
   @page { size: A4; margin: 0; }
   body { background: #fff; }
-  .barre, .liste, .outils, .alerte, .connexion { display: none !important; }
+  .barre, .liste, .cadre3d, .outils, .alerte, .connexion { display: none !important; }
   .app { display: block; } .vue { padding: 0; display: block; }
   .doc { box-shadow: none; width: 210mm; min-height: 0; }
   .doc.sans-fiche .fiche { display: none; }
@@ -107,14 +110,15 @@ td.ref { font: 600 9.5pt var(--f-titre); white-space: nowrap; }
     <div class="filtre" id="filtre"></div>
     <div id="demandes"></div>
   </aside>
+  <div class="droite"><div class="cadre3d" id="cadre3d" hidden></div>
   <section class="vue" id="vue">
     <p style="color:var(--prune-doux)">Choisis une demande dans la liste.</p>
-  </section>
+  </section></div>
 </div>
 
 <script type="module">
 import { lignesCommande, lignesCommandeBundle, construireLettres, estLettres, listerDemandes, majDemande, chargerModeleBoutique, chargerCatalogueBoutique,
-         chargerFermoirsBoutique, resoudreDefauts, modeleDemo, chargerBijouxBoutique, bijouBreloque, completerCatalogue, chargerLiens, definirLiensFormes, appliquerLienModele } from './bead-core.js?v=17c1c74c';
+         chargerFermoirsBoutique, resoudreDefauts, modeleDemo, chargerBijouxBoutique, bijouBreloque, completerCatalogue, chargerLiens, definirLiensFormes, appliquerLienModele } from './bead-core.js?v=36669937';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, INFOS_ATELIER } from './perles-config.js?v=b2c9a685';
 const raisonConnexion = e => /invalid login/i.test(e.message) ? 'e-mail ou mot de passe incorrect'
   : /not confirmed/i.test(e.message) ? 'adresse e-mail pas encore confirmée (Supabase › Authentication › Users)'
@@ -126,7 +130,7 @@ const euros = n => (+n || 0).toLocaleString('fr-FR', { style: 'currency', curren
 const date = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
 const STATUTS = { nouvelle: 'Nouvelle', validee: 'Validée', en_creation: 'En création', envoyee: 'Envoyée', annulee: 'Annulée' };
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-let demandes = [], filtre = 'tout', courante = null, catalogue = null, fermoirs = null, bijoux = [];
+let demandes = [], filtre = 'payees', payees = new Map(), courante = null, catalogue = null, fermoirs = null, bijoux = [];
 let PHOTOS = {}, liensLus = false;   // réf. de fiche → photo (ta miniature 3D ou ta photo), en vignette sur le bon de commande / la facture
 
 async function demarrer() {
@@ -137,6 +141,9 @@ async function demarrer() {
   if (!ok) return;
   try { demandes = await listerDemandes(sb); }
   catch (e) { $('#vue').innerHTML = `<p class="alerte">Lecture impossible : ${esc(e.message)}. As-tu lancé la partie 4 de sql-modeles-3d.sql avec ton identifiant ?</p>`; return; }
+  // payée = Shopify a envoyé la commande : une production porte son n° et celui de la commande
+  try { const { data } = await sb.from('productions').select('*').not('perso', 'is', null);
+    for (const p of data || []) { const x = payees.get(p.perso) || { commande: '', reste: 0, nb: 0 }; x.commande ||= p.perso_commande || ''; x.nb++; if (p.statut === 'en_cours') x.reste++; payees.set(p.perso, x); } } catch { /* sans productions */ }
   [catalogue, fermoirs, bijoux] = await Promise.all([chargerCatalogueBoutique(sb).catch(() => []), chargerFermoirsBoutique(sb).catch(() => []),
     chargerBijouxBoutique(sb).catch(() => [])]);
   catalogue = completerCatalogue(catalogue, bijoux);
@@ -145,8 +152,9 @@ async function demarrer() {
   rendreListe();
   // ouverture directe depuis l'app de gestion : commandes-perso.html?numero=BN-P-2026-0042
   const voulu = new URLSearchParams(location.search).get('numero');
-  const d0 = (voulu && demandes.find(d => d.numero === voulu)) || demandes[0];
-  if (d0) ouvrir(d0.id);
+  const d0 = (voulu && demandes.find(d => d.numero === voulu)) || demandes.find(estPayee);
+  if (d0) { if (!estPayee(d0)) filtre = 'attente'; ouvrir(d0.id); } else $('#vue').innerHTML = '<p style="color:var(--prune-doux)">Aucune commande sur mesure payée pour le moment.</p>';
+  dessiner();
 }
 $('#connexion').addEventListener('submit', async e => {
   e.preventDefault();
@@ -157,24 +165,60 @@ $('#connexion').addEventListener('submit', async e => {
 });
 $('#btSortie').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
 
-function rendreListe() {
-  $('#filtre').innerHTML = ['tout', ...Object.keys(STATUTS)].map(k => {
-    const n = k === 'tout' ? demandes.length : demandes.filter(d => d.statut === k).length;
-    return `<button data-f="${k}" aria-pressed="${filtre === k}">${k === 'tout' ? 'Toutes' : STATUTS[k]} · ${n}</button>`;
-  }).join('');
-  $$('#filtre button').forEach(b => b.addEventListener('click', () => { filtre = b.dataset.f; rendreListe(); }));
-  const vis = demandes.filter(d => filtre === 'tout' || d.statut === filtre);
-  $('#demandes').innerHTML = vis.map(d => `
-    <div class="dem ${courante?.id === d.id ? 'actif' : ''}" data-id="${d.id}">
-      <b>${esc(d.numero)}${d.client?.nom ? ' · ' + esc(d.client.nom) : ''}</b>
-      <span><span>${date(d.created_at)}</span><span>${euros(d.total)}</span></span>
-      <span><span>${esc(d.modele_slug || '')}</span><span class="statut">${STATUTS[d.statut] || d.statut}</span></span>
-    </div>`).join('') || '<p style="padding:14px;color:var(--prune-doux)">Aucune demande.</p>';
-  $$('#demandes .dem').forEach(el => el.addEventListener('click', () => ouvrir(el.dataset.id)));
+const estPayee = d => payees.has(d.numero) || (d.statut && d.statut !== 'nouvelle' && d.statut !== 'annulee');
+/* nom de chaque pièce : la fiche ou l'idée si elle est prise telle quelle, « Petit poisson personnalisé » si une perle change */
+const NOMS_MODELES = { 'poisson-sardine': 'Petit poisson', arete: 'Petite arête', chainmail: 'Breloque chainmail', argile: 'Breloque argile', lettres: 'Breloque lettres', 'perle-culture': 'Breloque perle de culture' };
+function nomsDe(d) {
+  if (Array.isArray(d.choix?.noms) && d.choix.noms.length) return d.choix.noms;
+  const brs = d.choix?.breloques || (d.modele_slug || '').split('+').filter(Boolean).map(x => ({ modele: x }));
+  const lignes = String(d.lignes?.note || '').split('\n'), plusieurs = brs.length > 1;
+  return brs.map((b, i) => { const base = NOMS_MODELES[b.modele] || b.modele, l = lignes.find(x => plusieurs ? x.startsWith('B' + (i + 1) + ' ·') : /Modèle : /.test(x)) || '', change = /\b(dos|ventre|queue|t[êe]te|yeux|bouche)\b[^·—:]*:/i.test(l), m = !change && l.match(/Modèle : ([^—\n]+)/);
+    return m ? m[1].trim() : /poisson|arete/.test(b.modele) ? base + (/ar[êe]te/i.test(base) ? ' personnalisée' : ' personnalisé') : base; });
 }
+const etatTxt = d => { const p = payees.get(d.numero); return p ? (p.reste ? 'À fabriquer' : 'Fabriquée') : estPayee(d) ? STATUTS[d.statut] : 'Non payée'; };
+const VIGN = new Map();
+function rendreListe() {
+  const G = { payees: demandes.filter(estPayee), attente: demandes.filter(d => !estPayee(d)) };
+  $('#filtre').innerHTML = [['payees', 'Payées'], ['attente', 'Non payées']].map(([k, t]) => `<button data-f="${k}" aria-pressed="${filtre === k}">${t} · ${G[k].length}</button>`).join('');
+  $$('#filtre button').forEach(b => b.addEventListener('click', () => { filtre = b.dataset.f; rendreListe(); dessiner(); }));
+  const vis = G[filtre], vieilles = G.attente.filter(d => Date.now() - new Date(d.created_at) > 60 * 864e5);
+  $('#demandes').innerHTML = (filtre === 'attente' ? `<div class="aide">Mises au panier, mais pas payées. La fiche est gardée pour que le paiement retrouve les bonnes perles ; elle ne contient aucune donnée de la cliente.
+      ${vieilles.length ? `<button type="button" id="btVider">Supprimer celles de plus de 60 jours (${vieilles.length})</button>` : ''}</div>` : '') + (vis.map(d => { const p = payees.get(d.numero); return `
+    <div class="dem ${courante?.id === d.id ? 'actif' : ''}" data-id="${d.id}">
+      <span class="vg" data-vg="${esc(d.id)}">${VIGN.get(d.id) ? `<img src="${VIGN.get(d.id)}" alt="">` : ''}</span>
+      <div><b>${esc(nomsDe(d).join(', ') || d.numero)}</b>
+      <span><span>${esc(d.numero)}${p?.commande ? ' · commande ' + esc(p.commande) : ''}</span></span>
+      <span><span>${date(d.created_at)}</span><span class="statut">${esc(etatTxt(d))}</span></span></div>
+    </div>`; }).join('') || `<p style="padding:14px;color:var(--prune-doux)">${filtre === 'payees' ? 'Aucune commande payée pour le moment.' : 'Rien en attente.'}</p>`);
+  $$('#demandes .dem').forEach(el => el.addEventListener('click', () => ouvrir(el.dataset.id)));
+  $('#btVider')?.addEventListener('click', async () => {
+    if (!confirm(`Supprimer ${vieilles.length} personnalisation(s) jamais payée(s), de plus de 60 jours ? Leurs liens de reprise ne marcheront plus.`)) return;
+    const { data, error } = await sb.from('demandes_perso').delete().in('id', vieilles.map(d => d.id)).select('id');
+    if (error || !data?.length) return alert('Suppression refusée par la base' + (error ? ' : ' + error.message : '. Rien n\'a été effacé.'));
+    const ids = new Set(data.map(x => x.id)); demandes = demandes.filter(d => !ids.has(d.id)); rendreListe();
+  });
+}
+/* 3D : le configurateur, en vue seule, dessine la personnalisation (grande vue et vignettes) */
+let cadre3D = null;
+function vue3D() {
+  return cadre3D ||= new Promise(ok => { const f = document.createElement('iframe'); f.id = 'vue3dAtelier'; f.title = 'Personnalisation en 3D'; f.src = 'configurateur-3d.html?vue=1'; $('#cadre3d').append(f);
+    const t0 = Date.now(), v = setInterval(() => { let w = null; try { w = f.contentWindow; } catch {} if (w?.bnVoir && w.__etape === 'terminé') { clearInterval(v); ok(w); } else if (Date.now() - t0 > 40000) { clearInterval(v); ok(null); } }, 200); });
+}
+let file3D = 0;
+async function dessiner() {
+  const n = ++file3D, w = await vue3D(); if (!w) { $('#cadre3d').hidden = true; return; }
+  for (const d of demandes.filter(x => filtre === 'payees' ? estPayee(x) : !estPayee(x)).slice(0, 40)) {
+    if (n !== file3D) return; if (VIGN.has(d.id) || !d.choix?.breloques) continue;
+    try { VIGN.set(d.id, w.bnVoir(d.choix, true)); } catch (e) { console.warn(d.numero, e); VIGN.set(d.id, ''); }
+    const el = document.querySelector(`[data-vg="${CSS.escape(String(d.id))}"]`); if (el && VIGN.get(d.id)) el.innerHTML = `<img src="${VIGN.get(d.id)}" alt="">`;
+    await new Promise(r => setTimeout(r, 10));
+  }
+  montrer();
+}
+async function montrer() { const w = await vue3D(); $('#cadre3d').hidden = !w || !courante?.choix?.breloques; if (w && courante?.choix?.breloques) try { w.bnVoir(courante.choix); } catch (e) { console.warn(e); $('#cadre3d').hidden = true; } }
 
 async function ouvrir(id) {
-  courante = demandes.find(d => d.id === id); rendreListe();
+  courante = demandes.find(d => String(d.id) === String(id)); rendreListe(); if (cadre3D) montrer();
   const d = courante, L = d.lignes || {};
   // contrôle : on recalcule le prix avec le modèle et les suppléments actuels
   let alerte = '';
@@ -221,7 +265,7 @@ async function ouvrir(id) {
       <div class="doc-parties">
         <div class="bloc"><h3>Client</h3><p>${c.nom ? `${esc(c.nom)}\n${esc(c.adresse)}${c.ville ? '\n' + esc(c.ville) : ''}\n${esc(c.email)}${c.telephone ? '\n' + esc(c.telephone) : ''}`
           : 'Voir la commande Shopify contenant\n« Personnalisation sur mesure ' + esc(d.numero) + ' »'}</p></div>
-        <div class="bloc"><h3>Commande</h3><p>Réf. demande ${esc(d.numero)}\nModèle ${esc(d.modele_slug || '')}${c.message ? '\nMessage : « ' + esc(c.message) + ' »' : ''}</p></div>
+        <div class="bloc"><h3>Commande</h3><p>Réf. demande ${esc(d.numero)}${payees.get(d.numero)?.commande ? '\nCommande Shopify ' + esc(payees.get(d.numero).commande) : ''}\n${esc(nomsDe(d).join(', '))}${c.message ? '\nMessage : « ' + esc(c.message) + ' »' : ''}</p></div>
       </div>
       <table>
         <thead><tr><th>Désignation</th><th>Réf.</th><th class="n">Qté</th><th class="n">Prix unit.</th><th class="n">Total</th></tr></thead>

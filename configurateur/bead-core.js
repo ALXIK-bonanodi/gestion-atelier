@@ -4212,14 +4212,14 @@ export function notePersonnalisation({ breloques, accroche = null, accroches = n
   const notes = breloques.map((b, i) => {
     const pre = titre + ' — ' + (plusieurs ? 'B' + (i + 1) + ' · ' : '');
     // la fiche bijou reconnue (ex. « Petit poisson · Sardine », #BIJ-013) : production et fiche atelier sur la bonne référence
-    const fiche = b.ficheNom ? ' — Fiche : ' + b.ficheNom + (b.bijRef ? ' (' + b.bijRef + ')' : '') : '';
+    const fiche = b.ficheNom ? (b.modeleIdee || modeleUnique(b.modele) ? ' — Fiche : ' : ' — Personnalisé, à partir de la fiche : ') + b.ficheNom + (b.bijRef ? ' (' + b.bijRef + ')' : '') : '';
     notesAtelier.push(pre + noteBreloque(b.modele, { ...b, catalogue, fermoirs, refs: true }) + fiche);
     // modèle déjà existant (idée choisie telle quelle) : juste son nom ; sinon le détail des couleurs
     const sur = (b.surChaine === 'mini' ? ' — accrochée sur la mini chaîne' : b.surChaine ? ' — accrochée sur la chaîne' : '') + (b.principal ? ' — son mousqueton est le porte-clés principal (les autres breloques y sont accrochées)' : '');
     notesAtelier[notesAtelier.length - 1] += sur;
     // chaîne de sac, perle de culture, argile, chainmail : un seul modèle → le nom de la fiche, sans « Modèle : »
     const uni = modeleUnique(b.modele), nf = b.ficheNom ? nomSansParentheses(b.ficheNom) : '';
-    const note = pre + noteBreloque(b.modele, { ...b, catalogue, fermoirs, refs: false, sansCouleurs: !!b.modeleIdee, nomFiche: uni ? nf : '' }) + (nf && !uni ? ' — Modèle : ' + nf : '') + sur;   // le client ne voit que les noms (sans tes parenthèses)
+    const note = pre + noteBreloque(b.modele, { ...b, catalogue, fermoirs, refs: false, sansCouleurs: !!b.modeleIdee, nomFiche: uni ? nf : '' }) + (nf && !uni ? (b.modeleIdee ? ' — Modèle : ' + nf : ' — Personnalisé') : '') + sur;   // le client ne voit que les noms (sans tes parenthèses)
     const nomD = (plusieurs ? 'B' + (i + 1) + ' · ' : '') + (uni && nf ? nf : nomBreloque(b.modele));
     ajouter({ cle: b.modele.slug, bij: b.bijRef || b.modele.bij_ref || '', libelle: nomBreloque(b.modele), prix: +(b.prixBase ?? b.modele.prix ?? 0), note });
     detail.push({ libelle: nomD, prix: +(b.prixBase ?? b.modele.prix ?? 0) });

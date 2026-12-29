@@ -542,6 +542,7 @@ body.selection-active #gpanel-mat{padding-bottom:150px!important}
 .drop-items{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .drop-it{display:inline-flex;align-items:center;gap:5px;background:var(--purpleP);color:var(--purple);border-radius:999px;padding:3px 10px 3px 4px;font-size:12px;font-weight:600}
 .drop-it img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.vb-l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--border);font-size:13px}.vb-pb{color:var(--red);font-size:12px;margin-top:3px}.vb-n{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .drop-res{margin:8px 0;padding:8px 12px;border-radius:12px;background:var(--purpleP);color:var(--purple);font-size:13px;line-height:1.45}
 .drop-liste{display:grid;gap:8px;margin:8px 0}
 .drop-a{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start;font-size:13px}
@@ -3725,6 +3726,7 @@ function etapesLancement(){
       ['sh-fonction','Fonction Supabase de la boutique déployée',0,'',{deja:true}],
       ['sh-sql','Lancer sql-boutique-en-ligne.sql',10,'Supabase › SQL Editor. Se coche tout seul quand la base est prête.',{auto:A(BIJS.some(b=>'shopify_variant_id' in b), BIJS.some(b=>'shopify_variant_id' in b)?'✓':'colonnes Shopify absentes')}],
       ['sh-install','Installer l\'app sur ta boutique',10,'L\'app que tu avais désinstallée. dev.shopify.com › Bona Nodi sur mesure › Install app › ta boutique › Installer. Puis onglet Boutique en ligne › ↻ Réessayer.',{auto:A(sh, sh?'reliée à '+(SHOPIFY.etat.boutique||''):SHOPIFY.erreur?'connexion refusée':'à vérifier (onglet Boutique en ligne)'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
+      ['sh-verif','Corriger les articles signalés',30,'Onglet Boutique en ligne › Stock Shopify, carte 🧮 : références, compositions et matériaux de chaque article vendu.',{go:"goTabNom('bij');switchCreatTab('boutique');vueBoutique('shop')"}],
       ['sh-webhook','Webhook « Création de commande »',10,'Il fait arriver les commandes dans l\'app.',{apres:['sh-install']}],
       ['sh-relies','Relier les créations à leur produit',20,'Onglet Boutique en ligne.',{apres:['sh-install','sh-sql'],auto:A(sh&&!nonRelies, sh?(nonRelies?nonRelies+' à relier':'✓'):'après la connexion'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
       ['sh-stock','Envoyer tout le stock',5,'🔄 Envoyer tout le stock.',{apres:['sh-relies'],go:"goTabNom('bij');switchCreatTab('boutique')"}],
@@ -8534,6 +8536,58 @@ async function enregistrerFicheWix(cle, envoyer){
 }
 // fiches de référencement pas encore complètes et envoyées (feuille de route)
 function seoManque(){ try{ return produitsBoutique(BIJS.filter(venduEnLigne)).filter(pr=>{ const f={...propositionWix(pr),...(FICHES_WIX[pr.cle]||{})}; return !controlesWix(pr,f).every(x=>x[1]); }).length; }catch(e){ return 0; } }
+// Références (SKU) des articles de la boutique, et comment chacun est vendu ; relues dans Shopify dès que la boutique répond
+const SKU_BOUTIQUE=[['BIJ-035','Petite sardine','stock'],['BIJ-036','Petit anchois','stock'],['BIJ-003','Petite arête','stock'],['BIJ-020','Breloque argile · Citron','commande'],['BIJ-033','Breloque argile · Tomate','commande'],['BIJ-034','Breloque argile · Myrtille','commande'],
+  ['COMP-007','Breloque chainmail · Croix','commande'],['BIJ-093','Breloque chainmail · Mini fleur','commande'],['BIJ-055','Breloque mini chain · Fleur','commande'],['BIJ-056','Breloque mini chain · Alternative','commande'],['BIJ-083','Breloque mini chain · Mini fleur','commande'],
+  ['COMP-023','Breloque perle de culture','commande'],['FR002','Rond Bundle','stock'],['FM001','Mousqueton porte-clés','stock'],['COMP-008','Supplément perle de culture','supplement'],['PE001','Supplément étoile nacre','supplement'],['PE002','Supplément étoile métal','supplement'],['PE003','Supplément étoile pétrole','supplement']];
+function articlesBoutique(){
+  const v=SHOPIFY.etat?.configure&&SHOPIFY.produits?.length?SHOPIFY.produits.filter(p=>p.statut!=='ARCHIVED').flatMap(p=>p.variantes.map(x=>({...x,titreC:p.titre+(p.variantes.length>1?' · '+x.titre:''),pid:p.id}))):null;
+  if(!v) return SKU_BOUTIQUE.map(([sku,titre,mode])=>({sku,titre,mode}));
+  return v.filter(x=>x.sku).map(x=>({sku:cleSkuB(x.sku),titre:x.titreC,mode:SKU_BOUTIQUE.find(s=>s[0]===cleSkuB(x.sku))?.[2]||null,variante:x}));
+}
+// combien de pièces ton stock de matériaux permet encore (ce qui est réservé par les productions en cours est déjà retiré)
+function fabricableAvecStock(b){
+  const parBase={}; Object.entries(matsConsumedByBij(b,1,0,null)).forEach(([r,q])=>{ if(q>0){ const k=baseRef(r); parBase[k]=(parBase[k]||0)+q; } });
+  const l=Object.entries(parBase).map(([k,q])=>{ const ms=MATS.filter(m=>baseRef(m.ref)===k), dispo=ms.reduce((t,m)=>t+stockDispo(m),0); return {k,q,dispo,nb:Math.max(0,Math.floor(dispo/q+1e-6)),nom:ms[0]?[ms[0].designation,ms[0].variante].filter(Boolean).join(' '):k,u:ms[0]?getUniteShort(ms[0]):''}; }).sort((a,b2)=>a.nb-b2.nb);
+  return {l, nb:l.length?l[0].nb:null};
+}
+function verifierBoutique(){
+  return articlesBoutique().map(a=>{ const b=BIJS.find(x=>x.ref&&cleSkuB(x.ref)===a.sku), mat=!b&&MATS.find(m=>cleSkuB(m.ref)===a.sku), pb=[]; let f=null;
+    if(!b&&!mat) pb.push('référence absente de ton app');
+    if(b){ const mats=getMatsEffectifs(b), inconnus=mats.filter(m=>!getMat(m.ref)&&!BIJS.some(x=>x.ref===m.ref)), sans=mats.filter(m=>!(+m.qty>0));
+      f=fabricableAvecStock(b);
+      if(!mats.length&&!LOTS[b.id]) pb.push('composition vide : les matériaux ne seront pas comptés');
+      if(inconnus.length) pb.push('matériau introuvable : '+inconnus.map(m=>m.ref).join(', ')); if(sans.length) pb.push('quantité à remplir : '+sans.map(m=>m.ref).join(', '));
+      if(a.mode!=='supplement'){ if(SHOPIFY.etat?.configure&&!b.shopify_variant_id) pb.push('pas encore reliée à Shopify');
+        else if(a.variante&&b.shopify_variant_id!==a.variante.id) pb.push('reliée à un autre article Shopify');
+        if(a.mode&&modeVente(b)!==a.mode) pb.push(`mode de vente à passer sur « ${MODES_VENTE[a.mode].replace(/^\S+ /,'')} »`); }
+      if(a.mode!=='stock'&&f.nb===0) pb.push('plus assez de matériaux : '+f.l.filter(x=>x.nb===0).map(x=>x.nom).join(', ')); }
+    if(mat&&a.mode==='stock') pb.push('c\'est un matériau, sans fiche de vente : une commande ne le retire pas du stock');
+    return {...a,b,mat,f,pb}; });
+}
+let VERIF_TOUT=false;
+function carteVerifBoutique(){
+  const l=verifierBoutique(), ko=l.filter(x=>x.pb.length), vus=VERIF_TOUT?l:ko, aRelier=SHOPIFY.etat?.configure?l.filter(x=>x.variante&&x.b&&(x.b.shopify_variant_id!==x.variante.id||(x.mode&&x.mode!=='supplement'&&modeVente(x.b)!==x.mode))&&x.mode!=='supplement'):[];
+  return `<div class="card"><div class="card-hd"><h2>🧮 Articles de la boutique, fiches et matériaux</h2></div><div class="card-bd">
+    <div class="dim" style="font-size:12px;margin-bottom:8px">Chaque article vendu est rapproché de ta fiche par sa référence. ${ko.length?`<b>${ko.length} à corriger</b> sur ${l.length}.`:`<b>✅ Les ${l.length} références sont bonnes.</b>`}${SHOPIFY.etat?.configure?'':' La boutique ne répond pas encore : vérification faite avec les références connues.'}</div>
+    ${vus.map(x=>`<div class="vb-l"><div><b>${escA(x.titre)}</b> <span class="dim">${escA(x.sku)}${x.b?' → '+escA(x.b.nom+(x.b.variante?' · '+x.b.variante:'')):x.mat?' → matériau '+escA(x.mat.designation||''):''}</span>
+      ${x.pb.map(p=>`<div class="vb-pb">⚠ ${escA(p)}</div>`).join('')}</div>
+      <div class="vb-n">${x.f&&x.f.nb!==null?`<button type="button" class="btn btn-xs btn-ghost" onclick="voirFabricable('${x.b.id}')">${n(x.f.nb)} fabricable${x.f.nb>1?'s':''}</button>`:''}${x.b&&x.pb.some(p=>/composition|quantité|matériau introuvable/.test(p))?`<button type="button" class="btn btn-xs btn-p" onclick="openBijModal('${x.b.id}')">Compléter</button>`:''}</div></div>`).join('')}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${aRelier.length?`<button class="btn btn-p" onclick="relierParReference()">🔗 Relier ${aRelier.length} fiche(s) par leur référence</button>`:''}
+      <button class="btn btn-ghost" onclick="VERIF_TOUT=!VERIF_TOUT;renderBoutique()">${VERIF_TOUT?'Seulement les points à corriger':'Tout afficher'}</button></div></div></div>`;
+}
+function voirFabricable(id){
+  const b=getBij(id), f=fabricableAvecStock(b), r2=v=>n(Math.round(v*100)/100);
+  ouvrirInfo(`🧮 ${escA(b.nom+(b.variante?' · '+b.variante:''))}`,`<p>Avec ton stock actuel : <b>${n(f.nb)}</b> pièce(s).</p><div class="tbl-wrap"><table><thead><tr><th>Matériau</th><th>Pour 1</th><th>Disponible</th><th>Pièces</th></tr></thead><tbody>${f.l.map(x=>`<tr><td>${escA(x.nom)} <span class="dim">${escA(x.k)}</span></td><td>${r2(x.q)} ${x.u}</td><td>${r2(x.dispo)} ${x.u}</td><td><b>${n(x.nb)}</b></td></tr>`).join('')}</tbody></table></div><p class="dim" style="font-size:12px">Les productions en cours sont déjà retirées du disponible.</p>`);
+}
+// relie chaque fiche à l'article Shopify qui porte sa référence, avec le bon mode de vente ; ne modifie rien dans Shopify
+async function relierParReference(){
+  const l=verifierBoutique().filter(x=>x.variante&&x.b&&x.mode!=='supplement'); let nb=0;
+  for(const x of l){ const maj={shopify_variant_id:x.variante.id, shopify_product_id:x.variante.pid, shopify_inventory_item_id:x.variante.inventory_item_id, ...(x.mode?{mode_vente:x.mode}:{})};
+    if(Object.entries(maj).every(([k,v])=>x.b[k]===v)) continue;
+    if(await sbUpdate('bijoux',x.b.id,maj)){ Object.assign(x.b,maj); nb++; } else return toast('Lance sql-boutique-en-ligne.sql dans Supabase','err'); }
+  toast(`${nb} fiche(s) reliée(s) ✓ — vérifie le stock avant de l'envoyer`,'ok'); renderBoutique();
+}
 async function renderBoutique(force){
   const el=document.getElementById('boutique-body'); if(!el) return;
   if(force||!SHOPIFY.etat) el.innerHTML='<div class="loading">Connexion à la boutique…</div>';
@@ -8545,7 +8599,7 @@ async function renderBoutique(force){
       • envoie le <b>stock partagé</b> : les pièces notées « 🛒 Boutique en ligne » dans Productions, ou « toujours achetable » pour ce qui est fait à la commande ;<br>
       • reçoit les <b>commandes</b> : vente enregistrée, pièce retirée, production « en cours » pour le fait-main à la commande, fiche atelier pour le sur mesure.</p>
       <p style="font-size:13px">Mise en place (une fois) : voir le LISEZMOI, section « Boutique Shopify ».</p>
-      <button class="btn btn-ghost" onclick="renderBoutique(true)">↻ Réessayer</button></div></div>`;
+      <button class="btn btn-ghost" onclick="renderBoutique(true)">↻ Réessayer</button></div></div>`+carteVerifBoutique();
     return;
   }
   const variantes=(SHOPIFY.produits||[]).flatMap(p=>p.variantes.map(v=>({...v,produit:p})));
@@ -8562,6 +8616,7 @@ async function renderBoutique(force){
     <div class="info-box">Un seul stock, piloté ici. <b>📦 Pièces prêtes</b> : la quantité en ligne = pièces notées « 🛒 Boutique en ligne » dans Productions (vente bloquée à 0).
       <b>🔨 À la commande</b> et <b>🎨 Sur mesure</b> : toujours achetables ; chaque commande crée une production « en cours » qui réserve les matériaux.
       Le stock part tout seul à chaque mise en vente, vente ou suppression.</div>
+    ${carteVerifBoutique()}
     <div class="card"><div class="card-hd"><h2>Créations · ${relies.length}/${crea.length} reliées</h2></div><div class="card-bd" style="padding:0 6px">
     ${produitsBoutique(crea).map(pr=>pr.fiches.length===1?ligneB(pr.fiches[0],b0=>b0.nom+(b0.variante?' · '+b0.variante:''),true):enteteGroupeB(pr)+pr.fiches.map(x=>ligneB(x,x0=>pr.o.valeurs(x0).join(' · '),false)).join('')+'</div>').join('')||'<div class="empty"><p>Aucune création à vendre.</p></div>'}</div></div>`;
   function ligneB(b,titre,seule){ const v=vParId.get(b.shopify_variant_id), ok=aJour(b), m=modeVente(b);
