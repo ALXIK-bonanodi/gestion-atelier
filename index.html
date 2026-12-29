@@ -2248,8 +2248,8 @@ async function sbUpsertConfig(key, value) {
   try {
     const { error } = await SB.from('config').upsert({key, value});
     if (error) throw error;
-    setSyncOk();
-  } catch(e) { setSyncErr(); }
+    setSyncOk(); return true;
+  } catch(e) { setSyncErr(); return false; }
 }
 
 // ═══════════════════════════════════════════════════════
@@ -3090,7 +3090,8 @@ async function erreurFonction(nom, error){
   try{ brut=await rep.text(); c=JSON.parse(brut); }catch(e){}
   const m=String(c?.erreur||c?.message||c?.msg||c?.error||brut||error?.message||'erreur inconnue').slice(0,200), code=String(c?.code||'');
   let clair;
-  if(!rep) clair=`la fonction « ${nom} » ne répond pas (réseau, ou fonction pas encore déployée)`;
+  if(/jeton refus/i.test(m)) clair=`Shopify refuse la connexion (${m}). À vérifier dans l'ordre : 1. l'app « Bona Nodi atelier » est installée sur ta boutique (dev.shopify.com › ton app › Install app) ; 2. dans Supabase, le Client ID est bien la longue suite de lettres et de chiffres de Settings, pas le numéro de l'adresse ; 3. la boutique est bien h5gypf-w1.myshopify.com. Puis « ↻ Réessayer »`;
+  else if(!rep) clair=`la fonction « ${nom} » ne répond pas (réseau, ou fonction pas encore déployée)`;
   else if(/@supabase\/server|apikey header matched no key/i.test(m)) clair=`la fonction « ${nom} » dans Supabase contient encore le code d'exemple de Supabase, pas celui de Bona Nodi : ouvre-la › onglet Code › efface tout › colle le code « ${nom} » du guide (il commence par « // ===== Bona Nodi ») › Deploy`;
   else if(st===404||/not.?found/i.test(m+code)) clair=`la fonction « ${nom} » est introuvable dans Supabase : vérifie qu'elle est déployée sous ce nom exact (${nom}, en minuscules)`;
   else if(st===401&&/jwt|authorization|token/i.test(m)) clair=`Supabase refuse l'appel : dans Edge Functions › ${nom} › Details, désactive « Enforce JWT verification », puis déconnecte-toi et reconnecte-toi à l'app`;
@@ -3564,6 +3565,39 @@ function kitDepuisSelection(){
   EMB.kits.push({id:'k'+Date.now().toString(36), nom:nom.trim()||'Kit', vide:0, poidsMax:null, nbMax:null, mode:'', mats:mats.map(m=>({ref:m.ref,qty:1}))});
   sauverEmb(); rafraichirKits(); toast('Kit créé ✓ — note son poids à vide et ses limites','ok');
 }
+// ── Pesées du 29/12/2026 (balance de précision) : proposées pour les fiches SANS poids, rien n'est écrit sans validation
+const PESEES=[[/bundle|\bsacs?\b|boucle|collier|bracelet|bague/,null],[/arete/,1.4],[/anchois/,2.6],[/sardine/,2.3],[/poisson/,3],[/mousqueton/,2.8],[/fermoir (rond|bouee)|rond bundle/,2]];
+const poidsPese = t => { const x=PESEES.find(([re])=>re.test(cleNom(t))); return x?x[1]:null; };
+const KITS_PESES=[{nom:'Petit charm',vide:15,poidsMax:4,mode:'Lettre verte suivie 20 g'},{nom:'Bundle',vide:15,poidsMax:80,mode:'Lettre verte suivie 100 g'}];
+const MODES_PESES=[{nom:'Lettre verte suivie 20 g',poidsMax:20,prix:2.17},{nom:'Lettre verte suivie 100 g',poidsMax:100,prix:3.84}];
+function poidsAProposer(){
+  return BIJS.filter(b=>!compoPure(b)&&EMB.poids[b.id]==null).map(b=>{ const pa=b.parent_id?getBij(b.parent_id):null, nom=b.nom+' '+(b.variante||'');
+      let g=poidsPese(nom); if(g==null) return null;
+      if(pa){ const gp=EMB.poids[pa.id]??poidsPese(pa.nom+' '+(pa.variante||'')); if(gp===g||(EMB.poids[pa.id]!=null)) return null; }   // la couleur hérite du modèle
+      return {b,g}; }).filter(Boolean).sort((x,y)=>triBij(x.b,y.b));
+}
+function ouvrirPesees(){
+  const l=poidsAProposer(), ks=KITS_PESES.filter(k=>!EMB.kits.some(x=>cleNom(x.nom)===cleNom(k.nom))), ms=MODES_PESES.filter(k=>!EMB.modes.some(x=>cleNom(x.nom)===cleNom(k.nom)));
+  let ov=document.getElementById('m-pesees');
+  if(!ov){ ov=document.createElement('div'); ov.id='m-pesees'; ov.className='overlay'; ov.onclick=e=>bgClose(e,ov); document.body.appendChild(ov); }
+  const case_=(d,t)=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0;font-size:13px"><input type="checkbox" checked ${d} style="width:18px;height:18px"><span>${t}</span></label>`;
+  ov.innerHTML=`<div class="modal"><div class="drag"></div><div class="modal-title">⚖ Poids mesurés</div>
+    <div class="info-box">D'après tes pesées. Décoche ou corrige ce qui ne va pas. Les fiches qui ont déjà un poids ne sont pas touchées.</div>
+    ${l.length?l.map(({b,g})=>`<div style="display:flex;gap:8px;align-items:center;padding:5px 0;font-size:13px"><input type="checkbox" checked data-pese="${escA(b.id)}" aria-label="${escA(b.nom)}" style="width:18px;height:18px;flex:none"><span style="flex:1;min-width:0">${escA(b.nom)}${b.variante?' · '+escA(b.variante):''} <span class="ref">${escA(b.ref||'')}</span></span><input type="number" min="0" step="0.1" value="${g}" aria-label="Poids en grammes" style="width:76px;padding:6px;flex:none"> g</div>`).join(''):'<p class="dim">Aucune fiche sans poids ne correspond aux pièces pesées.</p>'}
+    ${ks.length?`<div style="font-weight:700;margin:12px 0 4px">📦 Kits</div>${ks.map(k=>case_(`data-kit="${escA(k.nom)}"`,`${k.nom} · ${k.vide} g à vide · contenu ≤ ${k.poidsMax} g`)).join('')}`:''}
+    ${ms.length?`<div style="font-weight:700;margin:12px 0 4px">🚚 Modes de livraison (tarifs 2027)</div>${ms.map(k=>case_(`data-mode="${escA(k.nom)}"`,`${k.nom} · ${eur(k.prix)}`)).join('')}`:''}
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-pesees')">Annuler</button><button class="btn btn-p" onclick="appliquerPesees()">Enregistrer</button></div></div>`;
+  openModal('m-pesees');
+}
+async function appliquerPesees(){
+  const ov=document.getElementById('m-pesees'); let n1=0;
+  ov.querySelectorAll('[data-pese]:checked').forEach(c=>{ const v=c.parentElement.querySelector('input[type=number]').value; if(v!==''&&+v>0){ EMB.poids[c.dataset.pese]=+v; n1++; } });
+  ov.querySelectorAll('[data-mode]:checked').forEach((c,i)=>EMB.modes.push({id:'m'+Date.now().toString(36)+i, ...MODES_PESES.find(k=>k.nom===c.dataset.mode)}));
+  ov.querySelectorAll('[data-kit]:checked').forEach((c,i)=>EMB.kits.push({id:'k'+Date.now().toString(36)+i, nbMax:null, mats:[], ...KITS_PESES.find(k=>k.nom===c.dataset.kit)}));
+  clearTimeout(_embT); const ok=await sbUpsertConfig('emballages',EMB);
+  if(ok===false) return toast('Les poids n\'ont pas pu être enregistrés dans Supabase : réessaie','err');
+  closeModal('m-pesees'); renderEmballages(); toast(`${n1} poids enregistré${n1>1?'s':''} ✓`,'ok');
+}
 let EMB_Q='', EMB_FLT='';
 function renderEmballages(){
   const el=document.getElementById('cfg-emballages'); if(!el) return;
@@ -3577,6 +3611,7 @@ function renderEmballages(){
     &&(!EMB_FLT||(EMB_FLT==='poids'?poidsBij(b)==null:EMB_FLT==='kit'?!kitBij(b):true)));
   const sansPoids=articles.filter(b=>poidsBij(b)==null).length, sansKit=articles.filter(b=>!kitBij(b)).length;
   el.innerHTML=`<div class="info-box">1. Compose tes <b>kits d'emballage</b> avec tes matériaux d'envoi (📦 Gestion › Matériaux › Envois). 2. Note ici tes <b>modes de livraison</b> (poids max, prix). 3. <b>Pèse</b> chaque article et note le kit dans lequel il passe après ton test (ici ou dans sa fiche produit). Les ventes et les commandes sur mesure affichent alors le kit, le poids total et le mode de livraison conseillés.</div>
+    ${(()=>{ const nP=poidsAProposer().length; return nP||!EMB.modes.length||!EMB.kits.length?`<div class="warn-box" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0"><span style="flex:1;min-width:180px">⚖ ${nP?nP+' fiche(s) peuvent recevoir les poids que tu as mesurés.':'Les kits et les tarifs d\'envoi sont prêts à ajouter.'}</span><button class="btn btn-sm btn-p" onclick="ouvrirPesees()">Voir et enregistrer</button></div>`:''; })()}
     <div style="font-weight:700;margin:12px 0 6px">📦 Kits d'emballage <span class="dim" style="font-weight:400;font-size:12px">· ${EMB.kits.length} kit(s) — ils se composent avec tes matériaux d'envoi dans <a href="#" onclick="event.preventDefault();goTabNom('mat');switchGTab('mat');switchMatType('envoi')">📦 Gestion › Matériaux › Envois</a></span></div>
     ${EMB.kits.map(k=>`<span class="badge bm" style="margin:2px">${escA(k.nom||'Kit')}${+k.poidsMax?' · ≤ '+k.poidsMax+' g':''}${+k.nbMax?' · '+k.nbMax+' pcs':''} · ${eur(coutKit(k))}</span>`).join('')}
     <div style="font-weight:700;margin:16px 0 6px">🚚 Modes de livraison</div>
@@ -3637,8 +3672,8 @@ function etapesLancement(){
       ['tel-rouge','Passer le numéro en liste rouge',10,'Gratuit, dans l\'espace client de l\'opérateur. À faire avant d\'afficher le numéro, pour que l\'annuaire ne donne pas ton adresse.'],
       ['leg-mediateur','Demander au CM2C s\'il couvre les bijoux',10,'Un message suffit. L\'inscription se fera après, avec le nouveau SIRET.'],
       ['leg-choix','Choisir la zone de livraison',10,'Métropole, Corse, outre-mer. C\'est le dernier choix à faire pour les textes légaux.'],
-      ['kit-carte','Préparer la carte et les stickers du kit',45,'Environ 3 g au total pour rester sous 20 g : carte format carte de visite.'],
-      ['site-poids','Peser avec une balance précise, puis noter les poids',30,'Balance à 0,1 g. Peser aussi le kit fermé et son épaisseur : viser moins de 20 g et 3 cm. À reporter dans Shopify.'],
+      ['kit-carte','Préparer la carte et les stickers du kit',45,'Carte format carte de visite (1,15 g pesée) et un sticker (0,34 g) : le kit reste sous 20 g.'],
+      ['site-poids','Finir les pesées',20,'Il reste : argile, chainmail, lettres, cœur, boucles d\'oreilles, enveloppe seule (pliée), et l\'épaisseur du kit fermé (3 cm maximum).'],
     ]],
     ['🧵','Produits',[
       ['prod-argile','Compléter les brouillons argile et chainmail',30,'Shopify › Produits › Brouillons : prix et matière du chainmail, photos par variante, puis passer en Actif.'],
@@ -3653,11 +3688,12 @@ function etapesLancement(){
       ['sh-forfait','Forfait Shopify et nom de domaine',0,'',{deja:true}],
       ['wx-theme','Thème aux couleurs Bona Nodi',0,'',{deja:true}],
       ['wx-config','Module petit poisson installé sur sa fiche',0,'',{deja:true}],
-      ['sh-app','Créer l\'app « Bona Nodi atelier »',30,'Dans Shopify. Son identifiant et son secret se collent seulement dans Supabase, jamais dans une conversation.'],
-      ['sh-sql','Lancer sql-boutique-en-ligne.sql',10,'Supabase › SQL Editor.'],
-      ['sh-fonction','Déployer la fonction Supabase « shopify »',30,'Avec ses secrets, puis vérifier la connexion.',{apres:['sh-app','sh-sql'],auto:A(sh, sh?'reliée à '+(SHOPIFY.etat.boutique||''):SHOPIFY.etat?'pas encore reliée':'à vérifier (onglet Boutique en ligne)'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
-      ['sh-webhook','Webhook « Création de commande »',10,'Il fait arriver les commandes dans l\'app.',{apres:['sh-fonction']}],
-      ['sh-relies','Relier les créations à leur produit',20,'Onglet Boutique en ligne.',{apres:['sh-fonction'],auto:A(sh&&!nonRelies, sh?(nonRelies?nonRelies+' à relier':'✓'):'après la connexion'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
+      ['sh-app','App « Bona Nodi atelier » créée, secrets dans Supabase',0,'',{deja:true}],
+      ['sh-fonction','Fonction Supabase de la boutique déployée',0,'',{deja:true}],
+      ['sh-sql','Lancer sql-boutique-en-ligne.sql',10,'Supabase › SQL Editor. Se coche tout seul quand la base est prête.',{auto:A(BIJS.some(b=>'shopify_variant_id' in b), BIJS.some(b=>'shopify_variant_id' in b)?'✓':'colonnes Shopify absentes')}],
+      ['sh-install','Installer l\'app sur ta boutique',10,'dev.shopify.com › ton app › Install app › ta boutique › Installer. Puis onglet Boutique en ligne › ↻ Réessayer.',{auto:A(sh, sh?'reliée à '+(SHOPIFY.etat.boutique||''):SHOPIFY.erreur?'connexion refusée':'à vérifier (onglet Boutique en ligne)'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
+      ['sh-webhook','Webhook « Création de commande »',10,'Il fait arriver les commandes dans l\'app.',{apres:['sh-install']}],
+      ['sh-relies','Relier les créations à leur produit',20,'Onglet Boutique en ligne.',{apres:['sh-install','sh-sql'],auto:A(sh&&!nonRelies, sh?(nonRelies?nonRelies+' à relier':'✓'):'après la connexion'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
       ['sh-stock','Envoyer tout le stock',5,'🔄 Envoyer tout le stock.',{apres:['sh-relies'],go:"goTabNom('bij');switchCreatTab('boutique')"}],
       ['wx-seo','Compléter les fiches pour Google',30,'Titre, description, mots-clés.',{auto:A(enLigne.length&&!seoManque(), enLigne.length?(seoManque()?seoManque()+' à compléter':'✓'):'aucune création en ligne'),go:"goTabNom('bij');switchCreatTab('boutique');vueBoutique('wix')"}],
     ]],
