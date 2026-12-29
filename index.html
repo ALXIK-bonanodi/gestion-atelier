@@ -3700,7 +3700,7 @@ function etapesLancement(){
     ]],
     ['🧵','Produits',[
       ['prod-argile','Compléter les brouillons argile et chainmail',30,'Shopify › Produits › Brouillons : prix et matière du chainmail, photos par variante, puis passer en Actif.'],
-      ['prod-bundle','Ajouter argile et chainmail au bundle',10,'Section Personnalisation 3D : deux blocs « Produit du bundle ». L\'arête y est déjà ; éteindre son suivi de stock si elle est faite à la commande.',{apres:['theme','prod-argile']}],
+      ['prod-bundle','Rendre les breloques visibles dans le bundle',10,'Les blocs sont déjà dans le thème. Sur chaque fiche Shopify : statut Actif, canal « Boutique en ligne » coché, prix supérieur à 0 et stock du mousqueton. La breloque apparaît alors toute seule dans le module.',{apres:['prod-argile']}],
       ['perles-ex','Relier les perles d\'exemple',10,'Conception 3D › Couleurs par partie, si un encadré les liste.',{go:"goTabNom('c3d');switchC3dTab('cou')"}],
       ['temps','Noter le temps de fabrication',duree(sansTemps,2),'Sur chaque fiche, ⏱.',{auto:A(!sansTemps, sansTemps?sansTemps+' sans temps':'✓'),go:"goTabNom('bij');switchCreatTab('bij')"}],
       ['prix','Revoir les prix trop bas',duree(sousPrix,2),'Un prix sous le plancher ne paie pas tout ton temps. Au-dessus, c\'est ton choix.',{auto:A(!sousPrix, sousPrix?sousPrix+' sous le plancher':'✓'),go:"goTabNom('c3d');switchC3dTab('g:offres')"}],
@@ -8386,6 +8386,7 @@ async function appelShopify(action, donnees={}) {
   return data;
 }
 // Vendable en ligne = même règle que le reste de l'app : un matériau qui a un prix de vente (breloque vendue seule, ex. petits poissons) compte aussi
+const cleSkuB = r => String(r||'').replace(/^#/,'').trim().toUpperCase();   // SKU Shopify = réf. de la fiche, sans #
 const venduEnLigne = b => !compoPure(b) && !b.no_sell;
 const modeVente = b => b.mode_vente || 'stock';
 // Quantité proposée en ligne : pièces prêtes notées « Boutique en ligne » (Productions › 📍 Mise en vente)
@@ -8437,19 +8438,20 @@ function propositionWix(pr){
     titre:(`${nom} fait main | Bona Nodi`).slice(0,60),
     meta:(`${nom} fait main à l'atelier Bona Nodi${mat?' : '+mat:''}.${coloris.length>1?' '+coloris.length+' coloris au choix.':''} Pièce artisanale, envoi soigné.`).slice(0,160),
     description:[descriptionAuto({...r0,variante:''}), coloris.length>1?'Coloris disponibles : '+coloris.join(', ')+'.':'', 'Entretien : '+entretienDe(r0)].filter(Boolean).join('\n'),
-    alt:`${nom} – bijou fait main Bona Nodi`,
+    alt:'',   // vide = les textes déjà écrits photo par photo dans Shopify sont gardés
     motscles:[nom.toLowerCase(), r0.collection?r0.collection.toLowerCase():'', 'bijou fait main', 'perles', 'cadeau artisanal'].filter(Boolean).join(', '),
     entretien:entretienDe(r0), prix:prix.length?(prix.length>1?eur(prix[0])+' à '+eur(prix[prix.length-1]):eur(prix[0])):'',
   };
 }
 function controlesWix(pr, f){
+  if(f.faitShopify) return [['Textes faits dans Shopify', true]];
   return [
     ['Nom du produit', !!f.nom],
     ['Adresse (URL) courte', !!f.slug],
     ['Titre SEO (30–60 caractères)', (f.titre||'').length>=30&&(f.titre||'').length<=60],
     ['Méta-description (70–160 caractères)', (f.meta||'').length>=70&&(f.meta||'').length<=160],
     ['Description (150 caractères ou plus)', (f.description||'').length>=150],
-    ['Texte alternatif des photos', !!f.alt],
+    ['Texte alternatif des photos', !!f.alt||!!FICHES_WIX[pr.cle]],
     ['Prix sur chaque fiche', pr.fiches.every(x=>prixPiece(x)>0)],
     ['Dimensions', !!(f.dimensions||'').trim()],
     ['Relié au produit Shopify', pr.fiches.every(x=>x.shopify_variant_id)],
@@ -8460,7 +8462,7 @@ function renderFichesWix(){
   const el=document.getElementById('boutique-wix'); if(!el) return;
   const prods=produitsBoutique(BIJS.filter(venduEnLigne));
   const ligne=pr=>{ const f={...propositionWix(pr),...(FICHES_WIX[pr.cle]||{})}, c=controlesWix(pr,f), ok=c.filter(x=>x[1]).length, pc=Math.round(ok/c.length*100);
-    const st=FICHES_WIX[pr.cle]?.envoye?'✅ envoyée à Shopify':FICHES_WIX[pr.cle]?'✍️ en cours':'⏳ à préparer';
+    const st=FICHES_WIX[pr.cle]?.faitShopify?'✅ textes faits dans Shopify':FICHES_WIX[pr.cle]?.envoye?'✅ envoyée à Shopify':FICHES_WIX[pr.cle]?'✍️ en cours':'⏳ à préparer';
     const ph=pr.fiches.find(x=>x.photo)?.photo;
     return `<div class="wx-l" onclick="formFicheWix('${pr.cle}')">${ph?`<img src="${ph}" alt="">`:'<span class="bt-ph">💎</span>'}
       <div style="flex:1;min-width:0"><b>${escA(pr.nom)}</b> <span class="dim" style="font-size:11px">${pr.fiches.length>1?pr.fiches.length+' variantes · ':''}${st}</span>
@@ -8488,7 +8490,7 @@ function formFicheWix(cle){
     ${champ('titre','Titre SEO','Ce que Google affiche en bleu. Idéal : 50 à 60 caractères, le nom du produit au début.',0,60)}
     ${champ('meta','Méta-description','Le petit texte sous le titre dans Google. Idéal : 120 à 160 caractères, donne envie de cliquer.',3,160)}
     ${champ('description','Description du produit','Visible sur la page : matériaux, coloris, taille, entretien.',6)}
-    ${champ('alt','Texte alternatif des photos','Mis sur toutes les photos du produit à l\'envoi.')}
+    ${champ('alt','Texte alternatif des photos','Laisse vide pour garder les textes déjà écrits dans Shopify (un par photo). Rempli = le même texte sur toutes les photos.')}
     ${champ('motscles','Mots-clés visés','Envoyés comme balises (tags) du produit, séparés par des virgules.')}
     <div class="r2">${champ('dimensions','Dimensions / poids','ex. 3 × 1,5 cm · 4 g')}${champ('prix','Prix affiché','Vient des fiches ; à vérifier dans Shopify.')}</div>
     ${champ('entretien','Entretien')}
@@ -8496,6 +8498,7 @@ function formFicheWix(cle){
     <div class="dim" style="font-size:12px;margin:6px 0">Variantes : ${pr.fiches.map(x=>`${escA(pr.o.valeurs(x).join(' · '))} ${x.photo?'🖼':''} ${x.shopify_variant_id?'🔗':'<span style="color:var(--orange)">non reliée</span>'}`).join(' · ')}</div>
     <div class="mfoot"><button class="btn btn-ghost" onclick="copierFicheWix()">📋 Tout copier</button><span style="flex:1"></span>
       <button class="btn btn-ghost" onclick="closeModal('m-wix')">Fermer</button><button class="btn btn-ghost" onclick="enregistrerFicheWix('${cle}')">Enregistrer</button>
+      <button class="btn btn-ghost" onclick="marquerFaitShopify('${cle}',${f.faitShopify?'false':'true'})">${f.faitShopify?'↺ Reprendre ici':'✓ Déjà fait dans Shopify'}</button>
       <button class="btn btn-p" ${pr.fiches.some(x=>x.shopify_product_id)?'':'disabled title="Relie d\'abord ce produit à Shopify (onglet 🔗 Stock Shopify)"'} onclick="enregistrerFicheWix('${cle}',true)">⬆ Envoyer à Shopify</button></div>`);
   compteursWix();
 }
@@ -8503,11 +8506,16 @@ function compteursWix(){ document.querySelectorAll('#m-wix .wx-n').forEach(s=>{ 
   s.textContent=`${l}/${m}`; s.style.color=l>m?'var(--red)':l>=m*0.6?'var(--green)':'var(--orange)'; }); }
 const CHAMPS_WIX=['nom','slug','titre','meta','description','alt','motscles','dimensions','prix','entretien','url'];
 function copierFicheWix(){ copierTexte(CHAMPS_WIX.map(k=>{ const v=document.getElementById('wx-'+k)?.value||''; return v?document.querySelector(`#wx-${k}`).closest('.fg').querySelector('label').childNodes[0].textContent.trim()+' :\n'+v:''; }).filter(Boolean).join('\n\n')); }
+// les textes de ce produit sont gérés dans Shopify : la fiche est comptée comme terminée, rien n'est envoyé
+async function marquerFaitShopify(cle, oui){ FICHES_WIX[cle]={...(FICHES_WIX[cle]||{}), faitShopify:oui, maj:new Date().toISOString()}; await sbUpsertConfig('fiches_wix', FICHES_WIX); closeModal('m-wix'); renderFichesWix(); toast(oui?'Noté : textes faits dans Shopify ✓':'Fiche à préparer dans l\'app','ok'); }
 async function enregistrerFicheWix(cle, envoyer){
-  const f={...(FICHES_WIX[cle]||{})}; CHAMPS_WIX.forEach(k=>f[k]=(document.getElementById('wx-'+k)?.value||'').trim()); f.maj=new Date().toISOString();
+  if(envoyer){ const p0=produitsBoutique(BIJS.filter(venduEnLigne)).find(x=>x.cle===cle), ids=[...new Set((p0?.fiches||[]).map(x=>x.shopify_product_id).filter(Boolean))];
+    if(ids.length>1) return alert('Ces variantes sont '+ids.length+' produits séparés dans Shopify (ex. Petite sardine et Petit anchois) : un envoi écraserait le nom et les textes de l\'un d\'eux. Modifie-les directement dans Shopify, puis touche « ✓ Déjà fait dans Shopify ».');
+    if(!confirm('Envoyer remplace dans Shopify le nom, l\'adresse, le titre et la description Google, et la description de ce produit. Continuer ?')) return; }
+  const f={...(FICHES_WIX[cle]||{})}; CHAMPS_WIX.forEach(k=>f[k]=(document.getElementById('wx-'+k)?.value||'').trim()); f.maj=new Date().toISOString(); if(envoyer) delete f.faitShopify;
   if(envoyer){
     const pr=produitsBoutique(BIJS.filter(venduEnLigne)).find(x=>x.cle===cle), pid=pr?.fiches.find(x=>x.shopify_product_id)?.shopify_product_id;
-    try{ const r=await appelShopify('seo',{fiche:{product_id:pid,nom:f.nom,slug:f.slug,titre:f.titre,meta:f.meta,description:[f.description,f.dimensions?'Dimensions : '+f.dimensions:''].filter(Boolean).join('\n'),alt:f.alt,motscles:f.motscles}});
+    try{ const r=await appelShopify('seo',{fiche:{product_id:pid,nom:f.nom,slug:f.slug,titre:f.titre,meta:f.meta,description:[f.description,f.dimensions?'Dimensions : '+f.dimensions:''].filter(Boolean).join('\n'),...(f.alt?{alt:f.alt}:{}),motscles:f.motscles}});
       f.envoye=new Date().toISOString(); if(r?.url) f.url=r.url; if(r?.handle) f.slug=r.handle;
       toast('Fiche envoyée à Shopify ✓'+(r?.photos?' ('+r.photos+' photo(s) avec texte alternatif)':''),'ok');
     }catch(e){ FICHES_WIX[cle]=f; await sbUpsertConfig('fiches_wix', FICHES_WIX); toast('Enregistrée, mais pas envoyée : '+(e.message||e),'err'); return; }
@@ -8552,7 +8560,7 @@ async function renderBoutique(force){
           <div class="dim" style="font-size:11px">${b.ref||''} · ${(b.pv||racineDe(b).pv)?eur(b.pv||racineDe(b).pv):'sans prix'}</div></div></div>
         <select onchange="changerModeVente('${b.id}',this.value)" title="Comment cette création est vendue">${Object.entries(MODES_VENTE).map(([k,l])=>`<option value="${k}" ${k===m?'selected':''}>${l}</option>`).join('')}</select>
         <div class="bt-stock">${m==='stock'?`<b>${n(stockEnLigne(b))}</b> en ligne`:'<span class="dim">à la commande</span>'}
-          ${v?`<div class="dim" style="font-size:10px">Shopify : ${m==='stock'?n(v.stock):'toujours achetable'} ${ok===true?'✓':ok===false?'<span style="color:var(--orange)">≠</span>':''}</div>`:''}</div>
+          ${v?`<div class="dim" style="font-size:10px">Shopify : ${m==='stock'?n(v.stock):'toujours achetable'} ${ok===true?'✓':ok===false?'<span style="color:var(--orange)">≠</span>':''}</div>${b.ref&&cleSkuB(v.sku)!==cleSkuB(b.ref)?`<button class="btn btn-xs btn-ghost" title="Copier la référence, à coller dans le champ SKU de cette variante Shopify" onclick="copierTexte('${escA(b.ref.replace(/^#/,''))}')">SKU ${v.sku?'≠ '+escA(v.sku):'vide'} · copier ${escA(b.ref.replace(/^#/,''))}</button>`:''}`:''}</div>
         <div class="bt-lien">${b.shopify_variant_id&&!v?'<span class="badge br" title="Le produit relié n\'existe plus dans Shopify">produit introuvable</span>':''}
           <select onchange="lierShopify('${b.id}',this.value)"><option value="">— non reliée —</option>${(SHOPIFY.produits||[]).map(p=>`<optgroup label="${p.titre.replace(/"/g,'&quot;')}${p.statut!=='ACTIVE'?' ('+p.statut.toLowerCase()+')':''}">${p.variantes.map(x=>`<option value="${x.id}" ${x.id===b.shopify_variant_id?'selected':''}>${p.variantes.length>1?x.titre:p.titre}${x.sku?' · '+x.sku:''}</option>`).join('')}</optgroup>`).join('')}</select>
           ${b.shopify_variant_id||!seule?'':`<button class="btn btn-xs btn-p" onclick="publierShopify('${b.id}')" title="Créer le produit dans Shopify (en brouillon) avec le nom, le prix, la description et la photo">＋ Créer dans Shopify</button>`}

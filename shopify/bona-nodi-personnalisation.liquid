@@ -20,6 +20,13 @@
   endfor
   assign bn_variante = product.selected_or_first_available_variant
   assign bn_supp = all_products[section.settings.supplements]
+  assign bn_bundle = section.settings.bundle
+  if bn_bundle
+    assign bn_hote = product
+  else
+    assign bn_hote = all_products[section.settings.hote]
+  endif
+  assign bn_offre_col = 'poisson'
 -%}
 {%- if bn_ok -%}
 <link rel="preconnect" href="https://alxik-bonanodi.github.io" crossorigin>
@@ -29,7 +36,7 @@
   <div class="bn-perso-cadre">
     {%- if bn_variante.available -%}
       <iframe title="{{ section.settings.titre | escape }}" allow="clipboard-write"
-        data-src="https://alxik-bonanodi.github.io/gestion-atelier/configurateur/configurateur-3d.html?module={{ section.settings.modele }}&amp;fiche={{ product.handle | url_encode }}"></iframe>
+        data-src="https://alxik-bonanodi.github.io/gestion-atelier/configurateur/configurateur-3d.html?module={{ section.settings.modele }}&amp;fiche={{ product.handle | url_encode }}{% if bn_bundle %}&amp;bundle=1{% endif %}"></iframe>
     {%- else -%}
       <p>Cette création n'est pas disponible pour le moment.</p>
     {%- endif -%}
@@ -45,21 +52,40 @@
   "prix": {{ bn_variante.price | json }},
   "ajout": {{ routes.cart_add_url | append: '.js' | json }},
   "panier": {{ routes.cart_url | json }},
+  "offre": {{ section.settings.offre | default: 0 | json }},
+  "persos": [
+    {%- comment -%} créations à personnaliser : celle de la fiche, puis les variantes de « Bundle à personnaliser » (Petit poisson, Petite arête) {%- endcomment -%}
+    {%- assign bn_virgule = '' -%}{%- assign bn_vus = '' -%}
+    {%- unless bn_bundle -%}{%- assign bn_cols = product.collections | map: 'handle' -%}
+      { "modele": {{ section.settings.modele | json }}, "id": {{ bn_variante.id | json }}, "nom": {{ product.title | json }}, "prix": {{ bn_variante.price | json }}, "dispo": {{ bn_variante.available | json }}, "compte": {% if bn_cols contains bn_offre_col %}true{% else %}false{% endif %}, "image": null }
+      {%- assign bn_virgule = ',' -%}{%- assign bn_vus = section.settings.modele -%}
+    {%- endunless -%}
+    {%- if bn_hote.id != blank -%}{%- assign bn_cols = bn_hote.collections | map: 'handle' -%}
+      {%- for v in bn_hote.variants -%}
+        {%- assign bn_t = v.title | handleize -%}{%- assign bn_m = '' -%}
+        {%- if bn_t contains 'arete' -%}{%- assign bn_m = 'arete' -%}{%- elsif bn_t contains 'poisson' -%}{%- assign bn_m = 'poisson-sardine' -%}{%- endif -%}
+        {%- if bn_m != '' and bn_vus != bn_m and v.price > 0 -%}
+          {{ bn_virgule }}{ "modele": {{ bn_m | json }}, "id": {{ v.id | json }}, "nom": {{ v.title | json }}, "prix": {{ v.price | json }}, "dispo": {{ v.available | json }}, "compte": {% if bn_cols contains bn_offre_col %}true{% else %}false{% endif %}, "image": {% if v.featured_image %}{{ v.featured_image | image_url: width: 320, height: 320, crop: 'center' | json }}{% else %}null{% endif %} }{%- assign bn_virgule = ',' -%}
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+  ],
   "complements": [
+    {%- comment -%} seulement les produits visibles sur la boutique et dont le prix est rempli {%- endcomment -%}
     {%- assign bn_virgule = '' -%}
     {%- for block in section.blocks -%}
       {%- assign bn_c = block.settings.produit -%}
-      {%- if bn_c != blank and bn_c.id != product.id -%}
-        {{ bn_virgule }}{ "titre": {{ block.settings.nom | default: bn_c.title | json }}, "choix": [
-        {%- if block.settings.variantes and bn_c.has_only_default_variant != true -%}
-          {%- for v in bn_c.variants -%}{%- unless forloop.first -%},{%- endunless -%}{%- assign bn_img = v.featured_image | default: bn_c.featured_image -%}
-            { "id": {{ v.id | json }}, "sku": {{ v.sku | json }}, "nom": {{ v.title | json }}, "prix": {{ v.price | json }}, "dispo": {{ v.available | json }}, "image": {% if bn_img %}{{ bn_img | image_url: width: 320, height: 320, crop: 'center' | json }}{% else %}null{% endif %} }
-          {%- endfor -%}
-        {%- else -%}
-          {%- assign v = bn_c.selected_or_first_available_variant -%}
-          { "id": {{ v.id | json }}, "sku": {{ v.sku | json }}, "nom": "", "prix": {{ v.price | json }}, "dispo": {{ v.available | json }}, "image": {% if bn_c.featured_image %}{{ bn_c.featured_image | image_url: width: 320, height: 320, crop: 'center' | json }}{% else %}null{% endif %} }
-        {%- endif -%}
-        ] }{%- assign bn_virgule = ',' -%}
+      {%- if bn_c.id != blank and bn_c.id != product.id -%}
+        {%- assign bn_cols = bn_c.collections | map: 'handle' -%}{%- assign bn_nb = 0 -%}
+        {%- capture bn_choix -%}
+        {%- for v in bn_c.variants -%}
+          {%- if v.price > 0 -%}{%- if block.settings.variantes or bn_nb == 0 -%}
+            {%- assign bn_img = v.featured_image | default: bn_c.featured_image -%}{%- if bn_nb > 0 -%},{%- endif -%}{%- assign bn_nb = bn_nb | plus: 1 -%}
+            { "id": {{ v.id | json }}, "sku": {{ v.sku | json }}, "nom": {% if block.settings.variantes and bn_c.has_only_default_variant != true %}{{ v.title | json }}{% else %}""{% endif %}, "prix": {{ v.price | json }}, "dispo": {{ v.available | json }}, "compte": {% if bn_cols contains bn_offre_col %}true{% else %}false{% endif %}, "image": {% if bn_img %}{{ bn_img | image_url: width: 320, height: 320, crop: 'center' | json }}{% else %}null{% endif %} }
+          {%- endif -%}{%- endif -%}
+        {%- endfor -%}
+        {%- endcapture -%}
+        {%- if bn_nb > 0 -%}{{ bn_virgule }}{ "titre": {{ block.settings.nom | default: bn_c.title | json }}, "choix": [{{ bn_choix }}] }{%- assign bn_virgule = ',' -%}{%- endif -%}
       {%- endif -%}
     {%- endfor -%}
   ],
@@ -91,32 +117,43 @@
       var m = e.data;
       if (m.type === 'bona-nodi:pret') {
         var s = {}; Object.keys(D.supplements).forEach(function (k) { s[k] = { prix: D.supplements[k].prix / 100, dispo: D.supplements[k].dispo }; });
-        dire({ type: 'bona-nodi:page', url: location.origin + location.pathname, perso: perso, panier: true, prix: D.prix / 100, supplements: s,
-          complements: D.complements.map(function (c) { return { titre: c.titre, choix: c.choix.map(function (v) { return { id: v.id, sku: v.sku, nom: v.nom, prix: v.prix / 100, dispo: v.dispo, image: v.image && v.image.replace(/^\/\//, 'https://') }; }) }; }) });
+        dire({ type: 'bona-nodi:page', url: location.origin + location.pathname, perso: perso, panier: true, prix: D.prix / 100, supplements: s, offre: D.offre,
+          persos: D.persos.map(function (p) { return { modele: p.modele, nom: p.nom, prix: p.prix / 100, dispo: p.dispo, compte: p.compte, image: p.image && p.image.replace(/^\/\//, 'https://') }; }),
+          complements: D.complements.map(function (c) { return { titre: c.titre, choix: c.choix.map(function (v) { return { id: v.id, sku: v.sku, nom: v.nom, prix: v.prix / 100, dispo: v.dispo, compte: v.compte, image: v.image && v.image.replace(/^\/\//, 'https://') }; }) }; }) });
         perso = null;
       }
       if (m.type === 'bona-nodi:panier' && !occupe) {
-        var items = [{ id: D.variante, quantity: 1, properties: m.proprietes }], manque = null, permis = {};
-        (m.supplements || []).forEach(function (x) { var v = D.supplements[x.ref]; if (v && v.dispo) items.push({ id: v.id, quantity: 1, parent_id: D.variante }); else manque = x.nom; });
+        /* une ligne par création à vos couleurs (avec ses suppléments), puis les créations toutes faites et l'attache.
+           « _Pièce » (invisible pour la cliente) : sert à retrouver chaque ligne, sans doublon ni confusion entre deux bundles */
+        var lignes = m.lignes || [{ modele: null, proprietes: m.proprietes, supplements: m.supplements }], items = [], supps = [], manque = null, permis = {}, ids = {};
+        lignes.forEach(function (l, i) {
+          var p = D.persos.filter(function (x) { return x.modele === l.modele; })[0] || (l.modele ? null : { id: D.variante, dispo: true }), cle = m.numero + '-' + (i + 1);
+          if (!p || !p.dispo) { manque = 'Une création à personnaliser'; return; }
+          ids[p.id] = (ids[p.id] || 0) + 1;
+          items.push({ id: p.id, quantity: 1, properties: Object.assign({}, l.proprietes, { '_Pièce': cle }) });
+          (l.supplements || []).forEach(function (x, k) { var v = D.supplements[x.ref]; if (v && v.dispo) supps.push({ id: v.id, quantity: 1, parent: cle, parent_id: p.id, properties: { '_Pièce': cle + '-s' + (k + 1) } }); else manque = x.nom; });
+        });
         D.complements.forEach(function (c) { c.choix.forEach(function (v) { if (v.dispo) permis[v.id] = 1; }); });
         (m.extras || []).forEach(function (x) { var q = Math.min(20, Math.max(1, Math.floor(+x.qty) || 1));
-          if (permis[x.id]) items.push({ id: x.id, quantity: q, properties: { 'Fabrication': 'Créé à la commande' } }); else manque = 'Une création du bundle'; });
+          if (permis[x.id]) items.push({ id: x.id, quantity: q, properties: { 'Fait partie de': m.numero, '_Pièce': m.numero + '-x' + x.id } }); else manque = 'Une création du bundle'; });
         if (manque) return dire({ type: 'bona-nodi:erreur', numero: m.numero, message: manque + ' n\'est plus disponible : modifiez votre choix.' });
         occupe = true;
-        var CLE = 'Personnalisation sur mesure';
         function lire() { return fetch(D.panier + '.js', { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.json(); }); }
-        function ligne(p) { return (p.items || []).filter(function (l) { return l.properties && l.properties[CLE] === m.numero; })[0]; }
-        function manquants(p) { return items.slice(1).filter(function (x) { return !(p.items || []).some(function (y) { return String(y.variant_id) === String(x.id); }); }); }
+        function piece(p, cle) { return (p.items || []).filter(function (l) { return l.properties && l.properties['_Pièce'] === cle; })[0]; }
+        function reste(p, liste) { return liste.filter(function (x) { var l = piece(p, x.properties['_Pièce']); return !l || String(l.variant_id) !== String(x.id); }); }
         function ajouter(l) { return fetch(D.ajout, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ items: l }) })
           .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.description || j.message || 'panier'); }); }); }
+        function nu(x, lien) { var o = { id: x.id, quantity: x.quantity, properties: x.properties }; if (lien) o[lien[0]] = lien[1]; return o; }
         lire().then(function (avant) {
-          var deja = ligne(avant); if (!deja) return ajouter(items);
-          var reste = manquants(avant).map(function (x) {             /* déjà dedans (double clic, nouvel essai) : pas de doublon, on complète seulement */
-            if (!x.parent_id) return x; return { id: x.id, quantity: x.quantity, parent_line_key: deja.key }; });
-          return reste.length ? ajouter(reste) : null;
-        }).then(lire).then(function (apres) {                         /* on relit le panier : bonne variante, bonne note, tous les ajouts */
-          var l = ligne(apres);
-          if (!l || String(l.variant_id) !== String(D.variante) || manquants(apres).length) throw new Error('contenu du panier différent de la personnalisation');
+          var r = reste(avant, items), n = r.map(function (x) { return x.properties['_Pièce']; });
+          /* supplément rattaché à sa création : tout de suite quand il n'y a pas d'ambiguïté, sinon après, avec la clé de sa ligne */
+          var tout = r.map(function (x) { return nu(x); }).concat(reste(avant, supps).filter(function (x) { return n.indexOf(x.parent) >= 0 && ids[x.parent_id] === 1; }).map(function (x) { return nu(x, ['parent_id', x.parent_id]); }));
+          return tout.length ? ajouter(tout) : null;
+        }).then(lire).then(function (p) {
+          var r = reste(p, supps).map(function (x) { var l = piece(p, x.parent); return l && nu(x, ['parent_line_key', l.key]); }).filter(Boolean);
+          return r.length ? ajouter(r) : null;
+        }).then(lire).then(function (apres) {                         /* on relit le panier : bonnes variantes, bonne note, tous les ajouts */
+          if (reste(apres, items).length || reste(apres, supps).length) throw new Error('contenu du panier différent de la personnalisation');
         }).then(function () { dire({ type: 'bona-nodi:ajoute', numero: m.numero }); setTimeout(function () { location.href = D.panier; }, 900); })
           .catch(function (x) { console.error(x); dire({ type: 'bona-nodi:erreur', numero: m.numero, message: 'Le panier n\'a pas confirmé l\'ajout. Vérifiez votre panier, puis réessayez.' }); })
           .then(function () { occupe = false; });
@@ -151,6 +188,9 @@
     { "type": "product_list", "id": "fiches", "label": "Fiches personnalisables", "limit": 50, "info": "Laisse vide dans un modèle de page dédié (ex. personnalisable). Sinon, choisis les fiches où l'afficher." },
     { "type": "select", "id": "modele", "label": "Modèle 3D", "default": "poisson-sardine",
       "options": [ { "value": "poisson-sardine", "label": "Petit poisson" }, { "value": "arete", "label": "Arête" } ] },
+    { "type": "checkbox", "id": "bundle", "label": "Fiche « Bundle à personnaliser »", "default": false, "info": "Coché : on arrive directement à l'étape du bundle, chaque création se personnalise ensuite." },
+    { "type": "text", "id": "hote", "label": "Produit des créations à personnaliser (fin de son adresse)", "default": "bundle-a-personnaliser", "info": "Ses variantes « Petit poisson » et « Petite arête » servent au panier." },
+    { "type": "number", "id": "offre", "label": "Attache offerte dès (créations de la collection Poisson)", "default": 2, "info": "Doit être identique à la réduction automatique de Shopify. 0 : pas d'offre." },
     { "type": "text", "id": "supplements", "label": "Produit des suppléments (fin de son adresse)", "default": "supplement-personnalisation" },
     { "type": "text", "id": "titre", "label": "Titre de l'onglet", "default": "Personnaliser les couleurs" },
     { "type": "checkbox", "id": "ouvert", "label": "Onglet ouvert à l'arrivée", "default": true }
@@ -158,6 +198,7 @@
   "max_blocks": 12,
   "blocks": [
     { "type": "complement", "name": "Produit du bundle", "settings": [
+      { "type": "paragraph", "content": "Breloque, fermoir rond ou mousqueton. Le fermoir et le mousqueton deviennent le choix d'attache." },
       { "type": "product", "id": "produit", "label": "Produit" },
       { "type": "text", "id": "nom", "label": "Nom affiché", "info": "Vide : le nom du produit." },
       { "type": "checkbox", "id": "variantes", "label": "Proposer chaque variante", "default": true, "info": "Décoché : le produit seul, sans choix (ex. arête)." }
