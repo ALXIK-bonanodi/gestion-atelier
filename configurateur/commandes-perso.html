@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bona Nodi — Commandes sur mesure</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,7 +84,7 @@ td.ref { font: 600 9.5pt var(--f-titre); white-space: nowrap; }
 }
 </style>
 <!-- même bibliothèque que l'app de gestion : la session de connexion est partagée sans conflit de versions -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
@@ -184,7 +186,7 @@ function rendreListe() {
   const vis = G[filtre], vieilles = G.attente.filter(d => Date.now() - new Date(d.created_at) > 60 * 864e5);
   $('#demandes').innerHTML = (filtre === 'attente' ? `<div class="aide">Mises au panier, mais pas payées. La fiche est gardée pour que le paiement retrouve les bonnes perles ; elle ne contient aucune donnée de la cliente.
       ${vieilles.length ? `<button type="button" id="btVider">Supprimer celles de plus de 60 jours (${vieilles.length})</button>` : ''}</div>` : '') + (vis.map(d => { const p = payees.get(d.numero); return `
-    <div class="dem ${courante?.id === d.id ? 'actif' : ''}" data-id="${d.id}">
+    <div class="dem ${courante?.id === d.id ? 'actif' : ''}" data-id="${esc(d.id)}">
       <span class="vg" data-vg="${esc(d.id)}">${VIGN.get(d.id) ? `<img src="${VIGN.get(d.id)}" alt="">` : ''}</span>
       <div><b>${esc(nomsDe(d).join(', ') || d.numero)}</b>
       <span><span>${esc(d.numero)}${p?.commande ? ' · commande ' + esc(p.commande) : ''}</span></span>
@@ -270,7 +272,7 @@ async function ouvrir(id) {
       </div>
       <table>
         <thead><tr><th>Désignation</th><th>Réf.</th><th class="n">Qté</th><th class="n">Prix unit.</th><th class="n">Total</th></tr></thead>
-        <tbody>${(L.prestation || []).map(l => `<tr><td>${PHOTOS[l.ref] ? `<img class="vignette" src="${esc(PHOTOS[l.ref])}" alt="">` : ''}${esc(l.designation)}</td><td class="ref">${esc(l.ref)}</td><td class="n">${l.qte}</td><td class="n">${l.pu ? euros(l.pu) : 'inclus'}</td><td class="n">${euros(l.total)}</td></tr>`).join('')}</tbody>
+        <tbody>${(L.prestation || []).map(l => `<tr><td>${PHOTOS[l.ref] ? `<img class="vignette" src="${esc(PHOTOS[l.ref])}" alt="">` : ''}${esc(l.designation)}</td><td class="ref">${esc(l.ref)}</td><td class="n">${esc(l.qte)}</td><td class="n">${l.pu ? euros(l.pu) : 'inclus'}</td><td class="n">${euros(l.total)}</td></tr>`).join('')}</tbody>
       </table>
       <div class="totaux">
         <div class="grand"><span>Total TTC</span><span>${euros(d.total)}</span></div>
@@ -280,7 +282,7 @@ async function ouvrir(id) {
         <h3>Fiche atelier · perles à préparer</h3>
         <table>
           <thead><tr><th>Partie</th><th>Couleur</th><th>Réf.</th><th>Perle</th><th class="n">Qté</th></tr></thead>
-          <tbody>${(L.creation || []).map(l => `<tr><td>${esc(l.partie)}</td><td>${esc(l.couleur)}</td><td class="ref">${esc(l.ref)}</td><td>${esc(l.perle)}</td><td class="n">${l.quantite}</td></tr>`).join('')}</tbody>
+          <tbody>${(L.creation || []).map(l => `<tr><td>${esc(l.partie)}</td><td>${esc(l.couleur)}</td><td class="ref">${esc(l.ref)}</td><td>${esc(l.perle)}</td><td class="n">${esc(l.quantite)}</td></tr>`).join('')}</tbody>
         </table>
       </section>
       ${L.note ? `<section class="fiche"><h3>Note envoyée avec la commande</h3><p style="margin:0;white-space:pre-line">${esc(L.note)}</p></section>` : ''}

@@ -3,6 +3,8 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -19,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Fredoka:wght@400;500;600&family=Figtree:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <style>
 /* Identité Bona Nodi : violet et crème du logo (le jaune crème en fond est réservé à la boutique en ligne).
    Polices du logo : script pour la signature, ronde (Fredoka) pour les titres, Figtree pour le texte. */
@@ -783,6 +785,61 @@ body:has(#p-c3d.on) .fab-top{display:none!important} /* sinon « haut de page »
 .ec-l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}.ec-l>div:first-child b,.ec-l>div:first-child span{display:block}
 .ec-c{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}.ec-b{appearance:none;min-width:96px;min-height:46px;padding:5px 12px;border:1.5px solid var(--border);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer;font:inherit;text-align:left}.ec-b:hover{border-color:var(--purple);background:var(--purpleP)}.ec-b small{display:block;color:var(--muted);font-size:11px}.ec-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0}.ec-r span{flex:1;min-width:160px}
 @media(max-width:640px){.ec-l{grid-template-columns:1fr}}
+.hdr-cfg{display:none}
+#p-bij{padding:0;max-width:none}
+.volets{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+.v-pan{padding:12px;width:100%;max-width:984px;margin:0 auto;box-sizing:border-box;min-width:0}
+.v-cadre{padding:0;max-width:none;height:calc(100dvh - 170px)}
+.v-sep{display:none}
+.v-tete:empty{display:none}
+.v-tete{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:6px;background:#fff;border-bottom:1px solid var(--border);padding:7px 10px}
+.v-ongs{display:flex;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}.v-ongs::-webkit-scrollbar{display:none}
+.volets.atl:not(.duo) .v-ongs{justify-content:center}
+.v-ong{appearance:none;border:0;background:none;border-radius:999px;padding:8px 14px;min-height:40px;font:700 13.5px var(--sans);color:var(--muted);cursor:pointer;white-space:nowrap;flex:none}
+.v-ong:hover{background:var(--purpleP)}.v-ong[aria-pressed=true]{background:var(--purple);color:var(--gold)}
+.v-ong .tab-nb{position:static;margin-left:4px}
+.v-act{appearance:none;border:1px solid var(--border);background:#fff;color:var(--purple);border-radius:999px;min-width:38px;height:38px;padding:0 11px;font:700 13px var(--sans);cursor:pointer;flex:none}.v-act:hover{background:var(--purpleP)}
+.v-ong:focus-visible,.v-act:focus-visible,.v-sep:focus-visible,.dp-nom:focus-visible,.lien-f:focus-visible,.hdr-cfg:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+main:has(#p-bij.on .volets.duo){overflow:hidden;padding-bottom:0}
+main:has(.volets.duo) #p-bij.on{height:100%}
+.volets.duo{height:100%;grid-template:auto minmax(0,1fr)/minmax(0,var(--r,50fr)) 11px minmax(0,var(--r2,50fr))}
+.duo #v-tete-a{grid-area:1/1}.duo #v-tete-b{grid-area:1/3}.duo .v-sep{display:block;grid-area:1/2/3/3;align-self:stretch;cursor:col-resize;touch-action:none;background:linear-gradient(var(--border),var(--border)) center/1px 100% no-repeat,var(--bg);position:relative}
+.duo .v-sep::after{content:'';position:absolute;left:3px;top:50%;width:5px;height:44px;margin-top:-22px;border-radius:3px;background:var(--purple);opacity:.35}.duo .v-sep:hover::after,.duo.glisse .v-sep::after{opacity:1}
+.duo.glisse{user-select:none;-webkit-user-select:none}.duo.glisse iframe{pointer-events:none}
+.duo .v-pan{grid-area:2/1;height:100%;overflow-y:auto;overscroll-behavior:contain;max-width:none;container:volet/inline-size;padding-bottom:40px}.duo .v-pan.cb{grid-area:2/3}
+.duo .v-cadre{padding:0;overflow:hidden}
+.duo .v-tete{position:static}
+body.avec-tiroir:has(#p-bij.on .volets.duo) main{margin-right:0}
+.bij-card.vise{box-shadow:0 0 0 3px var(--gold2),0 0 0 6px var(--purple)}
+.v-duo-bt{display:none}@media (min-width:760px){.v-duo-bt{display:inline-flex;align-items:center;gap:5px}}
+.duo .v-duo-bt{display:none}
+.dp-nom{appearance:none;border:0;background:none;padding:0;font:700 13px var(--sans);color:var(--ink);text-align:left;cursor:pointer}.dp-nom:hover{text-decoration:underline;color:var(--purple)}
+.dp-e>b.c{color:var(--purple)}.dp-bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.dp-pcs{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}.dp-pcs .ok{color:var(--green)}.dp-pcs .ko{color:var(--orange)}
+.drop-reste{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--goldP);font-size:13.5px;line-height:1.5}.drop-reste.ok{background:#e6f4ea}
+.dp-et{margin-top:18px}.dp-et h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:600 15px var(--serif);color:var(--purple)}.dp-et h3 i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--purple);color:var(--gold);font:700 12.5px var(--sans)}.dp-et h3 span{margin-left:auto;font:400 12.5px var(--sans);color:var(--muted)}
+.dp-ad>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:7px 0;border-top:1px solid var(--border);font-size:13px}.dp-ad .drop-m{margin:0;justify-content:flex-end}
+.bt-barre{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;margin:0 2px 12px}.bt-ok{color:#2e9e5b;font-size:11px}
+.bt-outils{display:flex;gap:10px;align-items:center;margin-bottom:8px;font-size:12.5px}.bt-outils input{flex:1;min-width:0}
+.bt-aide{font-size:12.5px;margin-bottom:8px}.bt-aide summary{cursor:pointer;color:var(--purple);font-weight:600}.bt-aide p{margin:6px 0;line-height:1.55}
+.seg-nb:not(:empty){display:inline-block;min-width:19px;padding:1px 5px;border-radius:10px;background:var(--gold);color:var(--purple);font-size:11px}
+#boutique-body.occupe{opacity:.55;pointer-events:none;transition:opacity .15s}
+@media (max-width:700px){.tab[data-p=cfg]{display:none}.hdr-cfg{display:grid;place-items:center;margin-left:auto;width:42px;height:42px;border:0;background:none;color:var(--gold);font-size:20px;cursor:pointer}.logo-etoile{display:none}.tab-l{font-size:9.5px}
+  .v-tete{padding:6px 8px}.v-ongs{justify-content:flex-start!important}.v-ong{padding:7px 11px}.dp-ad>div{grid-template-columns:1fr}.dp-ad .drop-m{justify-content:flex-start}.v-cadre{height:calc(100dvh - 180px)}}
+@container volet (max-width:620px){.dp-ad>div{grid-template-columns:1fr}.dp-ad .drop-m{justify-content:flex-start}.bij-card .bij-hd{flex-wrap:wrap}}
+.duo .v-tete{container:tete/inline-size}.duo .v-ong{padding:8px 10px;font-size:13px}
+@container tete (max-width:660px){.v-ong>span:first-child{display:none}}
+@container tete (max-width:520px){.v-ong{padding:8px 11px}.v-ong>span:first-child{display:inline}.v-ong[aria-pressed=false] .v-nom{display:none}}
+@container volet (max-width:480px){.dp-l:has(.dp-bt .btn+.btn){grid-template-columns:44px minmax(0,1fr)}.dp-l:has(.dp-bt .btn+.btn) .dp-e{grid-column:2;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}.bij-hd{flex-wrap:wrap}.bij-hd>div:first-child{flex-basis:100%!important}}
+@media (max-width:700px){.nav-long{display:none}.v-ong>span:first-child{display:none}.dp-l:has(.dp-bt .btn+.btn){grid-template-columns:44px minmax(0,1fr)}.dp-l:has(.dp-bt .btn+.btn) .dp-e{grid-column:2;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}.bij-hd{flex-wrap:wrap}.bij-hd>div:first-child{flex-basis:100%!important}}
+@media (prefers-reduced-motion:reduce){#boutique-body.occupe{transition:none}}
+@container volet (max-width:700px){ #creat-rent-stats.stats-prod{grid-template-columns:repeat(2,1fr)} }
+@container volet (max-width:700px){.plan-cal{grid-template-columns:1fr}.plan-j{min-height:0}.plan-j.vide{display:none}.plan-p{font-size:13px;padding:6px 8px}.plan-d{font-size:12px}}
+@container volet (max-width:700px){ .col-opt{display:none} .seul-mobile{display:inline} .lbl{display:none} .barre-outils select{max-width:46%} }
+@container volet (max-width:600px){ .an-l{grid-template-columns:1fr} }
+@container volet (max-width:700px){ .bt-l{grid-template-columns:1fr 1fr} .bt-nom,.bt-lien{grid-column:1/-1} }
+@container volet (max-width:600px){ .crea-m{grid-template-columns:minmax(0,1fr) 64px 40px} .crea-m label{grid-column:1/-1} .imp-ch{grid-template-columns:1fr 1fr} .imp-3,.imp-2{grid-column:span 2} .imp-ch .imp-q{grid-column:span 1} }
+@container volet (max-width:640px){.ec-l{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -840,16 +897,18 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
   <div class="logo"><img src="logo-app.png" alt="Bona Nodi" class="logo-img"> <span class="logo-script">Atelier</span>
     <span class="sync-dot" id="sync-dot" title="Statut sync"></span>
   </div>
+  <button type="button" class="hdr-cfg" onclick="goTabNom('cfg')" aria-label="Paramètres">⚙</button>
   <img src="logo-etoile-app.png" alt="" class="logo-etoile" aria-hidden="true">
 </div>
 
 <div class="tabs">
   <div class="tab on" data-p="home" onclick="goTab(this)"><span class="tab-ic">🏠</span><span class="tab-l">Accueil</span></div>
   <div class="tab" data-p="mat" onclick="goTab(this)"><span class="tab-ic">📦</span><span class="tab-l">Gestion</span></div>
-  <div class="tab" data-p="bij" onclick="goTab(this)"><span class="tab-ic">✨</span><span class="tab-l">Création</span></div>
-  <div class="tab" data-p="c3d" onclick="goTab(this)"><span class="tab-ic">🧊</span><span class="tab-l">Conception 3D</span></div>
+  <div class="tab" data-p="bij" onclick="goTab(this)"><span class="tab-ic">💎</span><span class="tab-l">Créations</span></div>
+  <div class="tab" data-p="atl" onclick="goTab(this)"><span class="tab-ic">🏭</span><span class="tab-l">Atelier</span></div>
+  <div class="tab" data-p="c3d" onclick="goTab(this)"><span class="tab-ic">🧊</span><span class="tab-l"><span class="nav-long">Conception </span>3D</span></div>
   <div class="tab" data-p="res" onclick="goTab(this)"><span class="tab-ic">📣</span><span class="tab-l">Réseaux</span></div>
-  <div class="tab" data-p="compta" onclick="goTab(this)"><span class="tab-ic">🧾</span><span class="tab-l">Comptabilité</span></div>
+  <div class="tab" data-p="compta" onclick="goTab(this)"><span class="tab-ic">🧾</span><span class="tab-l">Compta<span class="nav-long">bilité</span></span></div>
   <div class="tab" data-p="cfg" onclick="goTab(this)"><span class="tab-ic">⚙</span><span class="tab-l">Paramètres</span></div>
 </div>
 
@@ -973,23 +1032,17 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
 </div>
 
 <div id="p-bij" class="page" style="padding:0">
-  <!-- Nav sticky -->
-  <div style="position:sticky;top:0;z-index:50;background:#fff;box-shadow:0 2px 8px rgba(26,18,40,.08)">
-    <div style="display:flex;border-bottom:2px solid var(--border)">
-      <div id="ctab-bij" onclick="switchCreatTab('bij')" class="gtab gtab-on">💎 Bijoux</div>
-      <div id="ctab-prod" onclick="switchCreatTab('prod')" class="gtab">🏭 Productions</div>
-      <div id="ctab-perso" onclick="switchCreatTab('perso')" class="gtab">✨ Sur mesure</div>
-      <div id="ctab-drops" onclick="switchCreatTab('drops')" class="gtab">🚀 Drops</div>
-      <div id="ctab-boutique" onclick="switchCreatTab('boutique')" class="gtab">🛍 Boutique en ligne</div>
-    </div>
-  </div>
-
+  <div class="volets" id="volets">
+  <div class="v-tete" id="v-tete-a"></div>
+  <div class="v-tete" id="v-tete-b"></div>
+  <div class="v-sep" id="v-sep" role="separator" aria-orientation="vertical" aria-label="Largeur des deux volets" tabindex="0" title="Glisse pour changer la largeur, double-clic pour remettre à moitié"></div>
   <!-- Panel Bijoux -->
-  <div id="cpanel-bij" style="padding:12px;max-width:960px;margin:0 auto">
+  <div id="cpanel-bij" class="v-pan" style="display:none">
     <div class="card">
       <div class="card-bd">
         <div class="barre-outils">
           <button class="btn btn-p" onclick="openBijModal()" title="Nouvelle création">＋ Nouveau</button>
+          <button class="btn btn-ghost v-duo-bt" onclick="diviser('bij','prod')" title="Voir les fiches et les productions côte à côte">◫ Avec les productions</button>
           <button class="btn btn-ghost" onclick="openImportMat()" title="Ajouter plusieurs créations d'un coup depuis un fichier">⇪ Importer</button>
           <input id="bij-search" type="search" placeholder="🔍 Nom, réf., collection…" oninput="renderBij()">
           <select id="flt-status" onchange="renderBij()" title="Statut">
@@ -1016,15 +1069,13 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
   </div>
 
   <!-- Panel Productions (copié de p-rent) -->
-  <div id="cpanel-prod" style="display:none;padding:12px;max-width:960px;margin:0 auto">
+  <div id="cpanel-prod" class="v-pan" style="display:none">
     <div id="creat-rent-stats" class="stats"></div>
     <div class="card">
       <div class="card-hd"><h2>🏭 Productions</h2></div>
       <div class="card-bd">
-        <div class="abar">
-          <button class="btn btn-p" onclick="openProdModal()">＋ Enregistrer une production</button>
-        </div>
         <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-p" onclick="openProdModal()">＋ Production</button>
           <input id="prod-search" type="search" placeholder="🔍 Bijou, réf., n° sur mesure…" oninput="renderRent()" style="font-size:13px;padding:10px 14px;border-radius:20px;flex:1;min-width:160px">
           <select id="prod-tri" onchange="renderRent()" style="width:auto;font-size:12px;padding:8px 26px 8px 10px" title="Trier">
             <option value="recent">Tri : plus récentes</option><option value="ancien">Tri : plus anciennes</option><option value="nom">Tri : bijou A → Z</option>
@@ -1044,18 +1095,18 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
   </div>
 
   <!-- Panel Boutique en ligne : produits Shopify reliés aux fiches, stock partagé, fiches de référencement -->
-  <div id="cpanel-drops" style="display:none;padding:12px;max-width:960px;margin:0 auto"><div id="drops-body"></div></div>
-  <div id="cpanel-boutique" style="display:none;padding:12px;max-width:960px;margin:0 auto">
-    <div class="seg-bt"><button type="button" data-bv="wix" onclick="vueBoutique('wix')">📝 Fiches produits (SEO)</button><button type="button" data-bv="shop" onclick="vueBoutique('shop')">🔗 Stock Shopify</button></div>
+  <div id="cpanel-drops" class="v-pan" style="display:none"><div id="drops-body"></div></div>
+  <div id="cpanel-boutique" class="v-pan" style="display:none">
+    <div class="seg-bt"><button type="button" data-bv="valider" onclick="vueBoutique('valider')">À valider <span class="seg-nb" id="bt-nb"></span></button><button type="button" data-bv="shop" onclick="vueBoutique('shop')">Articles et stock</button><button type="button" data-bv="wix" onclick="vueBoutique('wix')">Textes pour Google</button></div>
     <div id="boutique-wix"></div>
     <div id="boutique-body" style="display:none"><div class="loading">Chargement…</div></div></div>
 
   <!-- Panel Sur mesure : personnalisations du configurateur 3D (fiches atelier, bons, factures) -->
-  <div id="cpanel-perso" style="display:none">
-    <iframe id="frame-perso" title="Personnalisations sur mesure" style="display:block;width:100%;height:calc(100vh - 56px);border:0"></iframe>
+  <div id="cpanel-perso" class="v-pan v-cadre" style="display:none">
+    <iframe id="frame-perso" title="Personnalisations sur mesure" style="display:block;width:100%;height:100%;border:0"></iframe>
   </div>
 </div>
-  <button class="fab-top" id="fab-top-bij" onclick="document.getElementById('main-area').scrollTop=0" title="Haut de page">↑</button>
+</div>
 
 <!-- stock panel moved into p-mat -->
 
@@ -2199,7 +2250,7 @@ function resetCredentials() {
 }
 
 // 🔒 Ce qui est public : un client SANS session (comme un inconnu) essaie de lire chaque table
-const TABLES_CONNUES = ['alertes_clientes','bijoux','boutique_settings','charges','commandes','config','demandes_perso','depenses','fournisseurs',
+const TABLES_CONNUES = ['adresses','kits_envoi','reappros','stock_ajustements','tva_entries','cfg_zones','cfg_calques','alertes_clientes','bijoux','boutique_settings','charges','commandes','config','demandes_perso','depenses','fournisseurs',
   'materiaux','modeles_3d','productions','securite_sauvegarde','tiktok_historique','tiktok_jetons','tiktok_manuel','tiktok_videos','ventes','couleurs_perles'];
 async function verifierPublic() {
   const out = document.getElementById('pub-res'), e = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -2224,6 +2275,10 @@ async function verifierPublic() {
   // photos des matériaux : la liste du dossier est-elle visible ?
   try { const { data } = await anon.storage.from('materiaux-images').list('', { limit: 3 });
     html += `<div style="padding:3px 0">${data?.length ? '⚠️ <b>Photos des matériaux</b> — la liste des fichiers est visible' : '🔒 <b>Photos des matériaux</b> — liste non visible (une photo s\'ouvre seulement avec son adresse exacte)'}</div>`; } catch {}
+  // les actions réservées à l'atelier doivent être refusées à une inconnue (essais sans effet : lecture seule, ou liste vide)
+  try { const essais = [['etat','état de la boutique'],['produits','liste des produits'],['stock','envoi du stock']], res = await Promise.all(essais.map(async ([action, nom]) => { const r = await fetch(url + '/functions/v1/swift-action', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key }, body: JSON.stringify(action === 'stock' ? { action, lignes: [] } : { action }) }); return [nom, r.status]; }));
+    const ko = res.filter(([, st]) => st < 400); html += `<div style="padding:3px 0">${ko.length ? '⚠️ <b>Commandes de la boutique</b> : ' + e(ko.map(x => x[0]).join(', ')) + ' acceptée(s) sans connexion. Envoie cette ligne à Claude.' : '🔒 <b>Commandes de la boutique</b> : refusées sans connexion'}</div>`;
+  } catch {}
   // ce que le configurateur envoie aux clientes (fonction « catalogue »)
   try { const r = await fetch(url + '/functions/v1/swift-action', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + key }, body: JSON.stringify({ action: 'catalogue' }) });
     const d = r.ok ? await r.json() : null, t = d?.tables;
@@ -2266,7 +2321,7 @@ async function sbInsert(table, obj) {
   try {
     const { error } = await SB.from(table).insert(obj);
     if (error) throw error;
-    setSyncOk(); return true;
+    setSyncOk(); majVoisins(); return true;
   } catch(e) { setSyncErr(); toast('Erreur sauvegarde: '+e.message,'err'); return false; }
 }
 
@@ -2275,7 +2330,7 @@ async function sbUpdate(table, id, obj) {
   try {
     const { error } = await SB.from(table).update(obj).eq('id', id);
     if (error) throw error;
-    setSyncOk(); return true;
+    setSyncOk(); majVoisins(); return true;
   } catch(e) { setSyncErr(); toast('Erreur mise à jour: '+e.message,'err'); return false; }
 }
 
@@ -2284,7 +2339,7 @@ async function sbDelete(table, id) {
   try {
     const { error } = await SB.from(table).delete().eq('id', id);
     if (error) throw error;
-    setSyncOk(); return true;
+    setSyncOk(); majVoisins(); return true;
   } catch(e) { setSyncErr(); toast('Erreur suppression: '+e.message,'err'); return false; }
 }
 
@@ -2293,7 +2348,7 @@ async function sbUpsertConfig(key, value) {
   try {
     const { error } = await SB.from('config').upsert({key, value});
     if (error) throw error;
-    setSyncOk(); return true;
+    setSyncOk(); majVoisins(); return true;
   } catch(e) { setSyncErr(); return false; }
 }
 
@@ -3039,13 +3094,13 @@ function updateMatMCSelect() {
 // ═══════════════════════════════════════════════════════
 // NAVIGATION
 // ═══════════════════════════════════════════════════════
-const RENDERS = {res:()=>switchResTab(lireOnglet('reseaux')||'idees'),home:renderAccueil,mat:renderMat,bij:renderBij,compta:renderCompta,cfg:renderCfg,c3d:()=>switchC3dTab(C3_VUE)};
+const RENDERS = {res:()=>switchResTab(lireOnglet('reseaux')||'idees'),home:renderAccueil,mat:renderMat,bij:()=>ouvrirCrea(),atl:()=>ouvrirAtelier(),compta:renderCompta,cfg:renderCfg,c3d:()=>switchC3dTab(C3_VUE)};
 
 function goTab(el) {
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   el.classList.add('on');
-  const pid='p-'+el.dataset.p;
+  const pid='p-'+(el.dataset.p==='atl'?'bij':el.dataset.p);      // Créations et Atelier partagent la même page : aucun volet n'est rechargé en passant de l'un à l'autre
   const pg=document.getElementById(pid);
   if(pg){pg.classList.add('on');}
   document.getElementById('main-area').scrollTop=0;
@@ -3058,7 +3113,7 @@ function lireOnglet(k){ try{ return localStorage.getItem('onglet_'+k); }catch(e)
 function restaurerOnglets(){
   const g=lireOnglet('gestion'), c=lireOnglet('creation'), cp=lireOnglet('compta'), p=lireOnglet('principal');
   if(g&&g!=='mat') switchGTab(g);
-  if(c && c!=='perso' && document.getElementById('ctab-'+c)) switchCreatTab(c);
+  if(c && VOLETS[c] && c!=='perso' && c!=='bij') VUE.a=c;
   if(cp && document.getElementById('ctab-'+cp)) switchComptaTab(cp);
   const t=p && document.querySelector('.tab[data-p="'+p+'"]');
   if(t && p!=='home') goTab(t);
@@ -3507,8 +3562,8 @@ async function renderClientes(){
       ${ALERTES?.erreur?`<div class="warn-box">Liste pas encore active : lance <b>sql-alertes-clientes.sql</b> dans Supabase, puis ajoute la section « Préviens-moi » à ton thème Shopify (LISEZMOI). <span class="dim">(${escA(ALERTES.erreur)})</span></div>`
         :Object.keys(parSujet).length?Object.entries(parSujet).map(([s0,as])=>`<div class="cl-al"><div><b>${escA(s0)}</b> <span class="dim">${as.length} personne(s)</span></div>
           <div class="dim" style="font-size:12px">${as.slice(0,8).map(a=>escA((a.prenom?a.prenom+' · ':'')+a.email)).join(' · ')}${as.length>8?'…':''}</div>
-          <div style="display:flex;gap:6px;margin-top:4px"><button class="btn btn-xs btn-ghost" onclick='copierTexte(${JSON.stringify(as.map(a=>a.email).join(", "))})'>📋 Copier les e-mails</button>
-          <button class="btn btn-xs btn-red" onclick='viderAlertes(${JSON.stringify(as.map(a=>a.id))})' title="Une fois prévenues, retire-les de la liste (RGPD)">✓ Prévenues, retirer</button></div></div>`).join('')
+          <div style="display:flex;gap:6px;margin-top:4px"><button class="btn btn-xs btn-ghost" onclick="copierTexte(${attrJs(as.map(a=>a.email).join(', '))})">📋 Copier les e-mails</button>
+          <button class="btn btn-xs btn-red" onclick="viderAlertes(${attrJs(as.map(a=>a.id))})" title="Une fois prévenues, retire-les de la liste (RGPD)">✓ Prévenues, retirer</button></div></div>`).join('')
         :'<div class="dim">Personne pour l\'instant. Ajoute la section « Préviens-moi » à tes fiches produits Shopify (LISEZMOI).</div>'}
     </div></div>
     <div class="card"><div class="card-hd"><h2>💜 Clientes</h2></div><div class="card-bd">
@@ -3915,9 +3970,9 @@ function etapesLancement(){
       ['sh-fonction','Fonction Supabase de la boutique déployée',0,'',{deja:true}],
       ['sh-sql','Lancer sql-boutique-en-ligne.sql',10,'Supabase › SQL Editor. Se coche tout seul quand la base est prête.',{auto:A(BIJS.some(b=>'shopify_variant_id' in b), BIJS.some(b=>'shopify_variant_id' in b)?'✓':'colonnes Shopify absentes')}],
       ['sh-install','Installer l\'app sur ta boutique',10,'L\'app que tu avais désinstallée. dev.shopify.com › Bona Nodi sur mesure › Install app › ta boutique › Installer. Puis onglet Boutique en ligne › ↻ Réessayer.',{auto:A(sh, sh?'reliée à '+(SHOPIFY.etat.boutique||''):SHOPIFY.erreur?'connexion refusée':'à vérifier (onglet Boutique en ligne)'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
-      ['sh-verif','Corriger les articles signalés',30,'Onglet Boutique en ligne › Stock Shopify, carte 🧮 : références, compositions et matériaux de chaque article vendu.',{go:"goTabNom('bij');switchCreatTab('boutique');vueBoutique('shop')"}],
+      ['sh-verif','Corriger les articles signalés',30,'Atelier › Boutique › À valider : références, compositions et matériaux de chaque article vendu.',{go:"goTabNom('bij');switchCreatTab('boutique');vueBoutique('shop')"}],
       ['sh-webhook','Webhook « Création de commande »',10,'Il fait arriver les commandes dans l\'app.',{apres:['sh-install']}],
-      ['sh-relies','Relier les créations à leur produit',20,'Onglet Boutique en ligne.',{apres:['sh-install','sh-sql'],auto:A(sh&&!nonRelies, sh?(nonRelies?nonRelies+' à relier':'✓'):'après la connexion'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
+      ['sh-relies','Relier les créations à leur produit',20,'Atelier › Boutique › Articles et stock.',{apres:['sh-install','sh-sql'],auto:A(sh&&!nonRelies, sh?(nonRelies?nonRelies+' à relier':'✓'):'après la connexion'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
       ['sh-stock','Envoyer tout le stock',5,'🔄 Envoyer tout le stock.',{apres:['sh-relies'],go:"goTabNom('bij');switchCreatTab('boutique')"}],
       ['wx-seo','Compléter les fiches pour Google',30,'Titre, description, mots-clés.',{auto:A(enLigne.length&&!seoManque(), enLigne.length?(seoManque()?seoManque()+' à compléter':'✓'):'aucune création en ligne'),go:"goTabNom('bij');switchCreatTab('boutique');vueBoutique('wix')"}],
     ]],
@@ -4189,9 +4244,9 @@ function majBadgesOnglets(){
     const brouillons=BIJS.filter(isDraft).length;
     const incompl=MATS.filter(m=>champsManquants(m).length).length, enG=lignesPerlesEnGrammes().length+lignesLaineAVerifier().length;
     pastille('.tab[data-p="home"]', perso+avendre+stocksBas().length+brouillons+incompl+enG, 'choses à faire');
-    pastille('.tab[data-p="bij"]', perso+avendre, `${perso} sur mesure à faire · ${avendre} production(s) à mettre en vente`);
-    pastille('#ctab-prod', perso+avendre, `${perso} sur mesure à faire · ${avendre} à mettre en vente`);
-    pastille('#ctab-bij', brouillons, `${brouillons} brouillon(s)`);
+    pastille('.tab[data-p="atl"]', perso+avendre, `${perso} sur mesure à faire · ${avendre} production(s) à mettre en vente`);
+    pastille('.tab[data-p="bij"]', brouillons, `${brouillons} brouillon(s)`);
+    ['a','b'].forEach(c=>{ pastille(`#v-tete-${c} [data-v="prod"]`, perso+avendre, `${perso} sur mesure à faire · ${avendre} à mettre en vente`); pastille(`#v-tete-${c} [data-v="bij"]`, brouillons, `${brouillons} brouillon(s)`); });
     pastille('.tab[data-p="mat"]', incompl+enG, `${incompl} référence(s) à compléter · ${enG} ligne(s) de fiche à vérifier`);
     pastille('#gtab-stock', enG, `${enG} ligne(s) de fiche à vérifier`);
   } catch(e) {}
@@ -5331,21 +5386,51 @@ function runDiag() {
 let CUR_MAT_TYPE = 'tout';
 let CUR_STOCK_FLT = 'all';
 
+/* ═══ VOLETS : Créations (fiches) et Atelier (productions, drops, boutique, sur mesure), seuls ou côte à côte ═══ */
+const VOLETS={prod:['🏭','Productions'],drops:['🚀','Drops'],boutique:['🛍','Boutique'],perso:['✨','Sur mesure'],bij:['💎','Fiches']};
+const VUE=(()=>{ let m={}; try{ m=JSON.parse(localStorage.getItem('atelier_volets')||'{}')||{}; }catch(e){} return {mode:'crea', a:VOLETS[m.a]?m.a:'prod', b:VOLETS[m.b]?m.b:'bij', duo:!!m.duo, r:m.r>=25&&m.r<=75?m.r:50}; })();
+const LARGE=matchMedia('(min-width:760px)');
+const memoVue=()=>{ try{ localStorage.setItem('atelier_volets',JSON.stringify({a:VUE.a,b:VUE.b,duo:VUE.duo,r:VUE.r})); }catch(e){} };
+const enDuo=()=>VUE.mode==='atl'&&VUE.duo&&LARGE.matches;
+const voletVisible=t=>VUE.mode==='crea'?t==='bij':VUE.a===t||(enDuo()&&VUE.b===t);
+function rendreVolet(t){ if(t==='bij') renderBij(); if(t==='prod') renderCreatProd(); if(t==='drops') renderDrops(); if(t==='boutique') vueBoutique(); if(t==='perso'){ const f=document.getElementById('frame-perso'); if(!f.getAttribute('src')) f.setAttribute('src','configurateur/commandes-perso.html'); } }
+function disposerVolets(){
+  if(VUE.mode==='atl'&&!enDuo()&&VUE.a==='bij') VUE.a=VUE.b!=='bij'?VUE.b:'prod';
+  if(VUE.a===VUE.b) VUE.b=VUE.a==='bij'?'prod':'bij';
+  const duo=enDuo(), z=document.getElementById('volets'); z.className='volets '+VUE.mode+(duo?' duo':''); z.style.setProperty('--r',VUE.r+'fr'); z.style.setProperty('--r2',(100-VUE.r)+'fr');
+  Object.keys(VOLETS).forEach(t=>{ const el=document.getElementById('cpanel-'+t), v=voletVisible(t); el.style.display=v?'':'none'; el.classList.toggle('cb',v&&duo&&VUE.b===t); });
+  const onglets=c=>Object.entries(VOLETS).filter(([t])=>duo||t!=='bij').map(([t,[ic,nom]])=>`<button type="button" class="v-ong" data-v="${t}" title="${nom}" aria-pressed="${VUE[c]===t}" onclick="choisirVolet('${c}','${t}')"><span aria-hidden="true">${ic}</span> <span class="v-nom">${nom}</span></button>`).join('');
+  document.getElementById('v-tete-a').innerHTML=VUE.mode==='crea'?'':`<div class="v-ongs">${onglets('a')}</div>${duo?`<button type="button" class="v-act" onclick="fermerVolet('a')" title="Garder seulement l'autre volet" aria-label="Fermer ce volet">✕</button>`:`<button type="button" class="v-act v-duo-bt" onclick="diviser()" title="Diviser l'écran en deux">◫ <span>Diviser</span></button>`}`;
+  document.getElementById('v-tete-b').innerHTML=duo?`<div class="v-ongs">${onglets('b')}</div><button type="button" class="v-act" onclick="echangerVolets()" title="Échanger les deux volets" aria-label="Échanger les deux volets">⇄</button><button type="button" class="v-act" onclick="fermerVolet('b')" title="Garder seulement l'autre volet" aria-label="Fermer ce volet">✕</button>`:'';
+  document.querySelectorAll('.v-ong[aria-pressed=true]').forEach(o=>{ const z=o.parentElement; z.scrollLeft=Math.max(0,o.offsetLeft-z.offsetLeft-(z.clientWidth-o.offsetWidth)/2); });
+  setTimeout(majBadgesOnglets,0);
+}
+function ouvrirCrea(){ VUE.mode='crea'; disposerVolets(); renderBij(); }
+function ouvrirAtelier(){ VUE.mode='atl'; disposerVolets(); rendreVolet(VUE.a); if(enDuo()) rendreVolet(VUE.b); }
+function choisirVolet(c,t){ const autre=c==='a'?'b':'a'; if(VUE[c]===t) return; if(enDuo()&&VUE[autre]===t) return echangerVolets(); VUE[c]=t; memoVue(); if(t!=='bij') memoOnglet('creation',t); disposerVolets(); document.getElementById('cpanel-'+t).scrollTop=0; if(!enDuo()) document.getElementById('main-area').scrollTop=0; rendreVolet(t); }
+function echangerVolets(){ [VUE.a,VUE.b]=[VUE.b,VUE.a]; memoVue(); disposerVolets(); }
+function fermerVolet(c){ if(c==='a') [VUE.a,VUE.b]=[VUE.b,VUE.a]; VUE.duo=false; memoVue(); if(VUE.a==='bij') return goTabNom('bij'); disposerVolets(); rendreVolet(VUE.a); }
+function diviser(a,b){ if(a){ VUE.a=a; VUE.b=b; } else if(VUE.a!=='bij'&&VUE.b==='bij') [VUE.a,VUE.b]=['bij',VUE.a]; VUE.duo=true; memoVue(); goTabNom('atl'); }      // les fiches à gauche par défaut
+LARGE.addEventListener('change',()=>{ if(document.getElementById('p-bij').classList.contains('on')){ disposerVolets(); if(VUE.mode==='atl'){ rendreVolet(VUE.a); if(enDuo()) rendreVolet(VUE.b); } } });
+(()=>{ const sep=document.getElementById('v-sep'), z=document.getElementById('volets'), poser=r=>{ VUE.r=Math.round(Math.min(72,Math.max(28,r))); z.style.setProperty('--r',VUE.r+'fr'); z.style.setProperty('--r2',(100-VUE.r)+'fr'); sep.setAttribute('aria-valuenow',VUE.r); };
+  sep.addEventListener('pointerdown',e=>{ e.preventDefault(); sep.setPointerCapture(e.pointerId); z.classList.add('glisse'); const b=z.getBoundingClientRect(), mv=ev=>poser((ev.clientX-b.left)/b.width*100), fin=()=>{ sep.removeEventListener('pointermove',mv); z.classList.remove('glisse'); memoVue(); }; sep.addEventListener('pointermove',mv); sep.addEventListener('pointerup',fin,{once:true}); sep.addEventListener('pointercancel',fin,{once:true}); });
+  sep.addEventListener('dblclick',()=>{ poser(50); memoVue(); });
+  sep.addEventListener('keydown',e=>{ const d={ArrowLeft:-4,ArrowRight:4}[e.key]; if(d){ e.preventDefault(); poser(VUE.r+d); memoVue(); } }); })();
+// un changement dans un volet met l'autre à jour (sans toucher au champ où tu écris)
+let _voisins=null;
+function majVoisins(){ if(!enDuo()||!document.getElementById('p-bij').classList.contains('on')) return; clearTimeout(_voisins); _voisins=setTimeout(()=>{ [VUE.a,VUE.b].forEach(t=>{ const el=document.getElementById('cpanel-'+t), f=document.activeElement; if(t==='perso'||(el.contains(f)&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) return; if(t==='boutique'&&!SHOPIFY.etat) return; rendreVolet(t); }); },350); }
+// montrer la fiche d'une création : dans le volet Fiches s'il est ouvert, sinon la fiche à modifier
+function montrerFiche(id){ if(!voletVisible('bij')) return openBijModal(id); const b=getBij(id); if(!b) return; const q=document.getElementById('bij-search'), st=document.getElementById('flt-status'); if(q) q.value=''; if(st) st.value=''; BIJ_COLL_FLT=''; COLL_FERMEES.delete(b.collection||'Sans collection'); if(b.parent_id) BIJ_VAR_OUVERTS.add(b.parent_id); BIJ_OUVERTS.add(id); renderBij();
+  const c=document.querySelector(`#cpanel-bij [data-fiche="${CSS.escape(id)}"]`); if(!c) return openBijModal(id); c.scrollIntoView({behavior:'smooth',block:'center'}); c.classList.add('vise'); setTimeout(()=>c.classList.remove('vise'),1800); }
+// les volets dépliants gardent leur état quand la page se met à jour
+(()=>{ const etats=new Map(), cle=d=>(d.closest('.v-pan')?.id||'')+'|'+(d.dataset.k||(d.querySelector('summary b')?.textContent||d.querySelector('summary')?.textContent||'').replace(/[\d.,%€]+/g,'').trim().slice(0,60)), z=document.getElementById('volets');
+  z.addEventListener('toggle',e=>{ if(e.target.tagName==='DETAILS'&&e.target.isConnected) etats.set(cle(e.target),e.target.open); },true);
+  new MutationObserver(ms=>{ for(const m of ms) for(const n0 of m.addedNodes) if(n0.nodeType===1) (n0.tagName==='DETAILS'?[n0]:[...n0.querySelectorAll('details')]).forEach(d=>{ const v=etats.get(cle(d)); if(v!==undefined&&v!==d.open) d.open=v; }); }).observe(z,{childList:true,subtree:true}); })();
 function switchCreatTab(tab, numeroPerso) {
-  memoOnglet('creation', tab);
-  ['bij','prod','perso','drops','boutique'].forEach(t => {
-    document.getElementById('cpanel-'+t).style.display = t===tab ? 'block' : 'none';
-    document.getElementById('ctab-'+t).className = 'gtab'+(t===tab?' gtab-on':'');
-  });
-  if(tab==='prod') renderCreatProd();
-  if(tab==='boutique') vueBoutique();
-  if(tab==='drops') renderDrops();
-  // pages du configurateur, chargées seulement à la première ouverture (ou pour ouvrir une personnalisation précise)
-  if(tab==='perso') {
-    const f = document.getElementById('frame-perso');
-    const url = 'configurateur/commandes-perso.html' + (numeroPerso ? '?numero=' + encodeURIComponent(numeroPerso) : '');
-    if(numeroPerso || !f.getAttribute('src')) f.setAttribute('src', url);
-  }
+  if(tab==='bij'){ if(VUE.mode==='crea'){ disposerVolets(); renderBij(); } return; }
+  if(numeroPerso) document.getElementById('frame-perso').setAttribute('src','configurateur/commandes-perso.html?numero='+encodeURIComponent(numeroPerso));
+  if(VUE.a!==tab&&!(VUE.duo&&LARGE.matches&&VUE.b===tab)){ if(VUE.duo&&LARGE.matches&&VUE.a==='bij') VUE.b=tab; else VUE.a=tab; memoVue(); }
+  memoOnglet('creation', tab); goTabNom('atl');
 }
 
 /* ── Personnalisations sur mesure (configurateur 3D) ──
@@ -6613,7 +6698,7 @@ function renderBij() {
     const stock=(prodPar[b.id]||0)-(ventePar[b.id]||0), enc=encoursPar[b.id]||0;
     const vars=estVar?[]:variantes.filter(v=>v.parent_id===b.id).sort(cle);
     const varOuv=BIJ_VAR_OUVERTS.has(b.id);
-    return `<div class="bij-card ${ouvert?'ouvert':''} ${estVar?'bij-var':''} ${noSell?'bij-nosell':''}">
+    return `<div data-fiche="${b.id}" class="bij-card ${ouvert?'ouvert':''} ${estVar?'bij-var':''} ${noSell?'bij-nosell':''}">
         <div class="bij-hd" onclick="toggleBij('${b.id}')" title="${ouvert?'Replier':'Déplier'} la fiche">
           <div style="min-width:0;flex:1">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -7224,7 +7309,7 @@ function renderCompta() {
       html+=`<div style="border:1.5px solid var(--border);border-radius:var(--r);margin-bottom:10px;overflow:hidden">
         <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--purpleP);flex-wrap:wrap;gap:6px">
           <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-weight:700;color:var(--purple)">${canalIcon} ${cmd_obj?.client_nom||cmd.canal||'--'}</span>
+            <span style="font-weight:700;color:var(--purple)">${canalIcon} ${escPerso(cmd_obj?.client_nom||cmd.canal||'--')}</span>
             <span class="badge bm">${cmd.date||'--'}</span>
             ${cmd_obj?.ref_plateforme?`<span class="badge bp">${cmd_obj.ref_plateforme}</span>`:''}
             ${isMulti?`<span class="badge bgn">${cmd.lignes.length} articles</span>`:''}
@@ -7509,7 +7594,7 @@ function genFactureCmd(cmdKey) {
         ${cmd?.ref_plateforme?`<div style="font-size:12px;color:#888">Réf : ${cmd.ref_plateforme}</div>`:''}
       </div>
     </div>
-    ${cmd?.client_nom?`<div style="margin-bottom:16px"><b>Client :</b> ${cmd.client_nom}</div>`:''}
+    ${cmd?.client_nom?`<div style="margin-bottom:16px"><b>Client :</b> ${escPerso(cmd.client_nom)}</div>`:''}
     <table>
       <thead><tr><th>Désignation</th><th style="text-align:center">Qté</th><th style="text-align:right">Prix/u</th><th style="text-align:right">Total</th></tr></thead>
       <tbody>${lignesHTML}</tbody>
@@ -7520,7 +7605,7 @@ function genFactureCmd(cmdKey) {
       <div class="grand-total">Total : ${eur(total)}</div>
     </div>
     <div style="margin-top:6px;text-align:right;font-size:11px;color:#aaa">TVA non applicable — art. 293 B du CGI</div>
-    ${cmd?.note?`<div style="margin-top:12px;font-size:12px;color:#666;padding:8px;background:#f9f9f9;border-radius:6px">Note : ${cmd.note}</div>`:''}
+    ${cmd?.note?`<div style="margin-top:12px;font-size:12px;color:#666;padding:8px;background:#f9f9f9;border-radius:6px">Note : ${escPerso(cmd.note)}</div>`:''}
     <button onclick="window.print()" style="margin-top:20px;padding:10px 20px;background:#6B4E8E;color:#fff;border:none;border-radius:20px;cursor:pointer;font-size:14px">🖨 Imprimer / PDF</button>
     <div class="note">Document généré par Atelier Bijoux — ${new Date().toLocaleDateString('fr-FR')}</div>
     </body></html>`);
@@ -7999,7 +8084,8 @@ const COMPO_PROPRE = [{compo_complete:true}];
 function aCompoPropre(b){ return (b.variante_overrides||[]).some(o=>o&&o.compo_complete); }
 const membresGroupe = rootId => BIJS.filter(b=>b.id===rootId||b.parent_id===rootId)
   .sort((a,b)=>(a.id===rootId?-1:b.id===rootId?1:0)||String(a.variante||'').localeCompare(String(b.variante||''),'fr',{numeric:true}));
-const escA = t => String(t||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const escA = t => String(t||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const attrJs = v => escPerso(JSON.stringify(v));      // une valeur venue d'une cliente, posée dans onclick="…"
 function modalVolante(id, html){
   let ov=document.getElementById(id);
   if(!ov){ ov=document.createElement('div'); ov.id=id; ov.className='overlay'; ov.onclick=e=>bgClose(e,ov); document.body.appendChild(ov); }
@@ -8673,12 +8759,13 @@ async function chargerShopify(force){
 // ═══════════════════════════════════════════════════════
 let FICHES_WIX={}, PAGE_PERSO='';
 function vueBoutique(v){
-  try{ v=v||localStorage.getItem('vue_boutique')||'wix'; localStorage.setItem('vue_boutique',v); }catch(e){ v=v||'wix'; }
-  document.querySelectorAll('.seg-bt [data-bv]').forEach(b=>b.classList.toggle('on',b.dataset.bv===v));
+  try{ v=v||localStorage.getItem('vue_boutique')||'valider'; localStorage.setItem('vue_boutique',v); }catch(e){ v=v||'valider'; }
+  document.querySelectorAll('.seg-bt [data-bv]').forEach(b=>{ b.classList.toggle('on',b.dataset.bv===v); b.setAttribute('aria-pressed',b.dataset.bv===v); });
   document.getElementById('boutique-wix').style.display=v==='wix'?'':'none';
-  document.getElementById('boutique-body').style.display=v==='shop'?'':'none';
+  document.getElementById('boutique-body').style.display=v==='wix'?'none':'';
   if(v==='wix') renderFichesWix(); else renderBoutique();
 }
+const vueBt=()=>{ try{ return localStorage.getItem('vue_boutique')||'valider'; }catch(e){ return 'valider'; } };
 const slugDe = t => cleNom(t).replace(/ /g,'-');
 // charms en perles de rocaille : couleurs fragiles → conseils d'entretien plus complets
 const entretienDe = b => /poisson|ar[êe]te|sardine|anchois|rocaille/i.test([b?.nom,b?.variante].join(' ')) ? 'évitez l\'eau, le parfum et les frottements, qui peuvent ternir la couleur des perles. À porter en charm de sac plutôt que sur un trousseau de clés.' : 'à garder au sec, loin des parfums et de l\'eau.';
@@ -8924,10 +9011,11 @@ async function relierParReference(){
     if(await sbUpdate('bijoux',x.b.id,maj)){ Object.assign(x.b,maj); nb++; } else return toast('Lance sql-boutique-en-ligne.sql dans Supabase','err'); }
   toast(`${nb} fiche(s) reliée(s) ✓ — vérifie le stock avant de l'envoyer`,'ok'); renderBoutique();
 }
+let BT_Q='';
 async function renderBoutique(force){
   const el=document.getElementById('boutique-body'); if(!el) return;
-  if(force||!SHOPIFY.etat) el.innerHTML='<div class="loading">Connexion à la boutique…</div>';
-  await chargerShopify(force);
+  if(!SHOPIFY.etat&&!el.querySelector('.card')) el.innerHTML='<div class="loading">Connexion à la boutique…</div>'; else if(force) el.classList.add('occupe');      // la page reste en place pendant la mise à jour
+  await chargerShopify(force); el.classList.remove('occupe');
   if(!SHOPIFY.etat?.configure){
     el.innerHTML=`<div class="card"><div class="card-hd"><h2>🛍 Boutique en ligne</h2></div><div class="card-bd">
       <div class="warn-box">${SHOPIFY.erreur?'La boutique ne répond pas : '+SHOPIFY.erreur.replace(/</g,'&lt;'):'La boutique Shopify n\'est pas encore reliée.'}</div>
@@ -8945,24 +9033,23 @@ async function renderBoutique(force){
   const aJour=b=>{ const v=vParId.get(b.shopify_variant_id); if(!v) return null; const m=modeVente(b);
     return m==='stock' ? (+v.stock===stockEnLigne(b) && v.politique==='DENY') : v.politique==='CONTINUE'; };
   const nbAEnvoyer=relies.filter(b=>aJour(b)===false).length;
-  el.innerHTML=`<div class="card"><div class="card-bd" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <span>🛍 Reliée à <b>${SHOPIFY.etat.boutique}</b> <span class="dim">(${SHOPIFY.etat.domaine})</span></span><span style="flex:1"></span>
-      <button class="btn ${nbAEnvoyer?'btn-p':'btn-ghost'}" onclick="envoyerToutStock()">🔄 Envoyer tout le stock${nbAEnvoyer?' ('+nbAEnvoyer+' à mettre à jour)':''}</button>
-      <button class="btn btn-ghost" onclick="renderBoutique(true)" title="Relire les produits Shopify">↻</button></div></div>
-    <div class="info-box">Un seul stock, piloté ici. <b>📦 Pièces prêtes</b> : la quantité en ligne = pièces notées « 🛒 Boutique en ligne » dans Productions (vente bloquée à 0).
-      <b>🔨 À la commande</b> et <b>🎨 Sur mesure</b> : toujours achetables ; chaque commande crée une production « en cours » qui réserve les matériaux.
-      Une fois le stock d'un article validé ci-dessous, il part tout seul à chaque mise en vente, vente ou suppression.</div>
-    ${carteEcarts()}
-    ${carteVerifBoutique()}
-    <details class="card"><summary class="card-bd" style="cursor:pointer"><b>Voir par création</b> <span class="dim">· ${relies.length} reliée(s) sur ${crea.length}, mode de vente et stock envoyé</span></summary><div class="card-bd" style="padding:0 6px">
-    ${produitsBoutique(crea).map(pr=>pr.fiches.length===1?ligneB(pr.fiches[0],b0=>b0.nom+(b0.variante?' · '+b0.variante:''),true):enteteGroupeB(pr)+pr.fiches.map(x=>ligneB(x,x0=>pr.o.valeurs(x0).join(' · '),false)).join('')+'</div>').join('')||'<div class="empty"><p>Aucune création à vendre.</p></div>'}</div></details>`;
+  const vue=vueBt(), aVal=ecartsBoutique().filter(x=>!vuEcart(x)).length+verifierBoutique().filter(x=>x.pb.length).length, nb=document.getElementById('bt-nb'); if(nb) nb.textContent=aVal||'';
+  const barre=`<div class="bt-barre"><span class="bt-ok">●</span><span>Reliée à <b>${escA(SHOPIFY.etat.boutique)}</b></span><span style="flex:1"></span>
+      <button class="btn btn-sm ${nbAEnvoyer?'btn-p':'btn-ghost'}" onclick="envoyerToutStock()">${nbAEnvoyer?`Envoyer le stock (${nbAEnvoyer})`:'Stock à jour ✓'}</button>
+      <button class="btn btn-sm btn-ghost" onclick="renderBoutique(true)" title="Relire les produits Shopify">↻ Actualiser</button></div>`;
+  if(vue==='valider'){ el.innerHTML=barre+carteEcarts()+carteVerifBoutique(); return; }
+  const q=cleNom(BT_Q), prods=produitsBoutique(crea).filter(pr=>!q||cleNom(pr.nom+' '+pr.fiches.map(x=>(x.variante||'')+' '+(x.ref||'')).join(' ')).includes(q));
+  el.innerHTML=barre+`<div class="card"><div class="card-bd"><div class="bt-outils"><input id="bt-q" type="search" placeholder="🔍 Article, variante, référence…" value="${escA(BT_Q)}" oninput="BT_Q=this.value;clearTimeout(renderBoutique.t);renderBoutique.t=setTimeout(()=>renderBoutique(),200)"><span class="dim">${relies.length} reliée${relies.length>1?'s':''} sur ${crea.length}</span></div>
+    <details class="bt-aide" data-k="bt-aide"><summary>Comment ça marche</summary><p><b>📦 Pièces prêtes</b> : la quantité en ligne vient des pièces notées « Boutique en ligne » dans Productions, et la vente s'arrête à 0.<br><b>🔨 À la commande</b> et <b>🎨 Sur mesure</b> : toujours achetables, chaque commande crée une production « en cours » qui réserve les matériaux.<br>Une fois le stock d'un article validé dans « À valider », il part tout seul à chaque mise en vente, vente ou suppression.</p></details>
+    ${prods.map(pr=>pr.fiches.length===1?ligneB(pr.fiches[0],b0=>b0.nom+(b0.variante?' · '+b0.variante:''),true):enteteGroupeB(pr)+pr.fiches.map(x=>ligneB(x,x0=>pr.o.valeurs(x0).join(' · '),false)).join('')+'</div>').join('')||`<div class="empty"><p>${q?'Aucun article ne correspond.':'Aucune création à vendre.'}</p></div>`}</div></div>`;
+  const champ=document.getElementById('bt-q'); if(champ&&BT_Q&&document.activeElement===document.body){ champ.focus(); champ.setSelectionRange(BT_Q.length,BT_Q.length); }
   function ligneB(b,titre,seule){ const v=vParId.get(b.shopify_variant_id), ok=aJour(b), m=modeVente(b);
       return `<div class="bt-l">
-        <div class="bt-nom">${b.photo?`<img src="${b.photo}" alt="">`:'<span class="bt-ph">💎</span>'}<div><b>${escA(titre(b))}</b>
+        <div class="bt-nom">${b.photo?`<img src="${b.photo}" alt="">`:'<span class="bt-ph">💎</span>'}<div><button type="button" class="dp-nom" onclick="montrerFiche('${b.id}')" title="Voir la fiche">${escA(titre(b))}</button>
           <div class="dim" style="font-size:11px">${b.ref||''} · ${(b.pv||racineDe(b).pv)?eur(b.pv||racineDe(b).pv):'sans prix'}</div></div></div>
         <select onchange="changerModeVente('${b.id}',this.value)" title="Comment cette création est vendue">${Object.entries(MODES_VENTE).map(([k,l])=>`<option value="${k}" ${k===m?'selected':''}>${l}</option>`).join('')}</select>
         <div class="bt-stock">${m==='stock'?`<b>${n(stockEnLigne(b))}</b> en ligne`:'<span class="dim">à la commande</span>'}
-          ${v?`<div class="dim" style="font-size:10px">Shopify : ${m==='stock'?n(v.stock):'toujours achetable'} ${ok===true?'✓':ok===false?'<span style="color:var(--orange)">≠</span>':''}</div>${b.ref&&cleSkuB(v.sku)!==cleSkuB(b.ref)?`<button class="btn btn-xs btn-ghost" title="Copier la référence, à coller dans le champ SKU de cette variante Shopify" onclick="copierTexte('${escA(b.ref.replace(/^#/,''))}')">SKU ${v.sku?'≠ '+escA(v.sku):'vide'} · copier ${escA(b.ref.replace(/^#/,''))}</button>`:''}`:''}</div>
+          ${v?`<div class="dim" style="font-size:10px">Shopify : ${m==='stock'?n(v.stock):'toujours achetable'} ${ok===true?'✓':ok===false?'<span style="color:var(--orange)">≠</span>':''}</div>${b.ref&&cleSkuB(v.sku)!==cleSkuB(b.ref)?`<button type="button" class="lien-f" style="font-size:11px" onclick="vueBoutique('valider')">Référence à valider</button>`:''}`:''}</div>
         <div class="bt-lien">${b.shopify_variant_id&&!v?'<span class="badge br" title="Le produit relié n\'existe plus dans Shopify">produit introuvable</span>':''}
           <select onchange="lierShopify('${b.id}',this.value)"><option value="">— non reliée —</option>${(SHOPIFY.produits||[]).map(p=>`<optgroup label="${p.titre.replace(/"/g,'&quot;')}${p.statut!=='ACTIVE'?' ('+p.statut.toLowerCase()+')':''}">${p.variantes.map(x=>`<option value="${x.id}" ${x.id===b.shopify_variant_id?'selected':''}>${p.variantes.length>1?x.titre:p.titre}${x.sku?' · '+x.sku:''}</option>`).join('')}</optgroup>`).join('')}</select>
           ${b.shopify_variant_id||!seule?'':`<button class="btn btn-xs btn-p" onclick="publierShopify('${b.id}')" title="Créer le produit dans Shopify (en brouillon) avec le nom, le prix, la description et la photo">＋ Créer dans Shopify</button>`}
@@ -9106,7 +9193,7 @@ async function retirerDuLieu(lignes) {
   if(await sbUpdate('productions',prodId,{mise_en_vente:mev})){ p.mise_en_vente=mev; planifierSynchro(p.bij_id); }
 }
 
-let PROD_TOUT_OUVERT=false;
+let PROD_TOUT_OUVERT=false; const PD_OUVERTS=new Set();
 // ═══════════════════════════════════════════════════════
 // DROPS : préparer une mise en ligne groupée (pièces déjà produites, pas encore en ligne)
 // config « drops » = [{ id, nom, date, heure, note, statut: 'prepa' | 'en_ligne', items: [{ prod_id, qty }], en_ligne_le }]
@@ -9357,32 +9444,54 @@ async function pasEncoreFaite(id){ const p=PRODS.find(x=>x.id===id); if(!p) retu
   if(!confirm(`Remettre ces ${n(p.qty)} « ${nomBij(getBij(p.bij_id))} » en cours de fabrication ?${en?`\n\nElles étaient notées en vente (${n(en)}) : elles en seront retirées.`:''}`)) return;
   const maj={statut:'en_cours',...(en?{mise_en_vente:null}:{})}; if(!await sbUpdate('productions',id,maj)) return; Object.assign(p,maj); _repart=null; _mdp=null; _cpt=null; planifierSynchro(p.bij_id);
   if(remplirDrops()) await sauverDrops(); renderDrops(); renderRent(); renderMat(); renderStock(); voirFaites(p.bij_id); toast('Remise en cours ✓','ok'); }
+// tout ce qu'il reste à faire pour un drop : pièces à fabriquer (seules et celles que les bundles attendent), bundles à assembler, fiches à compléter
+function planDrop(d){
+  const items=lignesDrop(d), prevu=items.reduce((t,x)=>t+x.q,0), fait=Math.min(prevu,items.reduce((t,x)=>t+x.pret+(x.deja||0),0)), F=new Map();
+  if(d.statut==='en_ligne') return {items,prevu,fait};
+  const cours=id=>PRODS.filter(p=>p.bij_id===id&&+p.qty>0&&!estProduite(p)&&!p.perso).reduce((t,p)=>t+(+p.qty),0), ouvrir=b=>{ if(!F.has(b.id)) F.set(b.id,{b,x:null,reste:0,fait:0,pour:[],besoin:0}); return F.get(b.id); };
+  const ass=items.filter(x=>x.b&&x.faire>0&&piecesDe(x.b).length);
+  items.filter(x=>x.b&&x.faire>0&&!piecesDe(x.b).length).forEach(x=>{ const f=ouvrir(x.b); f.x=x; f.reste+=x.faire; f.fait=x.pret+(x.deja||0); });
+  ass.forEach(x=>x.pieces.forEach(p=>{ if(reglePiece(p.c.id)==='part') return; const f=F.get(p.c.id)||{b:p.c,x:null,reste:0,fait:0,pour:[],besoin:0}; f.besoin+=p.besoin; f.pour.push({nom:nomBij(x.b),nb:p.besoin}); F.set(p.c.id,f); }));
+  F.forEach(f=>{ if(f.besoin) f.reste+=Math.max(0,f.besoin-libreBij(f.b.id)); });
+  const fab=[...F.values()].filter(f=>f.reste>0).map(f=>({...f,cours:Math.min(f.reste,cours(f.b.id))})); ass.forEach(x=>x.cours=Math.min(x.faire,cours(x.b.id)));
+  // matériaux : ce qui n'est pas encore commencé (une production en cours a déjà réservé les siens)
+  const besoin={}, plus=(b,q,pris)=>{ if(q>0) Object.entries(matsConsumedByBij(b,q,0,pris||null)).forEach(([rf,v])=>{ if(v>0&&!estLaine(getMat(rf))) besoin[baseRef(rf)]=(besoin[baseRef(rf)]||0)+v; }); };
+  fab.forEach(f=>plus(f.b,f.reste-f.cours)); ass.forEach(x=>{ const pris={}; x.pieces.forEach(p=>{ if(reglePiece(p.c.id)!=='part') pris[p.c.id]=p.besoin; }); plus(x.b,x.faire-x.cours,pris); });
+  const manqueMat=Object.entries(besoin).map(([k,q])=>{ const ms=MATS.filter(m=>baseRef(m.ref)===k), q2=q-ms.reduce((t,m)=>t+stockDispo(m),0), m=ms[0]; return {nom:m?[m.designation,m.variante].filter(Boolean).join(' '):k,q:Math.ceil(q2*10)/10,u:m?getUniteShort(m):''}; }).filter(x=>x.q>0.01);
+  const T=[['photo','Photo'],['prix','Prix'],['texte','Texte de la fiche'],['shop','Relier à Shopify'],['poids','Poids']], admin=items.filter(x=>x.b).map(x=>({b:x.b,nom:x.nom,l:T.filter(([k])=>x.manque.some(m=>m.k===k))})).filter(x=>x.l.length);
+  return {items,prevu,fait,fab,ass,admin,manqueMat,sansFiche:items.filter(x=>!x.b),prets:items.filter(x=>x.b&&!(x.faire>0)),nbFab:fab.reduce((t,f)=>t+f.reste,0),nbAss:ass.reduce((t,x)=>t+x.faire,0)};
+}
+async function commencerProd(id,q){ const b=getBij(id), o={id:uid(),bij_id:id,qty:q,date:today(),statut:'en_cours'}; if(!b||!await sbInsert('productions',o)) return; PRODS.push(o); _repart=null; _mdp=null; _cpt=null; renderRent(); renderMat(); if(voletVisible('drops')) renderDrops(); toast(`${n(q)} « ${nomBij(b)} » en cours : matériaux réservés ✓`,'ok'); }
 function renderDrops(){
   const el=document.getElementById('drops-body'); if(!el) return;
   if(remplirDrops()) sauverDrops();
   const aVenir=DROPS.filter(d=>d.statut!=='en_ligne').sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999')));
   const passes=DROPS.filter(d=>d.statut==='en_ligne').sort((a,b)=>String(b.en_ligne_le||'').localeCompare(String(a.en_ligne_le||'')));
   const libres=PRODS.filter(p=>(!p.statut||p.statut==='produit')&&libresProd(p)>0).reduce((t,p)=>t+libresProd(p),0);
-  const carte=d=>{ const items=lignesDrop(d), fini=d.statut==='en_ligne', prevu=items.reduce((t,x)=>t+x.q,0), prets=nbPiecesDrop(d), deja=items.reduce((t,x)=>t+(x.deja||0),0), val=items.reduce((t,x)=>t+x.q*prixPiece(x.b),0), j=d.date?Math.round((new Date(d.date+'T12:00')-new Date(today()+'T12:00'))/864e5):null;
+  const carte=d=>{ const P=planDrop(d), {items}=P, fini=d.statut==='en_ligne', val=items.reduce((t,x)=>t+x.q*prixPiece(x.b),0), j=d.date?Math.round((new Date(d.date+'T12:00')-new Date(today()+'T12:00'))/864e5):null;
     const quand=fini?`En ligne depuis le ${new Date(d.en_ligne_le).toLocaleDateString('fr-FR')}`:j===null?'Date à choisir':j<0?`Prévu le ${dateCourte(d.date)}, en retard`:j===0?'C\'est aujourd\'hui':`${dateCourte(d.date)}${d.heure?' à '+d.heure:''}, dans ${j} jour${j>1?'s':''}`;
-    const nbFaire=x=>x.b?x.faire||0:x.q, faire=items.filter(x=>nbFaire(x)>0), ok=items.filter(x=>nbFaire(x)<=0), T=[['photo','Photo'],['prix','Prix'],['texte','Texte de la fiche'],['shop','Produit Shopify à relier'],['poids','Poids']], admin=T.map(([k,t])=>[k,t,items.filter(x=>x.manque.some(m=>m.k===k))]).filter(x=>x[2].length);
-    const lg=x=>{ const f=nbFaire(x), c=x.pret+(x.deja||0); return `<div class="dp-l ${f>0?'':'ok'}">${x.b?.photo?`<img src="${x.b.photo}" alt="">`:'<span class="ph">💎</span>'}<div class="dp-n"><b>${escA(x.nom)}</b>
-        <span class="dim">${x.b?`${n(x.q)} voulue${x.q>1?'s':''} · ${c?`<button type="button" class="lien-f" onclick="voirFaites('${x.b.id}')">${n(c)} faite${c>1?'s':''}</button>`:'0 faite'}${x.deja?` (dont ${n(x.deja)} déjà en vente)`:''}${x.cours?` · ${n(x.cours)} en cours`:''}`:'Pas encore de fiche dans l\'app'}</span>
-        ${f>0&&/:/.test(x.info||'')?`<span class="dim">Tes pièces : ${escA(x.info)}</span>`:''}
-        ${f>0?(x.ailleurs||[]).map(a=>`<span>Tu en as ${n(a.nb)} notée${a.nb>1?'s':''} « ${escA(nomBij(a.b))} » <button type="button" class="btn btn-xs btn-ghost" onclick="changerFicheDrop('${d.id}','${x.b.id}','${a.b.id}')">C'est la même</button></span>`).join(''):''}</div>
-        ${f>0?`<div class="dp-e"><b>${n(f)} à faire</b>${x.b?`<button type="button" class="btn btn-xs btn-p" onclick="noterFaite('${x.b.id}',${f})">✓ C'est fait</button>`:`<button type="button" class="btn btn-xs btn-ghost" onclick="formDrop('${d.id}')">Choisir la fiche</button>`}</div>`:'<div class="dp-e"><b class="v">✓ prêt</b></div>'}</div>`; };
-    if(fini) return `<div class="card drop-c drop-fait"><div class="card-bd"><b class="drop-nom">🚀 ${escA(d.nom)}</b> <span class="dim" style="font-size:12px">${quand} · ${n(prets)} pièce(s) · ≈ ${eur(val)}</span>
+    if(fini) return `<div class="card drop-c drop-fait"><div class="card-bd"><b class="drop-nom">🚀 ${escA(d.nom)}</b> <span class="dim" style="font-size:12px">${quand} · ${n(nbPiecesDrop(d))} pièce(s) · ≈ ${eur(val)}</span>
       <div class="drop-items">${items.map(x=>`<span class="drop-it">${x.b?.photo?`<img src="${x.b.photo}" alt="">`:'💎'} ${escA(x.nom)} × ${n(x.q)}</span>`).join('')}</div>
-      <div class="drop-act"><button class="btn btn-xs btn-ghost" onclick="annoncerDrop('${d.id}')">📣 Posts</button><button class="btn btn-xs btn-red" onclick="supprimerDrop('${d.id}')">✕</button></div></div></div>`;
-    const fait=Math.min(prevu,prets+deja);
-    return `<div class="card drop-c"><div class="card-bd"><div class="drop-hd"><div><b class="drop-nom">🚀 ${escA(d.nom)}</b><div class="dim" style="font-size:12px">${quand} · ≈ ${eur(val)}</div></div><div class="drop-tot"><b style="font-size:17px">${n(fait)} / ${n(prevu)}</b><div class="dim">pièces faites</div></div></div>
-      <div class="dp-b"><i style="width:${prevu?Math.round(fait/prevu*100):0}%"></i></div>
+      <div class="drop-act"><button class="btn btn-xs btn-ghost" onclick="annoncerDrop('${d.id}')">📣 Posts</button><button class="btn btn-xs btn-red" onclick="supprimerDrop('${d.id}')" aria-label="Supprimer le drop">✕</button></div></div></div>`;
+    const pl=(k,un,des)=>`${n(k)} ${k>1?des:un}`, vig=(b,ic)=>b&&(b.photo||racineDe(b).photo)?`<img src="${b.photo||racineDe(b).photo}" alt="">`:`<span class="ph">${ic||'💎'}</span>`;
+    const etat=(id,reste,cours)=>{ const av=Math.max(0,reste-cours); return `<div class="dp-e">${av?`<b>${n(av)} à faire</b>`:''}${cours?`<b class="c">${n(Math.min(cours,reste))} en cours</b>`:''}<span class="dp-bt">${av?`<button type="button" class="btn btn-xs btn-ghost" onclick="commencerProd('${id}',${av})" title="La noter en cours : ses matériaux sont réservés">Commencer</button>`:''}<button type="button" class="btn btn-xs btn-p" onclick="noterFaite('${id}',${reste})">✓ C'est fait</button></span></div>`; };
+    const nom=b=>`<button type="button" class="dp-nom" onclick="montrerFiche('${b.id}')" title="Voir la fiche">${escA(nomBij(b))}</button>`;
+    const ailleurs=x=>(x.ailleurs||[]).map(a=>`<span>Tu en as ${n(a.nb)} notée${a.nb>1?'s':''} « ${escA(nomBij(a.b))} » <button type="button" class="btn btn-xs btn-ghost" onclick="changerFicheDrop('${d.id}','${x.b.id}','${a.b.id}')">C'est la même</button></span>`).join('');
+    const lF=f=>`<div class="dp-l">${vig(f.b,compoPure(f.b)?'🧩':'💎')}<div class="dp-n">${nom(f.b)}<span class="dim">${[f.x?`${pl(f.x.q,'voulue','voulues')}, ${f.fait?`<button type="button" class="lien-f" onclick="voirFaites('${f.b.id}')">${pl(f.fait,'faite','faites')}</button>`:'0 faite'}`:'',f.pour.length?'pour '+f.pour.map(p=>`${n(p.nb)} « ${escA(p.nom)} »`).join(' et '):''].filter(Boolean).join(' · ')}</span>${f.x?ailleurs(f.x):''}</div>${etat(f.b.id,f.reste,f.cours)}</div>`;
+    const lA=x=>`<div class="dp-l">${vig(x.b,'🎁')}<div class="dp-n">${nom(x.b)}<span class="dim">${pl(x.q,'voulu','voulus')}, ${x.pret+(x.deja||0)?`<button type="button" class="lien-f" onclick="voirFaites('${x.b.id}')">${pl(x.pret+(x.deja||0),'fait','faits')}</button>`:'0 fait'}</span><span class="dp-pcs">${x.pieces.map(p=>{ const part=reglePiece(p.c.id)==='part', ok=!part&&!p.reste; return `<span class="${ok?'ok':part?'':'ko'}" title="${part?'Fabriquée avec le bundle : rien à noter à part':ok?'Prête':'Pas encore prête'}">${ok?'✓':part?'·':'✕'} ${escA(nomBij(p.c))} ${part?`× ${n(p.besoin)}`:`${n(p.besoin-p.reste)}/${n(p.besoin)}`}</span>`; }).join('')}</span>${ailleurs(x)}</div>${etat(x.b.id,x.faire,x.cours)}</div>`;
+    const reste=[P.nbFab?pl(P.nbFab,'pièce à fabriquer','pièces à fabriquer'):'',P.nbAss?pl(P.nbAss,'bundle à assembler','bundles à assembler'):'',P.sansFiche.length?pl(P.sansFiche.length,'fiche à créer','fiches à créer'):'',P.admin.length?pl(P.admin.length,'fiche à compléter','fiches à compléter'):''].filter(Boolean);
+    let no=0; const etape=(t,sous,corps)=>`<section class="dp-et"><h3><i>${++no}</i>${t}<span>${sous}</span></h3>${corps}</section>`;
+    return `<div class="card drop-c"><div class="card-bd"><div class="drop-hd"><div><b class="drop-nom">🚀 ${escA(d.nom)}</b><div class="dim" style="font-size:12px">${quand} · ≈ ${eur(val)}</div></div><div class="drop-tot"><b style="font-size:17px">${n(P.fait)} / ${n(P.prevu)}</b><div class="dim">articles prêts</div></div></div>
+      <div class="dp-b"><i style="width:${P.prevu?Math.round(P.fait/P.prevu*100):0}%"></i></div>
       ${d.note?`<div class="dim" style="font-size:12px;margin:4px 0">${escA(d.note)}</div>`:''}
-      ${!items.length?'<p class="dim">Aucun article : touche « Modifier » pour en ajouter.</p>':''}
-      ${faire.length?`<h3 class="dp-t">À fabriquer</h3>${faire.map(lg).join('')}`:''}${ok.length?`<h3 class="dp-t">Prêt</h3>${ok.map(lg).join('')}`:''}
-      ${admin.length?`<details class="dp-a"><summary>À compléter avant la mise en ligne <span class="dim">· ${admin.map(([,t,l])=>`${t} (${l.length})`).join(', ')}</span></summary>${admin.map(([k,t,l])=>`<div><b>${t}</b><span class="drop-m">${l.map(x=>`<button type="button" onclick="${actionManque(k,x.b)}">${escA(x.nom)}</button>`).join('')}</span></div>`).join('')}</details>`:''}
-      <div class="drop-act" style="margin-top:10px"><button class="btn btn-xs btn-ghost" onclick="formDrop('${d.id}')">✎ Modifier</button><button class="btn btn-xs btn-ghost" onclick="annoncerDrop('${d.id}')">📣 Annoncer</button><button class="btn btn-xs btn-ghost" onclick="visuelDrop('${d.id}')">🎨 Visuel</button><button class="btn btn-xs btn-ghost" onclick="ficheDrop('${d.id}')">🖨 Fiche</button>
-        <button class="btn btn-xs btn-p" onclick="mettreEnLigneDrop('${d.id}')" ${prets||deja?'':'disabled title="Aucune pièce prête pour le moment"'}>🚀 Mettre en ligne</button><button class="btn btn-xs btn-red" onclick="supprimerDrop('${d.id}')" aria-label="Supprimer le drop">✕</button></div></div></div>`; };
+      ${items.length?`<p class="drop-reste ${reste.length?'':'ok'}">${reste.length?`<b>Il reste :</b> ${reste.join(', ')}.`:'<b>Tout est prêt.</b> Tu peux mettre ce drop en ligne.'}${P.manqueMat.length?`<br><b>Matériaux à racheter :</b> ${P.manqueMat.map(m=>`${escA(m.nom)} (il en manque ${n(m.q)} ${m.u})`).join(', ')}.`:P.nbFab+P.nbAss?'<br>Tu as tous les matériaux pour le faire.':''}</p>`:'<p class="dim">Aucun article : touche « Modifier » pour en ajouter.</p>'}
+      ${P.sansFiche.length?etape('Créer les fiches',pl(P.sansFiche.length,'article','articles'),P.sansFiche.map(x=>`<div class="dp-l"><span class="ph">💎</span><div class="dp-n"><b>${escA(x.nom)}</b><span class="dim">${n(x.q)} voulu(s), pas encore de fiche dans l'app</span></div><div class="dp-e"><button type="button" class="btn btn-xs btn-ghost" onclick="formDrop('${d.id}')">Choisir la fiche</button></div></div>`).join('')):''}
+      ${P.fab.length?etape('Fabriquer',pl(P.nbFab,'pièce','pièces'),P.fab.map(lF).join('')):''}
+      ${P.ass.length?etape('Assembler',pl(P.nbAss,'bundle','bundles'),P.ass.map(lA).join('')):''}
+      ${P.admin.length?etape('Compléter les fiches',pl(P.admin.length,'article','articles'),`<div class="dp-ad">${P.admin.map(x=>`<div><span>${escA(x.nom)}</span><span class="drop-m">${x.l.map(([k,t])=>`<button type="button" onclick="${actionManque(k,x.b)}">${t}</button>`).join('')}</span></div>`).join('')}</div>`):''}
+      ${P.prets.length?`<details class="dp-a" data-k="pret-${d.id}"><summary>Déjà prêt <span class="dim">· ${P.prets.map(x=>`${n(x.q)} ${escA(x.nom)}`).join(', ')}</span></summary>${P.prets.map(x=>`<div class="dp-l ok">${vig(x.b)}<div class="dp-n">${nom(x.b)}<span class="dim"><button type="button" class="lien-f" onclick="voirFaites('${x.b.id}')">${pl(x.pret+(x.deja||0),'faite','faites')}</button>${x.deja?` dont ${n(x.deja)} déjà en vente`:''}</span></div><div class="dp-e"><b class="v">✓ prêt</b></div></div>`).join('')}</details>`:''}
+      <div class="drop-act" style="margin-top:12px"><button class="btn btn-xs btn-ghost" onclick="formDrop('${d.id}')">✎ Modifier</button><button class="btn btn-xs btn-ghost" onclick="annoncerDrop('${d.id}')">📣 Annoncer</button><button class="btn btn-xs btn-ghost" onclick="visuelDrop('${d.id}')">🎨 Visuel</button><button class="btn btn-xs btn-ghost" onclick="ficheDrop('${d.id}')">🖨 Fiche</button>
+        <button class="btn btn-xs ${reste.length?'btn-ghost':'btn-p'}" onclick="mettreEnLigneDrop('${d.id}')" ${P.fait?'':'disabled title="Aucune pièce prête pour le moment"'}>🚀 Mettre en ligne</button><button class="btn btn-xs btn-red" onclick="supprimerDrop('${d.id}')" aria-label="Supprimer le drop">✕</button></div></div></div>`; };
   el.innerHTML=`<div class="card"><div class="card-bd" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <div style="flex:1;min-width:200px"><b>Tes mises en ligne</b><div class="dim" style="font-size:12px">Un drop, c'est une liste d'articles à mettre en ligne le même jour. Tout ce que tu notes « produit » le remplit tout seul.</div></div>
       <button class="btn btn-p" onclick="formDrop()">＋ Nouveau drop</button></div></div>
@@ -9524,7 +9633,7 @@ async function annoncerDrop(id){
 function toutProd(){ PROD_TOUT_OUVERT=!PROD_TOUT_OUVERT; const b=document.getElementById('bt-tout-prod'); if(b) b.textContent=PROD_TOUT_OUVERT?'⊖ Détails':'⊕ Détails'; renderRent(); }
 function toggleProdDetail(id) {
   const el=document.getElementById(id);
-  if(el) el.style.display=el.style.display==='none'?(el.tagName==='TR'?'table-row':'block'):'none';
+  if(!el) return; el.style.display=el.style.display==='none'?(el.tagName==='TR'?'table-row':'block'):'none'; if(el.style.display==='none') PD_OUVERTS.delete(id); else PD_OUVERTS.add(id);
 }
 
 // ── Mise en vente des productions réalisées (boutique en ligne, point de vente physique…) ──
@@ -9899,8 +10008,8 @@ function renderRent() {
       prodHtml+=`<div class="pr-l"><button type="button" class="pr-h" onclick="toggleProdDetail('pd_${bijId}')">${b.photo||racineDe(b).photo?`<img src="${b.photo||racineDe(b).photo}" alt="" loading="lazy">`:`<span class="ph">${compoPure(b)?'🧩':'💎'}</span>`}
         <span class="pr-n"><b>${escA(nomBij(b))}</b><span class="dim">${g.qProd?`${n(g.qProd)} faite${g.qProd>1?'s':''}${ou.length?' : '+ou.join(', '):''}`:'rien de terminé'}</span>${g.qEnc?`<span class="pr-c">🔧 ${n(g.qEnc)} en cours</span>`:''}</span>
         <span class="pr-s"><b style="color:${g.stock<0?'var(--red)':g.stock===0?'var(--muted)':'var(--green)'}">${n(g.stock)}</b><small>en stock</small></span></button>
-      <div id="pd_${bijId}" class="pr-d" style="display:${ouvrirTout?'block':'none'}">
-          <div class="dim" style="font-size:12px;padding:6px 10px 0">${escA(b.ref||'')} · matériaux ${g.cout>0?eur(g.cout):'--'} · prix ${g.pvAff?eur(g.pvAff):'--'}${g.marge!==null?` · marge ${g.marge} %`:''}${ps.length?`<br>Contient : ${ps.map(i=>`${n(i.qty)} ${escA(nomBij(getBij(i.bij_id)))}`).join(', ')}`:''}</div>
+      <div id="pd_${bijId}" class="pr-d" style="display:${ouvrirTout||PD_OUVERTS.has('pd_'+bijId)?'block':'none'}">
+          <div class="dim" style="font-size:12px;padding:6px 10px 0">${escA(b.ref||'')} · matériaux ${g.cout>0?eur(g.cout):'--'} · prix ${g.pvAff?eur(g.pvAff):'--'}${g.marge!==null?` · marge ${g.marge} %`:''} · <button type="button" class="lien-f" onclick="montrerFiche('${b.id}')">Voir la fiche</button>${ps.length?`<br>Contient : ${ps.map(i=>`${n(i.qty)} ${escA(nomBij(getBij(i.bij_id)))}`).join(', ')}`:''}</div>
           <div style="padding:6px 10px;background:var(--purpleP)">
             ${g.lignesVues.map(p=>`
               <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;font-size:12px">
