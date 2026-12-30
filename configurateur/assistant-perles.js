@@ -1,7 +1,7 @@
 /* Mode simple de l'éditeur de modèles en perles : 3 étapes (Forme · Couleurs · Enregistrer).
    La forme se règle sur le patron, rang par rang (dos / milieu / ventre), comme sur le schéma papier du petit poisson.
    Le mode avancé (groupes, zones, peinture perle par perle) reste disponible et travaille sur le même modèle. */
-import { genPoisson, genArete, zonerPoisson, lireRangsPoisson, ecrireRangsPoisson, couleursProposees, resoudreDefauts, modeleDemo, modeleAreteDemo } from './bead-core.js?v=36669937';
+import { genPoisson, genArete, zonerPoisson, lireRangsPoisson, ecrireRangsPoisson, couleursProposees, resoudreDefauts, modeleDemo, modeleAreteDemo } from './bead-core.js?v=8d3f4db6';
 
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 const estForme = g => (g?.technique === 'poisson' || g?.technique === 'arete') && !!g.patron;
@@ -15,8 +15,9 @@ function indexer(perles) {                       // clé stable : rang, côté, 
 }
 const NATURELLES = { dos: 'dos', ligne: 'queue', ventre: 'ventre' };
 /* zone de chaque partie (la plus fréquente) + perles peintes à la main (qui s'en écartent) */
-/* g.zonesRangs : pour chaque rang du patron, null ou { t: zone du rang entier } ou { d, m, v : zone d'une partie du rang } */
-const zoneDuRang = (g, b) => { const x = /^(gauche|droite)$/.test(b.l || '') && g.zonesRangs?.[b.r - 2]; if (!x || !['dos', 'ligne', 'ventre'].includes(b.s)) return undefined; return x.t || x[{ dos: 'd', ligne: 'm', ventre: 'v' }[b.s]] || undefined; };
+/* (b : { … } = zones de la face droite quand elle a les siennes)
+   g.zonesRangs : pour chaque rang du patron, null ou { t: zone du rang entier } ou { d, m, v : zone d'une partie du rang } */
+const zoneDuRang = (g, b) => { let x = /^(gauche|droite)$/.test(b.l || '') && g.zonesRangs?.[b.r - 2]; if (x?.b && b.l === 'droite') x = x.b; if (!x || !['dos', 'ligne', 'ventre'].includes(b.s)) return undefined; return x.t || x[{ dos: 'd', ligne: 'm', ventre: 'v' }[b.s]] || undefined; };
 export function lireZones(g, existe = () => true) {
   const cpt = {}; g.perles.forEach(b => { if (zoneDuRang(g, b)) return; const p = partie(b), z = b.z ?? ''; (cpt[p] ||= {})[z] = (cpt[p][z] || 0) + 1; });
   const zones = Object.fromEntries(Object.entries(cpt).map(([p, c]) => [p, (NATURELLES[p] && c[NATURELLES[p]] ? NATURELLES[p] : Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]) || null]));
@@ -58,6 +59,12 @@ export function installerAssistant(A) {
   }
   const majRangs = f => changer(g => { const r = lireRangsPoisson(g.patron); r.forEach((x, i) => { x.z = g.zonesRangs?.[i] || null; }); f(r, g); g.patron = ecrireRangsPoisson(r);
     if (r.some(x => x.z)) g.zonesRangs = r.map(x => x.z || null); else delete g.zonesRangs; });
+  let faceR = 'droite';                          // face réglée quand un rang n'est pas en miroir
+  const face = r => r.b && faceR === 'droite' ? r.b : r, copieR = r => ({ ...r, ...(r.b ? { b: { ...r.b } } : {}), z: r.z ? JSON.parse(JSON.stringify(r.z)) : null });
+  const faces = r => r.b ? [r, r.b] : [r], videZ = z => z && Object.keys(z).length ? z : null;
+  const zFace = (g, i, R) => { const x = g.zonesRangs?.[i]; return R[i]?.b && faceR === 'droite' && x?.b ? x.b : x; };
+  const poserSur = (r, f) => { if (r.b && !r.z?.b) r.z = { ...(r.z || {}), b: { ...(r.z || {}) } };      // chaque face garde ses zones
+    if (r.b && faceR === 'droite') r.z.b = f({ ...r.z.b }); else { const { b, ...z } = r.z || {}; r.z = videZ({ ...f(z), ...(b ? { b } : {}) }); } };
   const BASE = ['dos', 'ventre', 'queue', 'arete', 'yeux', 'pupille', 'bouche'];
   let partieZ = 't', nouvelleZ = false, finZ = null, pinceau = null, deuxCotes = true, coteP = 'gauche', nouvelleP = false;
   /* ---------- zones perle par perle : une zone peut être faite de perles éparpillées (taches), ou de n'importe quel bout de rang ---------- */
@@ -92,44 +99,48 @@ export function installerAssistant(A) {
   }
   /* zones de rang regroupées : « Tête : rangs 2 à 5 » */
   function listeZR(g) {
-    const out = []; (g.zonesRangs || []).forEach((x, i) => Object.entries(x || {}).forEach(([p, z]) => { const d = out.find(o => o.p === p && o.z === z && o.b === i - 1); if (d) d.b = i; else out.push({ p, z, a: i, b: i }); }));
+    const out = [], voir = (x, i, f) => Object.entries(x || {}).forEach(([p, z]) => { if (p === 'b') return; const d = out.find(o => o.p === p && o.z === z && o.f === f && o.b === i - 1); if (d) d.b = i; else out.push({ p, z, a: i, b: i, f }); });
+    (g.zonesRangs || []).forEach((x, i) => { voir(x, i, x?.b ? 'gauche' : ''); if (x?.b) voir(x.b, i, 'droite'); });
     return out;
   }
+  const sansOeil = r0 => { const c = copieR(r0); faces(c).forEach(r => { if (r.oeil) { r.oeil = false; r.m = 0; } }); return c; };      // rang doublé : jamais un œil en plus
   const total = r => r.d + (r.oeil ? 1 : r.m) + r.v;
   const pas = (id, val, lib, { min = 0, max = 99 } = {}) => `<div class="f-pas"><span>${lib}</span><button type="button" data-a="${id}" data-s="-1" ${val <= min ? 'disabled' : ''} aria-label="${lib} : moins">−</button><b>${val}</b><button type="button" data-a="${id}" data-s="1" ${val >= max ? 'disabled' : ''} aria-label="${lib} : plus">+</button></div>`;
 
   function schema() {
-    const R = rangs(), Z = memoG().zones, g = G(), zr = (i, k) => { const x = g.zonesRangs?.[i]; return x ? x.t || x[k] : null; }, o = g.options || {}, p = z => `<i style="background:${hex(z)}"></i>`;
-    const col = (r, i) => `<button type="button" class="f-col ${i === choisi ? 'on' : ''}" data-rang="${i}" aria-label="Rang ${i + 2} : dos ${r.d}, ${r.oeil ? 'œil' : 'milieu ' + r.m}, ventre ${r.v}">
-      ${g.zonesRangs?.[i]?.t && !r.oeil ? `<span class="h"></span><span class="m">${p(zr(i, 't')).repeat(total(r))}</span><span class="b"></span><small>${i + 2}</small></button>` : `<span class="h">${p(zr(i, 'd') || Z.dos).repeat(r.d)}</span><span class="m">${r.oeil ? '<i class="oeil"></i>' : p(zr(i, 'm') || (Z.ligne ?? Z.dos)).repeat(r.m)}</span><span class="b">${p(zr(i, 'v') || Z.ventre).repeat(r.v)}</span><small>${i + 2}</small></button>`}`;
+    const R0 = rangs(), R = R0.map(r => ({ ...face(r), diff: !!r.b })), Z = memoG().zones, g = G(), zr = (i, k) => { const x = zFace(g, i, R0); return x ? x.t || x[k] : null; }, o = g.options || {}, p = z => `<i style="background:${hex(z)}"></i>`;
+    const col = (r, i) => `<button type="button" class="f-col ${i === choisi ? 'on' : ''}" data-rang="${i}" aria-label="Rang ${i + 2}${r.diff ? ', faces différentes' : ''} : dos ${r.d}, ${r.oeil ? 'œil' : 'milieu ' + r.m}, ventre ${r.v}">
+      ${zr(i, 't') && zFace(g, i, R0)?.t && !r.oeil ? `<span class="h"></span><span class="m">${p(zr(i, 't')).repeat(total(r))}</span><span class="b"></span><small>${i + 2}${r.diff ? '≠' : ''}</small></button>` : `<span class="h">${p(zr(i, 'd') || Z.dos).repeat(r.d)}</span><span class="m">${r.oeil ? '<i class="oeil"></i>' : p(zr(i, 'm') || (Z.ligne ?? Z.dos)).repeat(r.m)}</span><span class="b">${p(zr(i, 'v') || Z.ventre).repeat(r.v)}</span><small>${i + 2}${r.diff ? '≠' : ''}</small></button>`}`;
     const bouche = `<span class="f-col fixe"><span class="h"></span><span class="m">${p(Z.bouche).repeat(o.bouche || 0)}</span><span class="b"></span><small>bouche</small></span>`;
-    return `<div class="f-schema" role="group" aria-label="Patron du poisson : la bouche à droite, la queue à gauche, comme sur la vue 3D">${R.map(col).reverse().join('')}${bouche}</div>`;
+    return `<div class="f-schema" role="group" aria-label="Patron du poisson, dans le même sens que la vue 3D">${R0.some(x => x.b) && faceR === 'gauche' ? bouche + R.map(col).join('') : R.map(col).reverse().join('') + bouche}</div>`;
   }
   function vueForme() {
     const g = G();
     if (!g) return `<section><h2>Forme</h2><p class="f-info">Ce modèle n'est pas un poisson tissé : sa forme se règle dans le mode avancé. Tu peux changer ses couleurs et l'enregistrer ici.</p>
       <button class="btn" type="button" data-f="avance">⚙ Ouvrir le mode avancé</button></section>`;
-    const R = rangs(), o = g.options || {}; choisi = borne(choisi, 0, R.length - 1); const r = R[choisi], arete = g.technique === 'arete', entier = !!g.zonesRangs?.[choisi]?.t, zonesR = A.modele().zones.filter(z => !z.groupe && z.id !== 'bouche' && z.id !== 'arete'), zrs = listeZR(g), zonesT = A.modele().zones.filter(z => !z.groupe && z.id !== 'bouche');
+    const R = rangs(), o = g.options || {}; choisi = borne(choisi, 0, R.length - 1); const r0 = R[choisi], r = face(r0), arete = g.technique === 'arete', zc = zFace(g, choisi, R), entier = !!zc?.t, zonesR = A.modele().zones.filter(z => !z.groupe && z.id !== 'bouche' && z.id !== 'arete'), zrs = listeZR(g), zonesT = A.modele().zones.filter(z => !z.groupe && z.id !== 'bouche');
     if (finZ != null && (finZ < choisi || finZ >= R.length)) finZ = null;
-    return `<section><h2>Taille</h2><div class="f-duo">${pas('long', R.length + 1, arete ? 'Rangs de la tête' : 'Longueur (rangs)', { min: 3, max: 40 })}${pas('haut', Math.max(...R.map(total)), 'Hauteur (perles)', { min: 2, max: 14 })}</div></section>
-      <section><h2>Patron<span class="aide">Touche un rang, puis change ses perles. Même sens que la 3D : bouche à droite.</span></h2>${schema()}
+    return `<section><h2>Taille</h2><div class="f-duo">${pas('long', R.length + 1, arete ? 'Rangs de la tête' : 'Longueur (rangs)', { min: 3, max: 40 })}${pas('haut', Math.max(...R.flatMap(faces).map(total)), 'Hauteur (perles)', { min: 2, max: 14 })}</div></section>
+      <section><h2>Patron<span class="aide">Touche un rang, puis change ses perles. Même sens que la 3D : bouche ${R.some(x => x.b) && faceR === 'gauche' ? 'à gauche' : 'à droite'}.${R.some(x => x.b) ? ' « ≠ » : les deux faces de ce rang sont différentes.' : ''}</span></h2>${R.some(x => x.b) ? `<div class="f-face" role="group" aria-label="Face du poisson">${[['gauche', 'Face gauche'], ['droite', 'Face droite']].map(([v, l]) => `<button type="button" class="btn" data-face="${v}" aria-pressed="${faceR === v}">${l}</button>`).join('')}</div>` : ''}${schema()}
         <div class="f-rang"><div class="f-rang-t"><b>Rang ${choisi + 2}</b><span><button type="button" class="btn" data-f="dup">⧉ Doubler</button> <button type="button" class="btn danger" data-f="ret" ${R.length < 3 ? 'disabled' : ''}>Retirer</button></span></div>
-          ${entier ? (r.oeil ? pas('d', r.d, 'Au-dessus de l\'œil', { max: 14 }) + pas('v', r.v, 'En dessous de l\'œil', { max: 14 }) : pas('tout', total(r), 'Perles du rang', { min: 1, max: 28 }))
+          <label class="f-case"><input type="checkbox" data-memes ${r0.b ? '' : 'checked'}> Les deux faces du poisson sont pareilles sur ce rang</label>
+          ${r0.b ? `<p class="note">Tu règles la <b>face ${faceR}</b> : ses perles, son œil et ses couleurs. L'autre face ne bouge pas. <button type="button" class="btn" data-f="autreface">Régler la face ${faceR === 'gauche' ? 'droite' : 'gauche'}</button></p>` : ''}
+          ${entier ? (r.oeil ? pas('d', r.d, 'Au-dessus de l\'œil', { max: 14 }) + pas('v', r.v, 'En dessous de l\'œil', { max: 14 }) : pas('tout', total(r), 'Perles du rang', { min: r0.b ? 0 : 1, max: 28 }))
             : pas('d', r.d, 'Dos', { max: 10 }) + (r.oeil ? '' : pas('m', r.m, 'Milieu', { max: 10 })) + pas('v', r.v, 'Ventre', { max: 10 })}
           <label class="f-case"><input type="checkbox" data-oeilr ${r.oeil ? 'checked' : ''}> 👁 L'œil est sur ce rang</label>
           <div class="f-zr"><label>Partie colorée<select data-zpartie>${[['t', 'Rang entier'], ['d', 'Dos'], ['m', 'Milieu'], ['v', 'Ventre']].map(([v, l]) => `<option value="${v}" ${partieZ === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-            <label>Zone de couleur<select data-zrang><option value="">Normale (dos, milieu, ventre)</option>${zonesR.map(z => `<option value="${esc(z.id)}" ${!nouvelleZ && g.zonesRangs?.[choisi]?.[partieZ] === z.id ? 'selected' : ''}>${esc(z.nom)}</option>`).join('')}<option value="+" ${nouvelleZ ? 'selected' : ''}>＋ Nouvelle zone…</option></select></label>
+            <label>Zone de couleur<select data-zrang><option value="">Normale (dos, milieu, ventre)</option>${zonesR.map(z => `<option value="${esc(z.id)}" ${!nouvelleZ && zc?.[partieZ] === z.id ? 'selected' : ''}>${esc(z.nom)}</option>`).join('')}<option value="+" ${nouvelleZ ? 'selected' : ''}>＋ Nouvelle zone…</option></select></label>
             <label>Jusqu'au rang<select data-zfin>${R.map((_, i) => i < choisi ? '' : `<option value="${i}" ${i === (finZ ?? choisi) ? 'selected' : ''}>${i + 2}</option>`).join('')}</select></label></div>
           ${nouvelleZ ? `<div class="ligne f-nz"><input type="text" id="fNouvelleZone" placeholder="Nom, ex. Tête, Nageoire" aria-label="Nom de la nouvelle zone"><button type="button" class="btn prim" data-f="nz">Créer</button></div>` : ''}</div></section>
       ${vuePinceau(g)}
-      ${zrs.length ? `<section><h2>Zones ajoutées sur le patron</h2><div class="liste">${zrs.map((x, i) => `<div class="f-zl"><i style="background:${hex(x.z)}"></i><span><b>${esc(nomZone(x.z))}</b><small>${{ t: 'rang entier', d: 'dos', m: 'milieu', v: 'ventre' }[x.p]} · ${x.a === x.b ? 'rang ' + (x.a + 2) : 'rangs ' + (x.a + 2) + ' à ' + (x.b + 2)}</small></span><button type="button" class="btn danger" data-ozr="${i}">Retirer</button></div>`).join('')}</div><p class="note">Le nom de chaque zone se change à l'étape Couleurs : c'est le titre que voit la cliente.</p></section>` : ''}
+      ${zrs.length ? `<section><h2>Zones ajoutées sur le patron</h2><div class="liste">${zrs.map((x, i) => `<div class="f-zl"><i style="background:${hex(x.z)}"></i><span><b>${esc(nomZone(x.z))}</b><small>${{ t: 'rang entier', d: 'dos', m: 'milieu', v: 'ventre' }[x.p]}${x.f ? ' · face ' + x.f : ''} · ${x.a === x.b ? 'rang ' + (x.a + 2) : 'rangs ' + (x.a + 2) + ' à ' + (x.b + 2)}</small></span><button type="button" class="btn danger" data-ozr="${i}">Retirer</button></div>`).join('')}</div><p class="note">Le nom de chaque zone se change à l'étape Couleurs : c'est le titre que voit la cliente.</p></section>` : ''}
       ${arete ? `<section><h2>Arêtes<span class="aide">Nombre de perles de chaque côté.</span></h2>${(o.aretes || []).map((n, i) => pas('ar' + i, n, 'Arête ' + (i + 1), { min: 1, max: 8 })).join('')}
         <div class="ligne" style="margin-top:8px"><button type="button" class="btn" data-f="ar+">＋ Une arête</button><button type="button" class="btn" data-f="ar-" ${(o.aretes || []).length < 2 ? 'disabled' : ''}>Retirer la dernière</button></div></section>` : ''}
       <section><h2>Queue</h2>${pas('tiges', o.tiges ?? 2, 'Branches', { max: 5 })}${pas('perlesTige', o.perlesTige ?? 5, 'Perles par branche', { min: 1, max: 20 })}
         <label>Zone de couleur des branches<select data-ztige>${zonesT.map(z => `<option value="${esc(z.id)}" ${memoG().zones.tige === z.id ? 'selected' : ''}>${esc(z.nom)}</option>`).join('')}</select></label>
         <label class="f-curseur">Ouverture<input type="range" min="5" max="70" step="5" value="${o.angleTige ?? 30}" data-angle></label></section>
       <section><h2>Yeux et bouche</h2><label>Perle plate de l'œil<select data-oeil-t>${[['plate-4', 'Petite (4 mm)'], ['plate-6', 'Moyenne (6 mm)'], ['plate-8', 'Grande (8 mm)'], ['', 'Sans perle plate']].map(([v, l]) => `<option value="${v}" ${(o.typeOeil || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        ${R.some(x => x.oeil) ? '' : '<p class="f-info">Aucun rang ne porte d\'œil : touche un rang de la tête, puis Milieu › œil.</p>'}
+        ${R.some(x => x.oeil || x.b?.oeil) ? '' : '<p class="f-info">Aucun rang ne porte d\'œil : touche un rang de la tête, puis Milieu › œil.</p>'}
         ${pas('bouche', o.bouche ?? 2, 'Perles de bouche', { min: 1, max: 6 })}</section>`;
   }
   function vueCouleurs() {
@@ -144,7 +155,7 @@ export function installerAssistant(A) {
       <p class="note">Pour retirer une perle d'une partie précise : menu « Couleurs par partie » de l'app.</p></section>`;
   }
   function vueSave() {
-    const m = A.modele(), n = m.groupes.reduce((s, g) => s + (g.perles?.length || 0), 0), oeil = G() ? rangs().some(r => r.oeil) : true;
+    const m = A.modele(), n = m.groupes.reduce((s, g) => s + (g.perles?.length || 0), 0), oeil = G() ? rangs().some(r => r.oeil || r.b?.oeil) : true;
     return `<section><h2>Enregistrer</h2><div class="pile">
         <label>Nom du modèle<input type="text" id="fNom" value="${esc(m.nom || '')}"></label>
         <label>Prix si aucune fiche n'est reliée (€)<input type="number" id="fPrix" min="0" step="0.5" value="${m.prix ?? ''}"></label></div>
@@ -165,7 +176,10 @@ export function installerAssistant(A) {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.etape) return aller(d.etape);
     if (d.rang) { choisi = +d.rang; nouvelleZ = false; finZ = null; return rendre(); }
-    if (d.ozr) { const x = listeZR(G())[+d.ozr]; return majRangs(R => { for (let i = x.a; i <= x.b; i++) { const z = { ...R[i].z }; delete z[x.p]; R[i].z = Object.keys(z).length ? z : null; } }); }
+    if (d.ozr) { const x = listeZR(G())[+d.ozr]; return majRangs(R => { for (let i = x.a; i <= x.b; i++) { const z = { ...R[i].z }; if (x.f === 'droite') { z.b = { ...z.b }; delete z.b[x.p]; } else delete z[x.p]; R[i].z = videZ(z); } }); }
+    const voirFace = f => { faceR = coteP = f; A.voirFace?.(f); rendre(); };
+    if (d.face) return voirFace(d.face);
+    if (d.f === 'autreface') return voirFace(faceR === 'gauche' ? 'droite' : 'gauche');
     if (d.perle) return toucherPerles([d.perle]);
     if (d.rangp) return toucherPerles((parRang(G())[d.rangp] || []).filter(x => x.b.s !== 'oeil' && x.b.s !== 'pupille').map(x => x.c));
     if ('pin' in d) return choisirPinceau(pinceau === d.pin ? null : d.pin);
@@ -175,14 +189,14 @@ export function installerAssistant(A) {
     if (d.effp) { memoG(); return changer(() => { for (const [k, v] of memo.peintes) if (v.z === d.effp) memo.peintes.delete(k); }); }
     if (d.f === 'nz') return validerNouvelle();
     if (d.a) { const s = +d.s, k = d.a;
-      if (k === 'tout') return majRangs(R => { const r = R[choisi], n = borne(total(r) + s, 1, 28); r.m = 0; r.d = Math.ceil(n / 2); r.v = n - r.d; });
-      if (k === 'd' || k === 'v' || k === 'm') return majRangs(R => { const r = R[choisi]; r[k] = borne(r[k] + s, 0, 14); if (!total(r)) r[k] = 1; });
+      if (k === 'tout') return majRangs(R => { const r = face(R[choisi]), n = borne(total(r) + s, R[choisi].b ? 0 : 1, 28); r.m = 0; r.d = Math.ceil(n / 2); r.v = n - r.d; });
+      if (k === 'd' || k === 'v' || k === 'm') return majRangs(R => { const r = face(R[choisi]); r[k] = borne(r[k] + s, 0, 14); if (!faces(R[choisi]).some(total)) r[k] = 1; });
       if (k === 'long') return majRangs(R => {                       // on allonge / raccourcit au milieu du corps, jamais la tête ni la pointe
-        const i = borne(Math.round(R.length * .55), 1, R.length - 1); if (s > 0) R.splice(i, 0, { ...R[i], oeil: false, m: R[i].oeil ? 0 : R[i].m }); else { const j = R[i].oeil ? i + 1 : i; R.splice(j < R.length ? j : i, 1); } });
-      if (k === 'haut') return majRangs(R => { const max = Math.max(...R.map(total)); R.forEach(r => { if (s > 0) { if (total(r) > 2 || max <= 2) r[r.d > r.v ? 'v' : 'd']++; } else if (total(r) > 2 || total(r) === max) { const c = r.d >= r.v ? 'd' : 'v'; if (r[c] > 0 && total(r) > 1) r[c]--; } }); });
+        const i = borne(Math.round(R.length * .55), 1, R.length - 1); if (s > 0) R.splice(i, 0, sansOeil(R[i])); else { const j = R[i].oeil ? i + 1 : i; R.splice(j < R.length ? j : i, 1); } });
+      if (k === 'haut') return majRangs(R => { const F = R.flatMap(faces), max = Math.max(...F.map(total)); F.forEach(r => { if (s > 0) { if (total(r) > 2 || max <= 2) r[r.d > r.v ? 'v' : 'd']++; } else if (total(r) > 2 || total(r) === max) { const c = r.d >= r.v ? 'd' : 'v'; if (r[c] > 0 && total(r) > 1) r[c]--; } }); });
       if (/^ar\d/.test(k)) return changer(g => { const i = +k.slice(2); g.options.aretes[i] = borne(g.options.aretes[i] + s, 1, 8); });
       return changer(g => { (g.options ||= {})[k] = borne((g.options[k] ?? { tiges: 2, perlesTige: 5, bouche: 2 }[k]) + s, 0, 20); }); }
-    if (d.f === 'dup') { return majRangs(R => { R.splice(choisi + 1, 0, { ...R[choisi], oeil: false, m: R[choisi].oeil ? 0 : R[choisi].m }); choisi++; }); }
+    if (d.f === 'dup') { return majRangs(R => { R.splice(choisi + 1, 0, sansOeil(R[choisi])); choisi++; }); }
     if (d.f === 'ret') return majRangs(R => { R.splice(choisi, 1); choisi = Math.max(0, choisi - 1); });
     if (d.f === 'ar+') return changer(g => { g.options.aretes = [...(g.options.aretes || []), 2]; });
     if (d.f === 'ar-') return changer(g => { g.options.aretes = g.options.aretes.slice(0, -1); });
@@ -193,23 +207,25 @@ export function installerAssistant(A) {
     if ('ouvrir' in d) { zoneOuverte = zoneOuverte === z.id ? null : z.id; return rendre(); }
     if ('monter' in d || 'descendre' in d) { const Zs = A.modele().zones, i = Zs.indexOf(z), j = i + ('monter' in d ? -1 : 1); if (!Zs[j]) return; A.memoriser(); [Zs[i], Zs[j]] = [Zs[j], Zs[i]]; A.enregistrer(); return rendre(); }
     if ('supz' in d) { if (!confirm(`Supprimer la zone « ${z.nom} » ? Ses perles reprennent la couleur normale de leur partie.`)) return; const id = z.id, g = G();
-      memoG(); A.memoriser(); if (g) { for (const p of Object.keys(memo.zones)) if (memo.zones[p] === id) memo.zones[p] = NATURELLES[p] || 'queue'; for (const [k, v] of memo.peintes) if (v.z === id) memo.peintes.delete(k); g.zonesRangs = (g.zonesRangs || []).map(x => { const y = Object.fromEntries(Object.entries(x || {}).filter(([, v]) => v !== id)); return Object.keys(y).length ? y : null; }); if (!g.zonesRangs.some(Boolean)) delete g.zonesRangs; regenerer(g, memo); }
+      memoG(); A.memoriser(); if (g) { for (const p of Object.keys(memo.zones)) if (memo.zones[p] === id) memo.zones[p] = NATURELLES[p] || 'queue'; for (const [k, v] of memo.peintes) if (v.z === id) memo.peintes.delete(k); const net = x => Object.fromEntries(Object.entries(x || {}).filter(([, v]) => v !== id).map(([k, v]) => [k, k === 'b' ? net(v) : v])); g.zonesRangs = (g.zonesRangs || []).map(x => videZ(net(x))); if (!g.zonesRangs.some(Boolean)) delete g.zonesRangs; regenerer(g, memo); }
       A.modele().zones = A.modele().zones.filter(y => y.id !== id); A.modele().groupes.forEach(y => y.perles?.forEach(b => { if (b.z === id) b.z = null; })); zoneOuverte = null; A.enregistrer({ geometrie: true }); return rendre(); }
     if (d.ref) { A.memoriser(); z.defaut = d.ref; delete z.defautNom; A.enregistrer(); rendre(); }
   });
   /* la zone choisie s'applique du rang touché au rang « jusqu'au » ; un rang entier remplace les réglages par partie, et inversement */
   function poserZone(id) { const a = choisi, b = finZ ?? choisi, p = partieZ; nouvelleZ = false;
-    majRangs(R => { for (let i = a; i <= b; i++) { const z = p === 't' ? {} : { ...R[i].z }; if (p !== 't') delete z.t; if (id) z[p] = id; else delete z[p]; R[i].z = Object.keys(z).length ? z : null;
-      if (p === 't' && id && !R[i].oeil && R[i].m) { const n = total(R[i]); R[i].m = 0; R[i].d = Math.ceil(n / 2); R[i].v = n - R[i].d; } } }); }
+    majRangs(R => { for (let i = a; i <= b; i++) { poserSur(R[i], x => { const z = p === 't' ? {} : x; if (p !== 't') delete z.t; if (id) z[p] = id; else delete z[p]; return z; });
+      const f = face(R[i]); if (p === 't' && id && !f.oeil && f.m) { const n = total(f); f.m = 0; f.d = Math.ceil(n / 2); f.v = n - f.d; } } }); }
   function validerNouvelle() { const n = $('#fNouvelleZone')?.value.trim(); if (!n) return A.toast('Donne un nom à la zone'); A.memoriser(); poserZone(creerZone(n)); A.toast(`Zone « ${n} » créée : règle sa couleur à l'étape Couleurs`); }
   function validerPinceau() { const n = $('#fZonePin')?.value.trim(); if (!n) return A.toast('Donne un nom à la zone'); A.memoriser(); const id = creerZone(n); A.enregistrer(); choisirPinceau(id); A.toast(`Zone « ${n} » créée : touche ses perles`); }
   hote.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fZonePin') { e.preventDefault(); return validerPinceau(); } if (e.key === 'Enter' && e.target.id === 'fNouvelleZone') { e.preventDefault(); validerNouvelle(); } });
   hote.addEventListener('change', e => { const t = e.target, z = A.modele().zones.find(x => x.id === t.closest('[data-zf]')?.dataset.zf);
-    if ('oeilr' in t.dataset) return majRangs(R => { const r = R[choisi]; r.oeil = t.checked; r.m = t.checked ? 1 : 0; if (!total(r)) r.d = 1; });
+    if ('oeilr' in t.dataset) return majRangs(R => { const r = face(R[choisi]); r.oeil = t.checked; r.m = t.checked ? 1 : 0; if (!faces(R[choisi]).some(total)) r.d = 1; });
+    if ('memes' in t.dataset) { if (!t.checked) { deuxCotes = false; coteP = faceR; }      // les couleurs aussi peuvent changer d'une face à l'autre
+      return majRangs(R => { const r = R[choisi]; if (!t.checked) { const { z, b, ...f } = r; r.b = { ...f }; } else { const g = face(r), z = faceR === 'droite' ? r.z?.b : r.z; const { b: _, ...z1 } = z || {}; Object.assign(r, { d: g.d, m: g.m, v: g.v, oeil: g.oeil }); if (!total(r)) r.d = 1; delete r.b; r.z = videZ(z1); } }); }
     if ('deux' in t.dataset) { deuxCotes = t.checked; if (deuxCotes) coteP = 'gauche'; return rendre(); }
     if ('cotep' in t.dataset) { coteP = t.value; return rendre(); }
     if ('zpartie' in t.dataset) { partieZ = t.value; return rendre(); }
-    if ('zfin' in t.dataset) { finZ = +t.value; const id = G().zonesRangs?.[choisi]?.[partieZ]; return id && !nouvelleZ ? poserZone(id) : rendre(); }
+    if ('zfin' in t.dataset) { finZ = +t.value; const id = zFace(G(), choisi, rangs())?.[partieZ]; return id && !nouvelleZ ? poserZone(id) : rendre(); }
     if ('zrang' in t.dataset) { if (t.value === '+') { nouvelleZ = true; rendre(); return $('#fNouvelleZone')?.focus(); } return poserZone(t.value); }
     if ('ztige' in t.dataset) { memoG(); memo.zones.tige = t.value; return changer(() => {}); }
     if ('titre' in t.dataset) { const v = t.value.trim(); if (v) { const g0 = z.groupe; A.modele().zones.forEach(y => { if (y.groupe === g0) y.groupe = v; }); A.enregistrer(); } return rendre(); }
@@ -237,7 +253,7 @@ export function installerAssistant(A) {
       memoG(); const cles = indexer(g.perles), c = cles[g.perles.indexOf(b)], z = pinceau || normaleDe(g, b); if (b.z === z && !b.k) return false;
       (deuxCotes ? [c, miroirCle(c)] : [c]).forEach(k => { const x = g.perles[cles.indexOf(k)]; if (x) { x.z = z; delete x.k; } }); return 'couleur'; },
     perlesPeintes() { memoDe = null; memoG(); rendre(); },
-    modeleChange() { memoDe = null; if (pinceau && !A.modele().zones.some(z => z.id === pinceau)) { pinceau = null; A.peindre?.(false); } choisi = 0; nouvelleZ = false; finZ = null; zoneOuverte = null; rendre(); },
+    modeleChange() { memoDe = null; if (pinceau && !A.modele().zones.some(z => z.id === pinceau)) { pinceau = null; A.peindre?.(false); } choisi = 0; faceR = 'droite'; nouvelleZ = false; finZ = null; zoneOuverte = null; rendre(); },
     nouveau(base) { const [f, nom] = DEPARTS[base] || DEPARTS.poisson; this.copier(f(), nom); },
     copier(source, nom) { const n = nom || 'Copie de ' + (source.nom || 'modèle'); A.changerModele(resoudreDefauts(nouveauDepuis(source, n, A.slugLibre(n)), A.catalogue(), A.fermoirs()), { nouveau: true }); A.simple(); aller(1); },
   };

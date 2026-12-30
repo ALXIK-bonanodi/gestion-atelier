@@ -182,6 +182,7 @@ aside.panneau, .contenu, #facile { grid-template-columns: minmax(0, 1fr); }
 .f-past { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; }
 .f-past button { aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); cursor: pointer; }
 .f-past button.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.f-face { display: flex; gap: 6px; margin-bottom: 8px; } .f-rang .note { margin: 0 0 10px; } .f-rang .note .btn { margin-top: 6px; } .f-rang-t { margin-bottom: 6px; } .f-face button { flex: 1; min-height: 42px; } .f-face [aria-pressed=true] { background: var(--prune, #3d104b); color: #fff; }
 .f-case { display: flex; gap: 8px; align-items: center; color: var(--fg); font-size: 13.5px; min-height: 38px; }
 .f-zr { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; } .f-zr select { min-height: 42px; } .f-nz { margin-top: 8px; flex-wrap: nowrap; } .f-nz input { flex: 1; min-width: 0; min-height: 42px; }
 .f-nom { display: flex; gap: 6px; } .f-nom input { flex: 1; min-width: 0; min-height: 40px; font-weight: 700; } .f-nom .btn { min-width: 42px; }
@@ -636,8 +637,8 @@ import {
   couleursProposees, chargerCatalogueBoutique, affinerCouleursDepuisPhotos, resoudreDefauts, TAILLES_MOUSQUETON,
   FERMOIRS_DEMO, chargerFermoirsBoutique, prixConfiguration,
   genArete, PATRON_TETE_ARETE, estAccroche, modeleAreteDemo, modeleLettresDemo, modeleArgileDemo, modeleChainmailDemo, modelePerleCultureDemo, modeleChaineSacDemo, chargerModeleBoutique, listerModelesBoutique, enregistrerModeleBoutique,
-} from './bead-core.js?v=36669937';
-import { installerAssistant } from './assistant-perles.js?v=b2ffa9d2';
+} from './bead-core.js?v=8d3f4db6';
+import { installerAssistant } from './assistant-perles.js?v=73ca731f';
 const raisonConnexion = e => /invalid login/i.test(e.message) ? 'e-mail ou mot de passe incorrect'
   : /not confirmed/i.test(e.message) ? 'adresse e-mail pas encore confirmée (Supabase › Authentication › Users)'
   : e.message;
@@ -1600,13 +1601,13 @@ function panneau(p) { $$('[data-panneau]').forEach(x => x.hidden = x.dataset.pan
 const memoMode = v => ecrire('bn-perles-mode', v);
 function modeSimple() { if (!document.body.classList.contains('facile')) { choisirOutil('orbite'); if (scene.vueZones) $('#btVueZones').click(); } document.body.classList.add('facile'); memoMode('simple'); $('#btModeSimple').hidden = true; $('#btModeAvance').hidden = false; panneau('facile'); }
 function modeAvance(o) { document.body.classList.remove('facile'); memoMode('avance'); $('#btModeSimple').hidden = false; $('#btModeAvance').hidden = true; allerOnglet(o || 'groupes'); }
-const assistant = installerAssistant({ $, esc, peindre: (on, z) => { if (!document.body.classList.contains('facile')) return; if (z) zoneActive = z; choisirOutil(on ? 'zone' : 'orbite'); }, modele: () => modele, catalogue: () => catalogue, fermoirs: () => fermoirs, fond: fondEchantillon, memoriser, nommer, slugLibre, toast,
+const assistant = installerAssistant({ $, esc, peindre: (on, z) => { if (!document.body.classList.contains('facile')) return; if (z) zoneActive = z; choisirOutil(on ? 'zone' : 'orbite'); }, modele: () => modele, catalogue: () => catalogue, fermoirs: () => fermoirs, fond: fondEchantillon, memoriser, nommer, slugLibre, toast, voirFace: f => { scene.deFace(f === 'gauche' ? -1 : 1); scene.cadrer(); },
   enregistrer: o => { enregistrer(o); afficherGroupes(); afficherZones(); majPastilles(); }, changerModele: chargerModele, simple: modeSimple, avance: modeAvance, session: () => !!sbSession,
   publier: pub => $(pub ? '#btHautPublier' : '#btHautBrouillon').click() });
 $('[data-accueil-f]').addEventListener('click', () => panneau('accueil'));
 $('#btModeAvance').addEventListener('click', () => modeAvance('groupes'));
 $('#btModeSimple').addEventListener('click', () => { modeSimple(); assistant.aller(1); });
-$$('[data-nouveau]').forEach(b => b.addEventListener('click', () => assistant.nouveau(b.dataset.nouveau)));
+$$('[data-nouveau]').forEach(b => b.addEventListener('click', () => demander({ nouveau: b.dataset.nouveau })));
 $('.etat-modele') && majEtatModele();
 if (lire('bn-perles-mode', 'simple') !== 'avance') { modeSimple(); assistant.aller(1); panneau('accueil'); } else modeAvance('accueil');
 
@@ -1617,10 +1618,17 @@ function toutAfficher() {
 }
 remplirTypes(); remplirFermoirs(); majFormeNouv(); toutAfficher(); choisirOutil('orbite');
 // ouvert depuis l'app : ?nouveau=poisson|arete, ?ouvrir=<modèle>, ?copier=<modèle>
-const demander = async ({ nouveau, ouvrir, copier } = {}) => { if (nouveau) assistant.nouveau(nouveau); else if (ouvrir || copier) await ouvrirSlug(ouvrir || copier, !!copier); };
+// « Un grand poisson » part du grand poisson d'Alexie (choisi dans Vue d'ensemble, ou le seul qui porte ce nom) ; à défaut, du modèle d'exemple
+async function monGrand() {
+  if (!sb || !sbSession) return null;
+  try { const l = await listerModelesBoutique(sb), { data } = await sb.from('config').select('value').eq('key', 'modeles_depart').maybeSingle(); let v = data?.value; if (typeof v === 'string') v = JSON.parse(v);
+    const noms = l.filter(m => /grand/i.test(m.nom || '') && /poisson/i.test(m.nom || '') && !/^nouveau/i.test(m.nom || '')), x = l.find(m => m.slug === v?.grand) || (noms.length === 1 ? noms[0] : null);
+    return x ? await chargerModeleBoutique(sb, x.slug, { brouillon: true }) : null; } catch { return null; }
+}
+const demander = async ({ nouveau, ouvrir, copier } = {}) => { if (nouveau === 'grand') { const m = await monGrand(); if (m?.groupes?.length) try { assistant.copier(m, 'Nouveau grand poisson'); toast('Parti de ton modèle « ' + (m.nom || 'Grand poisson') + ' »'); return; } catch (e) { console.warn(e); } } if (nouveau) assistant.nouveau(nouveau); else if (ouvrir || copier) await ouvrirSlug(ouvrir || copier, !!copier); };
 const DEMANDE = Object.fromEntries(new URLSearchParams(location.search));
-if (DEMANDE.nouveau) demander(DEMANDE);                        // tout de suite ; tes vraies perles remplacent les exemples dès qu'elles sont lues
-majBoutique().then(listerAccueil).then(() => { if (!DEMANDE.nouveau) demander(DEMANDE); });
+if (DEMANDE.nouveau && DEMANDE.nouveau !== 'grand') demander(DEMANDE);                        // tout de suite ; tes vraies perles remplacent les exemples dès qu'elles sont lues
+majBoutique().then(listerAccueil).then(() => { if (!DEMANDE.nouveau || DEMANDE.nouveau === 'grand') demander(DEMANDE); });
 catalogueDepuisBoutique();
 window.atelier = { scene, demander, get modele() { return modele; } };   // pour la console
 </script>

@@ -94,7 +94,7 @@ import {
   completerCatalogue, definirLiensFormes, catalogueChainmailDepuisBijoux, catalogueChaineDepuisBijoux, NOMS_CHAINE, completerModeleChainmail, modeleChaineSacDemo, estChaineSac, FORMES_CHAINMAIL, resoudreDefauts, couleursProposees, correspondCategorie, ordreModeles, estLettres, accrochesProposees,
   chargerLiens, enregistrerLiens, estExemple, exemplesParRef, apercuArgile, apercuChainmail, baseRef,
   appliquerLiens, relierModele, appliquerLienModele, definirLiensFixes, cleFixe, refFixe, catalogueDepuisMateriaux, perlesFixesDe, allureFixe, bijouBreloque, definirCompositions, elementDepuisNom,
-} from './bead-core.js?v=36669937';
+} from './bead-core.js?v=8d3f4db6';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './perles-config.js?v=b2c9a685';
 
 const $ = s => document.querySelector(s);
@@ -273,13 +273,13 @@ function selAssoc(cle, { d, choisi, vide, inclus, creer, bijouxSeuls, indices = 
   const ob = b => o(b.ref, b.ref + ' · ' + [b.nom, b.variante].filter(Boolean).join(' · '));
   const mc = [...new Set([...(d ? motsCles(d) : []), ...motsDe(indices)])], txt = x => norm([x.sc, x.designation, x.variante, x.nom].join(' '));
   const score = x => mc.filter(w => txt(x).includes(w)).length;
-  const G = groupesMats(), compos = bijoux.filter(b => b.is_mat), fiches = bijoux.filter(b => !b.is_mat);
+  const G = groupesMats(), vendue = b => !b.is_mat || +b.pv > 0 || +bijoux.find(x => x.id === b.parent_id)?.pv > 0, compos = bijoux.filter(b => !vendue(b)), fiches = bijoux.filter(vendue);
   const tri = L => [...L].sort((a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr') || String(a.variante || '').localeCompare(String(b.variante || ''), 'fr'));
   let h = `<select data-assoc="${esc(cle)}"><option value="">${esc(vide)}</option>` + (inclus ? `<option value="inclus" ${choix === 'inclus' ? 'selected' : ''}>✓ Déjà comprise dans la composition (pas comptée à part)</option>` : '')
     + (creer ? '<option value="__creer">＋ Créer un nouveau matériau…</option>' : '');
   if (bijouxSeuls) {
     const sg = [...bijoux].filter(score).sort((a, b) => score(b) - score(a)).slice(0, 8);
-    return h + (sg.length ? `<optgroup label="Suggestions">${sg.map(ob).join('')}</optgroup>` : '') + `<optgroup label="Fiches bijoux">${tri(fiches).map(ob).join('')}</optgroup>`
+    return h + (sg.length ? `<optgroup label="Suggestions">${sg.map(ob).join('')}</optgroup>` : '') + `<optgroup label="Fiches produits">${tri(fiches).map(ob).join('')}</optgroup>`
       + (compos.length ? `<optgroup label="Compositions">${tri(compos).map(ob).join('')}</optgroup>` : '') + '</select>';
   }
   const sg = [...G, ...bijoux].filter(score).sort((a, b) => score(b) - score(a)).slice(0, 8);
@@ -288,7 +288,7 @@ function selAssoc(cle, { d, choisi, vide, inclus, creer, bijouxSeuls, indices = 
   return h + (sg.length ? `<optgroup label="Suggestions">${sg.map(x => x.designation !== undefined && !x.nom ? om(x) : (x.mats !== undefined || x.is_mat !== undefined ? ob(x) : om(x))).join('')}</optgroup>` : '')
     + (compos.length ? `<optgroup label="Compositions (fiches bijoux utilisées comme composant)">${tri(compos).map(ob).join('')}</optgroup>` : '')
     + [...parSc].sort((a, b) => a[0].localeCompare(b[0], 'fr')).map(([sc, gs]) => `<optgroup label="Matériaux · ${esc(sc)}">${gs.map(om).join('')}</optgroup>`).join('')
-    + (fiches.length ? `<optgroup label="Fiches bijoux">${tri(fiches).map(ob).join('')}</optgroup>` : '') + '</select>';
+    + (fiches.length ? `<optgroup label="Fiches produits">${tri(fiches).map(ob).join('')}</optgroup>` : '') + '</select>';
 }
 const plusProche = ref => { const ex = FERMOIRS_DEMO.find(f => f.ref === ref); if (!ex || !(f.value?.length)) return null;
   return fermoirs.filter(x => x.type === ex.type && !estExemple(x.ref)).sort((a, b) => Math.abs(a.taille - ex.taille) - Math.abs(b.taille - ex.taille))[0] || null; };

@@ -486,7 +486,9 @@ CATALOGUE_DEMO.push(...ARGILE_DEMO);
    Sans fiche argile dans la base : motifs d'exemple. */
 export function catalogueArgileDepuisBijoux(bijoux = []) {
   const vus = new Set();                                   // une seule entrée par motif
-  return bijoux.filter(b => /argile/i.test([b.nom, b.variante].join(' ')) && !b.is_mat)
+  // une fiche vendue peut aussi servir de pièce dans un bundle (marquée « composition ») : son prix la distingue
+  const vendue = b => !b.is_mat || +b.pv > 0 || +bijoux.find(x => x.id === b.parent_id)?.pv > 0;
+  return bijoux.filter(b => /argile/i.test([b.nom, b.variante].join(' ')) && vendue(b)).sort((a, b) => a.is_mat - b.is_mat)
     .filter(b => { const k = motifArgile([b.nom, b.variante].join(' ')) || norm(b.variante || b.nom); return !vus.has(k) && vus.add(k); })
     .map(b => {
     const texte = [b.nom, b.variante].filter(Boolean).join(' '), motif = motifArgile(texte);
@@ -1516,9 +1518,9 @@ export function genPoisson({ type = 'rocaille-11', rangs = [], bouche = 2, tiges
 
   // Rangs doublés
   let zFin = 0;
-  rangs.forEach((rg, i) => {
-    const r = i + 2, z = (i + 1) * pasRang;
-    zFin = z;
+  // rg.b : la face droite quand elle est différente de la gauche (plus courte, plus longue, sans œil…)
+  rangs.forEach((rang, i) => { const r = i + 2, z = (i + 1) * pasRang; zFin = z;
+   for (const [rg, cotes] of rang.b ? [[rang, [-1]], [rang.b, [1]]] : [[rang, [-1, 1]]]) {
     const m = rg.oeil ? Math.max(1, rg.m || 1) : (rg.m || 0);
     const sections = [
       ...Array(rg.d || 0).fill('dos'),
@@ -1526,7 +1528,7 @@ export function genPoisson({ type = 'rocaille-11', rangs = [], bouche = 2, tiges
       ...Array(rg.v || 0).fill('ventre'),
     ];
     const n = sections.length;
-    if (!n) return;
+    if (!n) continue;
     const L = n * pas, corde = L * (1 - galbe);
     const th = ouverture(L, corde);
     const R = th ? corde / (2 * Math.sin(th)) : 0;
@@ -1537,7 +1539,7 @@ export function genPoisson({ type = 'rocaille-11', rangs = [], bouche = 2, tiges
       return { bombe: R * Math.cos(phi) - R * Math.cos(th), y: R * Math.sin(phi), tx: Math.sin(phi), ty: -Math.cos(phi) };
     };
     const decalY = 0;                                         // colonne centrée sur l'axe du poisson
-    for (const cote of [-1, 1]) {
+    for (const cote of cotes) {
       sections.forEach((sec, c) => {
         const k = point((c + 0.5) * pas);
         if (sec === 'oeil' && TO) {
@@ -1557,6 +1559,7 @@ export function genPoisson({ type = 'rocaille-11', rangs = [], bouche = 2, tiges
                    l: cote < 0 ? 'gauche' : 'droite', s: sec, a: null });
       });
     }
+   }
   });
 
   // Queue : tiges en éventail dans le plan du poisson
@@ -1576,20 +1579,22 @@ export function genPoisson({ type = 'rocaille-11', rangs = [], bouche = 2, tiges
 
 /* Notation poisson : "3/0/1, 2/0/2, 2/(yeux)/2, 2/1/3x2"
    dos / ligne / ventre par flanc ; "(yeux)", "y" ou "o" au milieu = une perle d'œil.
+   « 2/1/3|1/1/1 » : face gauche | face droite, quand elles sont différentes.
    Virgules, points, points-virgules ou retours à la ligne séparent les rangs. */
 export function lireRangsPoisson(txt) {
   const out = [];
   String(txt).replace(/R\s*\d+\s*:/gi, ' ').split(/[,;.\n]+/).map(t => t.replace(/\s+/g, '')).filter(Boolean).forEach(tok => {
-    const m = tok.match(/^(\d+)\/(\d+|\(?(?:yeux|oeil|œil|y|o)\)?)\/(\d+)(?:x(\d+))?$/i);
-    if (!m) return;
-    const oeil = !/^\d+$/.test(m[2]);
-    for (let i = 0; i < (+m[4] || 1); i++) out.push({ d: +m[1], m: oeil ? 1 : +m[2], v: +m[3], oeil });
+    const fois = tok.match(/x(\d+)$/i), faces = tok.replace(/x\d+$/i, '').split('|').map(t => {
+      const m = t.match(/^(\d+)\/(\d+|\(?(?:yeux|oeil|œil|y|o)\)?)\/(\d+)$/i); if (!m) return null;
+      const oeil = !/^\d+$/.test(m[2]); return { d: +m[1], m: oeil ? 1 : +m[2], v: +m[3], oeil }; });
+    if (faces.length > 2 || faces.some(f => !f)) return;
+    for (let i = 0; i < (fois ? +fois[1] || 1 : 1); i++) out.push({ ...faces[0], ...(faces[1] ? { b: { ...faces[1] } } : {}) });
   });
   return out;
 }
 
-export const ecrireRangsPoisson = rangs =>
-  rangs.map(r => `${r.d}/${r.oeil ? '(yeux)' : r.m}/${r.v}`).join(', ');
+const ecrireFace = r => `${r.d}/${r.oeil ? '(yeux)' : r.m}/${r.v}`;
+export const ecrireRangsPoisson = rangs => rangs.map(r => ecrireFace(r) + (r.b ? '|' + ecrireFace(r.b) : '')).join(', ');
 
 /* --------------------------------------------------------------------------
    ACCESSOIRES MÉTAL (fermoir de porte-clef…)
@@ -3479,9 +3484,9 @@ export class ScenePerles {
   }
 
   /* Replace la caméra de face (garde la distance) : départ de la rotation automatique */
-  deFace() {
+  deFace(sens = 1) {                       // -1 : l'autre face du poisson
     const d = this.camera.position.distanceTo(this.controls.target) || 60;
-    this.camera.position.copy(this.controls.target).add(DIR_FACE.clone().multiplyScalar(d));
+    this.camera.position.copy(this.controls.target).add(DIR_FACE.clone().multiply(new THREE.Vector3(sens, 1, 1)).multiplyScalar(d));
     this.camera.lookAt(this.controls.target);
   }
 

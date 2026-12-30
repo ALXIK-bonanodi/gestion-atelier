@@ -707,7 +707,7 @@ import {
   chargerLiens, appliquerLiens, relierModele, chargerMateriauxParRefs,
   chargerFichesConfig, chargerOffres, definirLiensFormes, lienModele, appliquerLienModele, formeLiee, composerCompos, definirFichesConfig, ficheCfg, refsCouleurFiche, famillesFiche,
   clientCatalogue,
-} from './bead-core.js?v=36669937';
+} from './bead-core.js?v=8d3f4db6';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigure, INFOS_ATELIER, PANIER_SHOPIFY, ADOBE_FONTS_KIT } from './perles-config.js?v=b2c9a685';
 // Erotica (Adobe Fonts) : chargée depuis ton kit si son adresse est renseignée dans perles-config.js
 if (ADOBE_FONTS_KIT) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ADOBE_FONTS_KIT; document.head.appendChild(l); }
@@ -2604,7 +2604,13 @@ function ecartsStock(b, i) {
   const plus = (r, q) => { if (r && q && !estExemple(r)) ajout[r] = (ajout[r] || 0) + q; };
   const compte = couleurs => { const a = {}; for (const l of lignesCommande(m, { catalogue, fermoirs, couleurs, options: {} }).creation)
     if (l.partie !== 'Fermoir' && l.ref && l.ref !== '—') a[l.ref] = (a[l.ref] || 0) + l.quantite; return a; };
-  if (!m0.bijZone && !estLettres(m0)) {
+  // poisson, arête : la fiche sert à connaître les zones ; ses perles de couleur sont remplacées par celles que la cliente a choisies
+  const A0 = (m0.groupes || []).some(g => g.technique === 'poisson' || g.technique === 'arete') ? compte(b.couleurs) : null;
+  if (A0 && Object.keys(A0).length && refsFiche.length) {
+    const vraies = Object.keys(A0).filter(r => !estExemple(r)), cats = l => new Set(l.map(r => parRef[r]?.categorie).filter(Boolean)), floues = cats(Object.keys(A0).filter(estExemple)), teintes = new Set([...cats(vraies)].filter(c => !floues.has(c)));      // perle pas encore reliée : celle de la fiche reste comptée
+    for (const r of refsFiche) if (!A0[r] && parRef[r] && teintes.has(parRef[r].categorie)) remplace[r] = 0;
+    for (const r of vraies) remplace[r] = A0[r];
+  } else if (!m0.bijZone && !estLettres(m0)) {
     const ref = ideesPour(m0).find(x => x.fiche.id === fiche.id) || calculerIdees(m0).find(x => x.fiche.id === fiche.id);
     if (ref) { const A = compte(b.couleurs), B = compte(ref.breloque.couleurs); for (const r of new Set([...Object.keys(A), ...Object.keys(B)])) plus(r, (A[r] || 0) - (B[r] || 0)); }
   }
