@@ -35,7 +35,8 @@ h1 { font-size: 18px; font-family: "Fredoka", sans-serif; font-weight: 500; colo
 .st { font-size: 12px; } .st.ok { color: var(--vert); } .st.a { color: var(--rouge); font-weight: 600; } .st.au { color: var(--orange); }
 .derive { grid-column: 3 / -1; font-size: 12.5px; color: var(--texte); } .derive .p { display: inline-block; background: #f3edf5; border-radius: 8px; padding: 2px 8px; margin: 2px 4px 2px 0; }
 .ref { font: 11px ui-monospace, monospace; color: var(--doux); }
-.groupe-b { margin: 8px 0 12px; } .groupe-b h3 { font-size: 14px; margin: 6px 0; display: flex; gap: 8px; align-items: center; }
+@media (max-width: 700px) { .entete { position: static !important; } }
+.actions-b { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .groupe-b summary { cursor: pointer; font-weight: 600; padding: 8px 0; } .groupe-b { margin: 8px 0 12px; } .groupe-b h3 { font-size: 14px; margin: 6px 0; display: flex; gap: 8px; align-items: center; }
 .ligne-b { padding: 5px 8px; border-left: 3px solid #2f7a46; margin: 3px 0; font-size: 13px; background: rgba(0,0,0,.02); border-radius: 4px; }
 .ligne-b.a { border-left-color: #a3262f; } .ligne-b.att { border-left-color: #c98a12; }
 .badge { display: inline-block; padding: 1px 7px; border-radius: 8px; font-size: 11.5px; background: #eef4ef; color: #2f7a46; }
@@ -505,8 +506,12 @@ async function creer(refEx, forcer = false) {
 const MOTS_TEINTE = ['argent', 'dore', 'bronze', 'noir', 'blanc', 'rose', 'bleu', 'rouge', 'vert', 'jaune', 'violet', 'orange', 'marron', 'gris', 'peche', 'cuivre'];
 const teintesDe = t => norm(t).split(/[^a-z0-9]+/).map(w => MOTS_TEINTE.find(x => w.startsWith(x))).filter(Boolean);
 /* ---------- 📋 Bilan : ce qui reste à modéliser (lecture seule : rien n'est modifié) ---------- */
+let SANS_MODELE = null, CREER_DE = null;
+const cleRef = r => String(r || '').replace(/^#/, '').trim().toUpperCase();
+const sauverSansModele = async l => { const { error } = await sb.from('config').upsert({ key: 'sans_modele', value: l }); if (error) return alert('Non enregistré : ' + error.message); SANS_MODELE = l; rendreBilan(); };
 let FICHES_COMPLETES = null, COMPOS_BILAN = [], BILAN_TOUT = false;
 async function rendreBilan() {
+  if (!SANS_MODELE) { try { const r = await sb.from('config').select('value').eq('key', 'sans_modele').maybeSingle(); let v = r.data?.value; if (typeof v === 'string') v = JSON.parse(v); SANS_MODELE = Array.isArray(v) ? v : ['BIJ-054', 'BIJ-092']; } catch { SANS_MODELE = ['BIJ-054', 'BIJ-092']; } }
   if (!FICHES_COMPLETES) { try { const { data } = await sb.from('bijoux').select('id,ref,nom,variante,parent_id,is_mat,no_sell,mats,collection').order('nom'); FICHES_COMPLETES = data || []; } catch { FICHES_COMPLETES = []; }
     try { const r = await sb.from('config').select('value').eq('key', 'chainmail_compositions').maybeSingle(); let v = r.data?.value; if (typeof v === 'string') v = JSON.parse(v); COMPOS_BILAN = Array.isArray(v) ? v : []; } catch { COMPOS_BILAN = []; } }
   const B = FICHES_COMPLETES, parId = new Map(B.map(b => [b.id, b])), parRefB = new Map(B.map(b => [b.ref, b])), enfantsDe = b => B.filter(x => x.parent_id === b.id);
@@ -553,13 +558,22 @@ async function rendreBilan() {
   };
   const vendus = B.filter(b => !b.is_mat && !b.no_sell);
   const L = vendus.filter(b => !b.parent_id || !parId.get(b.parent_id) || !vendus.includes(parId.get(b.parent_id)) || !(parId.get(b.parent_id).mats || []).length).map(ligneB);
-  const aFaire = L.filter(x => x.etat !== 'ok');
-  $('#cptBilan').textContent = `${aFaire.filter(x => x.etat === 'a').length} à faire · ${aFaire.filter(x => x.etat === 'att').length} en brouillon · ${L.length - aFaire.length} prêtes`;
+  const exclue = x => SANS_MODELE.includes(cleRef(x.b.ref)), hors = L.filter(exclue), aFaire = L.filter(x => x.etat !== 'ok' && !exclue(x));
+  $('#cptBilan').textContent = `${aFaire.filter(x => x.etat === 'a').length} à faire · ${aFaire.filter(x => x.etat === 'att').length} en brouillon · ${L.length - aFaire.length - hors.length} prêtes`;
   const M = [...manquantsTous.values()].sort((a, b) => b.n - a.n);
-  const ligneH = x => `<div class="ligne-b ${x.etat}"><b>${esc(nomB(x.b))}</b> <span class="ref">${esc(x.b.ref || '')}</span> <span class="badge ${x.v[0]}">${esc(x.v[1])}</span>${x.nm.length ? `<div class="aide" style="margin:2px 0 0">pas modélisé : ${esc(x.nm.join(', '))}</div>` : ''}</div>`;
-  $('#bilan').innerHTML = (M.length ? `<div class="groupe-b"><h3>Matériaux à modéliser (utilisés dans tes fiches)</h3>${M.map(x => `<div class="ligne-b a"><b>${esc(x.nom)}</b> <span class="ref">${esc(x.ref)}</span> <span class="aide" style="margin:0">dans ${x.n} fiche(s)</span></div>`).join('')}</div>` : '<p class="aide">✓ Tous les matériaux de tes fiches sont connus du 3D.</p>')
+  const ligneH = x => `<div class="ligne-b ${x.etat}"><b>${esc(nomB(x.b))}</b> <span class="ref">${esc(x.b.ref || '')}</span> <span class="badge ${x.v[0]}">${esc(x.v[1])}</span>${x.nm.length ? `<div class="aide" style="margin:2px 0 0">pas modélisé : ${esc(x.nm.join(', '))}</div>` : ''}${x.etat === 'a' && !x.cat && x.b.ref ? `<div class="actions-b">${x.v[0] !== 'a' ? '' : CREER_DE === x.b.ref ? genresPour(x.b).map(([g, t], i) => `<button type="button" class="${i ? 'leger' : ''}" data-creer="${g}" data-ref="${esc(x.b.ref)}" data-nom="${esc(nomB(x.b))}">${t}</button>`).join('') : `<button type="button" data-creer="?" data-ref="${esc(x.b.ref)}">＋ Créer le modèle</button>`} <button type="button" class="leger" data-hors="${esc(cleRef(x.b.ref))}">Pas à modéliser</button></div>` : ''}</div>`;
+  // le type le plus probable d'après le nom vient en premier
+  const genresPour = b => { const t = norm([parId.get(b.parent_id)?.nom, b.nom, b.variante, b.collection].join(' ')), G = [['poisson', '🐟 Poisson', /poisson|sardine|anchois/], ['grand', '🐋 Grand poisson', /grand/], ['arete', '🦴 Arête', /arete/], ['c:breloque', '⛓ Breloque chainmail', /chainmail|croix|maille|byzantin|mini/], ['c:bo', '✨ Boucles chainmail', /boucle|oreille|\bbo\b/]]; return G.sort((x, y) => y[2].test(t) - x[2].test(t)); };
+  $('#bilan').innerHTML = ''
     + `<div class="groupe-b"><h3>Fiches ${BILAN_TOUT ? '(toutes)' : 'à faire'} <button type="button" class="leger" id="btBilanTout">${BILAN_TOUT ? 'Seulement à faire' : 'Tout voir (' + L.length + ')'}</button></h3>`
-    + ((BILAN_TOUT ? L : aFaire).sort((a, b) => (a.etat === 'a' ? 0 : 1) - (b.etat === 'a' ? 0 : 1) || nomB(a.b).localeCompare(nomB(b.b), 'fr')).map(ligneH).join('') || '<p class="aide">✓ Tout est modélisé.</p>') + '</div>';
+    + ((BILAN_TOUT ? L : aFaire).sort((a, b) => (a.etat === 'a' ? 0 : 1) - (b.etat === 'a' ? 0 : 1) || nomB(a.b).localeCompare(nomB(b.b), 'fr')).map(ligneH).join('') || '<p class="aide">✓ Tout est modélisé.</p>') + '</div>'
+    + (hors.length ? `<details class="groupe-b"><summary>Pas à modéliser (${hors.length})</summary>${hors.map(x => `<div class="ligne-b"><b>${esc(nomB(x.b))}</b> <span class="ref">${esc(x.b.ref || '')}</span> <button type="button" class="leger" data-remettre-b="${esc(cleRef(x.b.ref))}">Remettre dans la liste</button></div>`).join('')}</details>` : '')
+    + (M.length ? `<details class="groupe-b"><summary>Matériaux que la 3D ne connaît pas (${M.length})</summary>${M.map(x => `<div class="ligne-b"><b>${esc(x.nom)}</b> <span class="ref">${esc(x.ref)}</span> <span class="aide" style="margin:0">dans ${x.n} fiche(s)</span></div>`).join('')}</details>` : '');
+  $('#bilan').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.hors) return sauverSansModele([...new Set([...SANS_MODELE, d.hors])]);
+    if (d.remettreB) return sauverSansModele(SANS_MODELE.filter(r => r !== d.remettreB));
+    if (d.creer === '?') { CREER_DE = CREER_DE === d.ref ? null : d.ref; return rendreBilan(); }
+    if (d.creer) { if (window.parent === window || !window.parent.creerModeleDe) return alert('Ouvre cette page depuis ton app, Conception 3D › Références.'); CREER_DE = null; window.parent.creerModeleDe(d.ref, d.creer, d.nom); } };
   $('#btBilanTout')?.addEventListener('click', () => { BILAN_TOUT = !BILAN_TOUT; rendreBilan(); });
 }
 function rendreUtilises() {

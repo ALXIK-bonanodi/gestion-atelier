@@ -1036,8 +1036,8 @@ $('#ranger').addEventListener('change', e => { RANGER = e.target.value; try { lo
 mes = await lireMes();          // tes compositions restent telles que tu les as enregistrées (aucune mise à jour automatique)
 rendreMes(); rendreFiches(); rendreTout();
 rendreTout(true);
-{ const g = new URLSearchParams(location.search).get('nouveau'); if (DEPARTS[g]) { allerPas(1); choisirGenre(g); } }
-window.__compo = { nouveau(g) { allerPas(1); choisirGenre(g); },  get compo() { return compo; }, set compo(v) { compo = v; }, rendre, rendreTout, image, listeAFaire };
+window.__compo = { nouveau(g, fiche) { allerPas(1); choisirGenre(g); const b = fiche && ficheDe(fiche); if (b) { compo = { ...VIERGE(), nom: nomFiche(b), fiche: b.ref, usage: g === 'bo' ? 'bo' : 'breloque' }; rendreTout(); } },  get compo() { return compo; }, set compo(v) { compo = v; }, rendre, rendreTout, image, listeAFaire };
+{ const q = new URLSearchParams(location.search), g = q.get('nouveau'); if (DEPARTS[g]) window.__compo.nouveau(g, q.get('fiche')); }
 </script>
 </body>
 </html>

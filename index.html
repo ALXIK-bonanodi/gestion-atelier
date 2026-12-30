@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="V.43">
+<meta name="version" content="V.44">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -888,6 +888,7 @@ body.avec-tiroir:has(#p-bij.on .volets.duo) main{margin-right:0}
 @container volet (max-width:700px){ .bt-l{grid-template-columns:1fr 1fr} .bt-nom,.bt-lien{grid-column:1/-1} }
 @container volet (max-width:600px){ .crea-m{grid-template-columns:minmax(0,1fr) 64px 40px} .crea-m label{grid-column:1/-1} .imp-ch{grid-template-columns:1fr 1fr} .imp-3,.imp-2{grid-column:span 2} .imp-ch .imp-q{grid-column:span 1} }
 @container volet (max-width:640px){.ec-l{grid-template-columns:1fr}}
+.inv-b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:4;margin-bottom:10px} .dec summary{cursor:pointer;font-size:12.5px;padding:4px 0} .dec table{width:100%;font-size:12.5px;margin-top:4px} .dec td,.dec th{padding:4px 6px}
 </style>
 </head>
 <body>
@@ -2888,7 +2889,15 @@ function matsConsumedPerso(bij, qtyProd, pm, pris=null){
   let e=pm; if(typeof e==='string'){ try{ e=JSON.parse(e); }catch(x){ e=null; } }
   const res=matsConsumedByBij(bij,qtyProd,0,pris); if(!e) return res;
   const q=(l)=>{ const mat=getMat(l.ref); return mat?qteMat({qty:+l.qty||0,qty_unite:l.qty_unite||'unite'},mat):null; };
-  for(const l of e.remplace||[]){ const v=q(l); if(v!==null) res[l.ref]=v*qtyProd; }
+  for(const l of e.remplace||[]){ if('sur' in l) continue; const v=q(l); if(v!==null) res[l.ref]=v*qtyProd; }
+  // poisson, arête : les quantités de la fiche, réparties entre les couleurs choisies pour chaque zone (de = couleur de la fiche, sur = perles 3D dans cette couleur)
+  const parDe={}; (e.remplace||[]).filter(l=>'sur' in l).forEach(l=>(parDe[l.de||''] ||= []).push(l)); const plus=[];
+  for(const [de,ls] of Object.entries(parDe)){ const k=de&&(de in res?de:Object.keys(res).find(r=>baseRef(r)===baseRef(de))), md=k&&getMat(k), u=md&&qteMat({qty:1,qty_unite:'unite'},md), dispo=k&&u?res[k]/u/qtyProd:0;
+    if(!(dispo>0)){ ls.forEach(l=>{ const v=q(l); if(v!==null) plus.push([l.ref,v*qtyProd]); }); continue; }
+    let reste=dispo; const pris=ls.reduce((t,l)=>t+l.qty,0), entier=Number.isInteger(Math.round(dispo*1e6)/1e6);
+    ls.forEach((l,i)=>{ const m=getMat(l.ref); if(!m) return; let p=i===ls.length-1&&pris===+l.sur?reste:dispo*l.qty/l.sur; if(entier) p=Math.round(p); p=Math.min(p,reste); reste-=p; plus.push([l.ref,p*qteMat({qty:1,qty_unite:'unite'},m)*qtyProd]); });
+    res[k]=Math.max(0,reste)*u*qtyProd; if(res[k]<1e-9) delete res[k]; }
+  plus.forEach(([ref,v])=>{ res[ref]=(res[ref]||0)+v; });
   for(const l of e.ajout||[]){
     const v=q(l);
     if(v!==null){ res[l.ref]=(res[l.ref]||0)+v*qtyProd; continue; }
@@ -5724,6 +5733,7 @@ function renderAccueil3D(){
   const ligne=m=>{ const f=F.get(m.slug), sl=escA(m.slug), l=LIENS_3D['modele:'+m.slug]||'';
     return `<div class="c3h-l"><div class="t"><b>${escA(nomsAff()['modele:'+m.slug]||m.nom||m.slug)}</b><span class="badge ${m.publie?'bgn':'bp'}">${m.publie?'en ligne':'brouillon'}</span><button class="btn btn-xs btn-p" onclick="ouvrirEditeur3D({ouvrir:'${sl}'})">${m.publie?'Modifier':'Continuer'}</button><button class="btn btn-xs btn-ghost" onclick="ouvrirEditeur3D({copier:'${sl}'})">Copier</button></div>
       ${f.multi?`<span class="dim" style="font-size:12px">Fiche : ${escA(f.multi)}</span>`:`<select aria-label="Fiche produit de ${escA(m.nom||m.slug)}" onchange="lierModele3D('${sl}',this.value)"><option value="">${f.ok&&!f.lien?'Fiche trouvée seule : '+escA(nomFiche3(f.b)):m.publie?'⚠ Choisir la fiche produit…':'Sans fiche produit pour le moment'}</option><option value="+">＋ Créer une nouvelle fiche…</option>${optsFiches3D(l)}</select>`}
+      ${f.b?decomptePerles(m,f.b):''}
       ${/poisson/i.test(m.nom||'')&&m.slug!=='poisson-sardine'?(grandSien()===m?'<span class="dim" style="font-size:12px">🐋 C\'est ton grand poisson de départ.</span>':`<button class="btn btn-xs btn-ghost" style="justify-self:start" onclick="choisirGrand('${sl}')">🐋 En faire le grand poisson de départ</button>`):''}
       <div class="t"><span class="dim" style="font-size:12px">Dans le configurateur :</span>${c3Inter(vu(m,'breloque'),`basculerModele('${sl}','breloque')`,'seule')}${c3Inter(vu(m,'bundle'),`basculerModele('${sl}','bundle')`,'dans un bundle')}</div></div>`; };
   return `<div class="c3h"><div><h3>Créer</h3><div class="c3h-cartes">
@@ -5744,8 +5754,17 @@ let DEPART_3D={};
 const nomGrand=m=>/grand/i.test(m.nom||'')&&/poisson/i.test(m.nom||'')&&!/^nouveau/i.test(m.nom||'');
 const grandSien=()=>MODELES_3D.find(m=>m.slug===DEPART_3D.grand)||(l=>l.length===1?l[0]:null)(MODELES_3D.filter(nomGrand));
 async function choisirGrand(slug){ const v={...DEPART_3D,grand:slug}; if(await sbUpsertConfig('modeles_depart',v)===false) return; DEPART_3D=v; toast('Ton modèle remplace le grand poisson de départ ✓','ok'); renderModelesProposes(); }
-function ouvrirEditeur3D(q){ const f=document.getElementById('c3frame-m3d'), a=f.getAttribute('src')&&f.contentWindow?.atelier; switchC3dTab('m3d', false, a?null:q); if(a) a.demander(q); }
-function ouvrirChainmail3D(g){ const f=document.getElementById('c3frame-cmp'), a=f.getAttribute('src')&&f.contentWindow?.__compo; switchC3dTab('cmp', false, a?null:{nouveau:g}); if(a) a.nouveau(g); }
+// nombre de perles : celui de la fiche (déduit du stock) à côté de celui du modèle 3D
+function decomptePerles(m,b){ const d=m.donnees||{}, g=(d.groupes||[]).filter(x=>/^(poisson|arete)$/.test(x.technique||'')); if(!g.length||!b) return ''; const fiche=matsConsumedByBij(b,1), P={};
+  const sansAcc=t=>norm3(t||''), vraie=z=>{ const k=z.defaut; if(getMat(k)) return k; if(getMat(LIENS_3D[k])) return LIENS_3D[k]; const n=sansAcc(z.defautNom); return n&&MATS.find(x=>sansAcc(x.variante)===n)?.ref||''; };
+  const Z=Object.fromEntries((d.zones||[]).map(z=>[z.id,z])); g.forEach(x=>(x.perles||[]).forEach(p=>{ if(!p.z||p.k||!Z[p.z]) return; const r=vraie(Z[p.z]), k=r||'?'+p.z; (P[k] ||= {r,n:0,z:new Set()}).n++; P[k].z.add(Z[p.z].groupe||Z[p.z].nom); }));
+  const lig=Object.values(P).map(x=>{ const k=x.r&&Object.keys(fiche).find(r=>baseRef(r)===baseRef(x.r)), mt=k&&getMat(k), u=mt?qteMat({qty:1,qty_unite:'unite'},mt):0, q=k&&u?Math.round(fiche[k]/u*10)/10:null; return {...x,q,nom:x.r?[getMat(x.r)?.variante,x.r].filter(Boolean).join(' · '):'couleur à relier'}; });
+  const ecart=lig.some(x=>x.q!==x.n); return `<details class="dec"><summary>🧮 Décompte des perles${ecart?' <b style="color:var(--orange)">à vérifier</b>':' ✓'}</summary><table><thead><tr><th>Zone</th><th>Couleur de la fiche</th><th>Fiche</th><th>3D</th></tr></thead><tbody>${lig.map(x=>`<tr><td>${escA([...x.z].join(', '))}</td><td>${escA(x.nom)}</td><td><b>${x.q===null?'absente':n(x.q)}</b></td><td>${n(x.n)}</td></tr>`).join('')}</tbody></table><p class="dim" style="font-size:12px;margin:6px 0 0">Pour une création à vos couleurs, l'app déduit le nombre <b>de la fiche</b>, dans la couleur choisie pour chaque zone. Si une couleur est absente de la fiche, c'est le nombre de la 3D.</p></details>`; }
+// « Créer le modèle » depuis la liste des fiches sans modèle : l'éditeur s'ouvre au nom de la fiche, et le modèle lui est relié dès qu'il est enregistré
+let MODELE_POUR=null;
+function creerModeleDe(ref,genre,nom){ const c=/^c:/.test(genre); if(c) ouvrirChainmail3D(genre.slice(2),ref); else ouvrirEditeur3D({nouveau:genre,nom}); MODELE_POUR=c?null:{ref,nom}; toast(`Modèle pour « ${nom} » : il sera relié à sa fiche`,'ok'); }
+function ouvrirEditeur3D(q){ MODELE_POUR=null; const f=document.getElementById('c3frame-m3d'), a=f.getAttribute('src')&&f.contentWindow?.atelier; switchC3dTab('m3d', false, a?null:q); if(a) a.demander(q); }
+function ouvrirChainmail3D(g,fiche){ const f=document.getElementById('c3frame-cmp'), a=f.getAttribute('src')&&f.contentWindow?.__compo; switchC3dTab('cmp', false, a?null:{nouveau:g,...(fiche?{fiche}:{})}); if(a) a.nouveau(g,fiche); }
 async function lierModele3D(slug,ref){
   if(ref==='+'){ creerFicheModele(slug); renderModelesProposes(); return; }
   try{ const {data,error}=await SB.from('config').select('value').eq('key','configurateur_liens').maybeSingle(); if(error) throw error;   // relu juste avant d'écrire : rien d'autre n'est touché
@@ -5755,7 +5774,7 @@ async function lierModele3D(slug,ref){
   renderModelesProposes(); rafraichirApercu();
 }
 // l'éditeur (dans son cadre) vient d'enregistrer un modèle : listes et aperçu relus
-window.addEventListener('message',async e=>{ if(e.origin!==location.origin||e.data?.type!=='bona-nodi:modele') return; await renderModelesProposes(); rafraichirApercu(); const m=MODELES_3D.find(x=>x.slug===e.data.slug); if(m&&!ficheModele3D(m).ok&&!MODELES_VUS.has(m.slug)){ MODELES_VUS.add(m.slug); apresModele3D(m); } });
+window.addEventListener('message',async e=>{ if(e.origin!==location.origin||e.data?.type!=='bona-nodi:modele') return; if(MODELE_POUR){ const {ref}=MODELE_POUR; MODELE_POUR=null; MODELES_VUS.add(e.data.slug); return lierModele3D(e.data.slug,ref); } await renderModelesProposes(); rafraichirApercu(); const m=MODELES_3D.find(x=>x.slug===e.data.slug); if(m&&!ficheModele3D(m).ok&&!MODELES_VUS.has(m.slug)){ MODELES_VUS.add(m.slug); apresModele3D(m); } });
 const MODELES_VUS=new Set();
 // juste après l'enregistrement : où il est, et avec quelle fiche
 function apresModele3D(m){ const sl=escA(m.slug);
@@ -6220,7 +6239,7 @@ function renderMat() {
     if(!tree[m.mc][m.sc])tree[m.mc][m.sc]=[];
     tree[m.mc][m.sc].push(m);
   });
-  let html=(CUR_MAT_TYPE==='envoi'?htmlKits():'')+carteComptes();
+  let html=(CUR_MAT_TYPE==='envoi'?htmlKits():'');
   const toutOuvert=!!(search||filter||MAT_A_COMPLETER);          // recherche ou filtre : tout est déplié
   const jsq=t=>String(t).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
   Object.entries(tree).forEach(([mc,subs])=>{
@@ -6265,8 +6284,6 @@ function renderMat() {
             <td class="${pu?'hi':'dim'} col-opt">${pu?eur(pu,4):'--'}</td>
             <td onclick="event.stopPropagation()" style="white-space:nowrap">
               <div style="display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap">
-                ${estAbonnementSC(m.sc)?'':`<button class="btn btn-sm btn-ghost" onclick="compterMat('${m.id}')" style="padding:6px 11px" title="Dire combien il t'en reste">✋<span class="lbl"> Compter</span></button>`}
-                ${estLaine(m)?`<button class="btn btn-sm btn-ghost" onclick="peloteFinie('${m.id}')" style="padding:6px 11px" title="Retirer une pelote du stock">🧶 Pelote finie</button>`:''}
                 ${isFilMC(m.mc)?`<button class="btn btn-sm btn-ghost" onclick="openSimulateur('${m.id}')" style="padding:6px 11px">🧮 Simuler</button>`:''}
                 ${grp.length>1&&!estAbonnementSC(m.sc)?`<button class="btn btn-sm ${m.meta?.prefere?'btn-p':'btn-ghost'}" onclick="privilegier('${m.id}')" style="padding:6px 11px" title="${m.meta?.prefere?'Ne plus privilégier cette référence':'Privilégier cette référence pour les réassorts'}">${m.meta?.prefere?'⭐':'☆'}<span class="lbl"> ${m.meta?.prefere?'Privilégiée':'Privilégier'}</span></button>`:''}
                 ${estAbonnementSC(m.sc)?'':`<button class="btn btn-sm btn-ghost" onclick="openReappro('${m.id}')" style="padding:6px 11px" title="Enregistrer un réapprovisionnement">↑<span class="lbl"> Réappro</span></button>`}
@@ -7178,6 +7195,7 @@ function renderStock() {
       <select id="stock-cat" onchange="majStockVue('cat',this.value)" title="Catégorie"></select>
       <select id="stock-flt" onchange="majStockVue('flt',this.value)" title="Filtrer"><option value="">Tous</option><option value="bas">⚠ Stock bas</option><option value="vide">⛔ Épuisés</option><option value="reserve">🔧 Avec réservé</option><option value="utilise">Déjà utilisés</option><option value="inutilise">Jamais utilisés</option></select>
       <select id="stock-tri" onchange="majStockVue('tri',this.value)" title="Trier"><option value="cat">↕ Catégories</option><option value="dispo">↕ Disponible ↑</option><option value="pct">↕ % restant ↑</option><option value="reserve">↕ Réservé ↓</option><option value="utilise">↕ Utilisé ↓</option><option value="nom">↕ Nom A→Z</option><option value="ref">↕ Référence</option></select>
+      <button class="btn btn-sm btn-p" id="bt-inventaire" onclick="basculerInventaire()">✋ Faire l'inventaire</button>
       <button class="btn btn-sm btn-ghost ico" id="bt-courses" onclick="ouvrirCourses()" title="Liste de courses">🛒</button>
       <button class="btn btn-sm btn-ghost ico" id="bt-reserve" onclick="voirToutReserve()" title="Réservé par les productions en cours">🔧</button>
       <button class="btn btn-sm btn-ghost ico" id="bt-selection-stock" onclick="basculerSelection()" title="Sélectionner plusieurs références pour les modifier ensemble">☑</button>
@@ -7188,14 +7206,16 @@ function renderStock() {
     const br=document.getElementById('bt-reserve'); if(br) br.textContent=nbRes?'🔧 '+nbRes:'🔧';
     const bs=document.getElementById('bt-selection-stock'); if(bs){ bs.className='btn btn-sm ico '+(MODE_SELECTION?'btn-p':'btn-ghost'); bs.textContent=MODE_SELECTION?'✕ Sélection':'☑'; } }
   let html=`<div id="stock-aide" class="info-box" style="margin-bottom:10px" hidden>Stock total = quantité achetée + réappros validés + ajouts manuels. Disponible = stock total − <b>utilisé</b> (productions terminées et sorties de stock) − <b>réservé</b> 🔧 (productions en cours et sur mesure, d'après la composition de leur fiche bijou). Les variantes d'une même réf (#AI001, #AI001b…) forment un seul stock. Clique sur un chiffre « Disponible » pour voir son calcul.</div>
-    <div class="dim" style="font-size:11px;margin:-2px 0 8px">${lignes.length} référence(s)${MODE_SELECTION?' · coche les lignes puis modifie-les ensemble dans la barre':''}</div>`+verifCompositionsPerles();
+    <div class="dim" style="font-size:11px;margin:-2px 0 8px">${lignes.length} référence(s)${MODE_SELECTION?' · coche les lignes puis modifie-les ensemble dans la barre':''}</div>`;
+  { const bi=document.getElementById('bt-inventaire'); if(bi) bi.style.display=INVENTAIRE?'none':''; }
+  if(INVENTAIRE) html+=`<div class="info-box inv-b"><span style="flex:1;min-width:200px"><b>✋ Inventaire</b> : écris ce que tu as en main, seulement pour ce que tu comptes. Toutes les productions déjà notées sont comprises. Cherche ou filtre, tes nombres restent.</span><button class="btn btn-sm btn-ghost" onclick="basculerInventaire()">Annuler</button><button class="btn btn-sm btn-p" id="inv-ok" onclick="validerInventaire()">Enregistrer</button></div>`; else html+=verifCompositionsPerles();
   const ligneHtml=(g,avecCat)=>{
     const clr=g.pct>50?'#2E7D4F':g.pct>20?'#C05820':'#C0392B', m0=g.items[0], uS=getUniteShort(m0);
     const refs=g.items.map(m=>`<span class="badge bm" style="margin:1px 2px">${m.meta?.prefere&&g.items.length>1?'⭐ ':''}${m.ref}${m.variante?' ('+m.variante+')':''}</span>`).join('');
     const coche=MODE_SELECTION?`<input type="checkbox" class="sel-mat" data-ids="${g.items.map(m=>m.id).join(',')}" ${g.items.every(m=>SEL_MATS.has(m.id))?'checked':''} onclick="event.stopPropagation();cocherGroupeStock(this)" style="width:18px;height:18px;padding:0;appearance:auto;-webkit-appearance:checkbox;accent-color:var(--purple);margin-right:6px;vertical-align:middle">`:'';
     return `<tr${MODE_SELECTION?` style="cursor:pointer" onclick="this.querySelector('.sel-mat').click()"`:''}>
       ${avecCat?`<td style="font-size:11px">${coche}<span class="dim">${escA(g.mc)}</span><br>${escA(g.sc)}</td>`:''}
-      <td style="font-size:12px">${avecCat?'':coche}${escA(g.des)}</td>
+      <td style="font-size:12px">${avecCat?'':coche}${escA(g.des)}${INVENTAIRE&&!estAbonnementSC(m0.sc)?`<label style="display:flex;margin-top:6px;gap:6px;align-items:center;font-size:12px;text-transform:none;letter-spacing:0">Il m'en reste <input type="number" class="inv-q" min="0" step="any" inputmode="decimal" value="${escA(INVENTAIRE[g.base]??'')}" oninput="noterInventaire('${escA(g.base)}',this.value)" aria-label="Il me reste, ${escA(g.base)}" style="width:84px;padding:7px;font-weight:700"> ${uS}</label>`:''}</td>
       <td style="line-height:1.8">${refs}</td>
       <td>${g.tot?(n(g.tot)+' <span style="font-size:10px;color:var(--muted)">'+uS+'</span>'):'<span class="dim">--</span>'}</td>
       <td class="dim" title="Productions terminées et sorties de stock">${n(Math.round(g.u*100)/100)||'0'}${[...new Set(g.items.flatMap(sortiesDe).map(a=>a.note).filter(Boolean))].map(t=>`<div style="font-size:10px">${escA(t)}</div>`).join('')}</td>
@@ -7203,8 +7223,10 @@ function renderStock() {
       <td><b style="color:${clr};cursor:pointer;text-decoration:underline dotted" onclick="voirCalculStock('${escA(g.base)}')" title="Voir le détail du calcul">${n(Math.round(g.d*100)/100)}</b>${g.bas?' <span class="badge br"'+(g.seuil?' title="Seuil '+n(g.seuil)+'"':'')+'>stock bas</span>':''}${estPerleAuPoids(m0)?`<div style="font-size:10px;color:var(--muted)" title="Calibrage : ${calibrage(m0).source}">≈ ${n(Math.round(enPieces(m0,g.d)))} perles</div>`:''}
         <div class="sbar"><div class="sfill" style="width:${g.pct}%;background:${clr}"></div></div></td>
       <td style="white-space:nowrap">
-        <button class="btn btn-xs btn-ghost" onclick="openReappro('${(prefereDe(g.items)||m0).id}')" style="padding:4px 8px">↑ Réappro</button>
-        <button class="btn btn-xs btn-ghost" onclick="openAjustModal('${m0.id}')" style="padding:4px 8px;margin-left:3px" title="Ajustement manuel">✏ Ajust.</button>
+        ${estAbonnementSC(m0.sc)?'':INVENTAIRE?'':`<button class="btn btn-xs btn-p" onclick="compterMat('${m0.id}')" style="padding:4px 8px" title="${COMPTAGES.refs[g.base]?'Compté le '+dateCourte(COMPTAGES.refs[g.base].date):'Dire combien il t\'en reste'}">✋ Compter</button>
+        ${estLaine(m0)?`<button class="btn btn-xs btn-ghost" onclick="peloteFinie('${m0.id}')" style="padding:4px 8px" title="Retirer une pelote du stock">🧶 Pelote finie</button>`:''}
+        <button class="btn btn-xs btn-ghost" onclick="openReappro('${(prefereDe(g.items)||m0).id}')" style="padding:4px 8px">↑ Réappro</button>`}
+        ${INVENTAIRE?'':`<button class="btn btn-xs btn-ghost" onclick="openAjustModal('${m0.id}')" style="padding:4px 8px;margin-left:3px" title="Ajustement manuel">✏ Ajust.</button>`}
       </td></tr>`;
   };
   const tete=avecCat=>`<thead><tr>${avecCat?'<th>Catégorie</th>':''}<th>Désignation</th><th>Références</th><th>Stock total</th><th>Utilisé</th><th>Réservé</th><th>Disponible</th><th></th></tr></thead>`;
@@ -7222,8 +7244,15 @@ function renderStock() {
     const T={dispo:(a,b)=>a.d-b.d, pct:(a,b)=>a.pct-b.pct, reserve:(a,b)=>b.r-a.r, utilise:(a,b)=>b.u-a.u, nom:(a,b)=>String(a.des).localeCompare(String(b.des),'fr'), ref:(a,b)=>String(a.base).localeCompare(String(b.base),'fr',{numeric:true})}[STOCK_VUE.tri]||((a,b)=>0);
     html+=`<div class="tbl-wrap"><table>${tete(true)}<tbody>${lignes.sort(T).map(g=>ligneHtml(g,true)).join('')}</tbody></table></div>`;
   }
-  el.innerHTML=html;
+  el.innerHTML=html; majInventaire();
 }
+/* ✋ Inventaire : tous les comptages d'une traite, enregistrés ensemble */
+let INVENTAIRE=null;
+const saisiesInv=()=>Object.entries(INVENTAIRE||{}).filter(([,v])=>v!==''&&+v>=0);
+function noterInventaire(base,v){ if(v==='') delete INVENTAIRE[base]; else INVENTAIRE[base]=v; majInventaire(); }
+function majInventaire(){ const b=document.getElementById('inv-ok'); if(b){ const k=saisiesInv().length; b.disabled=!k; b.textContent=k?`Enregistrer ${k} comptage${k>1?'s':''}`:'Enregistrer'; } }
+function basculerInventaire(){ if(INVENTAIRE&&saisiesInv().length&&!confirm('Quitter l\'inventaire sans enregistrer tes nombres ?')) return; INVENTAIRE=INVENTAIRE?null:{}; renderStock(); }
+async function validerInventaire(){ const l=saisiesInv().map(([ref,v])=>({ref,qte:+v})); if(!l.length) return; const b=document.getElementById('inv-ok'); b.disabled=true; if(!await poserComptages(l)){ b.disabled=false; return; } INVENTAIRE=null; renderStock(); renderMat(); renderBij(); toast(`Inventaire enregistré ✓ : ${l.length} référence${l.length>1?'s':''}`,'ok'); }
 
 // ═══════════════════════════════════════════════════════
 // DÉPENSES
@@ -8917,10 +8946,17 @@ async function pousserStock(bijs, silencieux=false){
 const A_SYNCHRO=new Set();
 function planifierSynchro(bijId){ const b=getBij(bijId); if(!b?.shopify_inventory_item_id) return; A_SYNCHRO.add(bijId);
   clearTimeout(planifierSynchro.t); planifierSynchro.t=setTimeout(()=>{ const ids=[...A_SYNCHRO].filter(id=>ECARTS['s|'+id]); A_SYNCHRO.clear(); pousserStock(ids.map(getBij).filter(Boolean),true); },2000); }
+// le configurateur complet affiche les prix de la boutique : l'app les lui transmet dès qu'elle relit Shopify
+async function publierPrixBoutique(){ const skus={}, perso={}, P=(SHOPIFY.produits||[]).filter(p=>!/draft|archived/i.test(p.statut||'')); if(!P.length) return;
+  P.forEach(p=>{ const t=cleNom(p.titre), px=p.variantes.map(v=>+v.prix).filter(x=>x>0); if(/personnaliser/.test(t)&&px.length) perso[/bundle/.test(t)?'arete':'poisson']=Math.min(...px);
+    p.variantes.forEach(v=>{ if(!(+v.prix>0)) return; const f=BIJS.find(b=>b.shopify_variant_id===v.id)||getBij(SKU_FICHES[cleSkuB(v.sku)]); [v.sku,f?.ref].filter(Boolean).forEach(r=>{ skus[cleSkuB(r)]=+v.prix; }); }); });
+  const {data,error}=await SB.from('config').select('value').eq('key','configurateur_offres').maybeSingle(); if(error) return; let v=data?.value; if(typeof v==='string') v=JSON.parse(v); v=v&&typeof v==='object'?v:{};
+  const tri=o=>JSON.stringify(Object.entries(o||{}).sort()), neuf={skus,perso}; if(tri(v.prix_boutique?.skus)===tri(skus)&&tri(v.prix_boutique?.perso)===tri(perso)) return;
+  const cfg={...v,prix_boutique:neuf}; if(await sbUpsertConfig('configurateur_offres',cfg)===false) return; if(OFFRES_CFG) OFFRES_CFG={...OFFRES_CFG,prix_boutique:neuf}; }
 async function chargerShopify(force){
   if(SHOPIFY.etat&&SHOPIFY.produits&&!force) return;
   try { SHOPIFY.etat=await appelShopify('etat'); SHOPIFY.erreur=null;
-    if(SHOPIFY.etat.configure) SHOPIFY.produits=(await appelShopify('produits')).produits; }
+    if(SHOPIFY.etat.configure){ SHOPIFY.produits=(await appelShopify('produits')).produits; publierPrixBoutique().catch(()=>{}); } }
   catch(e){ SHOPIFY.erreur=e.message; SHOPIFY.etat=SHOPIFY.etat||{configure:false}; }
 }
 // ═══════════════════════════════════════════════════════

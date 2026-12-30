@@ -1625,7 +1625,8 @@ async function monGrand() {
     const noms = l.filter(m => /grand/i.test(m.nom || '') && /poisson/i.test(m.nom || '') && !/^nouveau/i.test(m.nom || '')), x = l.find(m => m.slug === v?.grand) || (noms.length === 1 ? noms[0] : null);
     return x ? await chargerModeleBoutique(sb, x.slug, { brouillon: true }) : null; } catch { return null; }
 }
-const demander = async ({ nouveau, ouvrir, copier } = {}) => { if (nouveau === 'grand') { const m = await monGrand(); if (m?.groupes?.length) try { assistant.copier(m, 'Nouveau grand poisson'); toast('Parti de ton modèle « ' + (m.nom || 'Grand poisson') + ' »'); return; } catch (e) { console.warn(e); } } if (nouveau) assistant.nouveau(nouveau); else if (ouvrir || copier) await ouvrirSlug(ouvrir || copier, !!copier); };
+const demander = async q => { await demanderSans(q); if (q?.nouveau && q.nom) nommer(q.nom); };
+const demanderSans = async ({ nouveau, ouvrir, copier } = {}) => { if (nouveau === 'grand') { const m = await monGrand(); if (m?.groupes?.length) try { assistant.copier(m, 'Nouveau grand poisson'); toast('Parti de ton modèle « ' + (m.nom || 'Grand poisson') + ' »'); return; } catch (e) { console.warn(e); } } if (nouveau) assistant.nouveau(nouveau); else if (ouvrir || copier) await ouvrirSlug(ouvrir || copier, !!copier); };
 const DEMANDE = Object.fromEntries(new URLSearchParams(location.search));
 if (DEMANDE.nouveau && DEMANDE.nouveau !== 'grand') demander(DEMANDE);                        // tout de suite ; tes vraies perles remplacent les exemples dès qu'elles sont lues
 majBoutique().then(listerAccueil).then(() => { if (!DEMANDE.nouveau || DEMANDE.nouveau === 'grand') demander(DEMANDE); });
