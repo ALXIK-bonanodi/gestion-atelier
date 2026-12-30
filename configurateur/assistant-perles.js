@@ -1,7 +1,7 @@
 /* Mode simple de l'éditeur de modèles en perles : 3 étapes (Forme · Couleurs · Enregistrer).
    La forme se règle sur le patron, rang par rang (dos / milieu / ventre), comme sur le schéma papier du petit poisson.
    Le mode avancé (groupes, zones, peinture perle par perle) reste disponible et travaille sur le même modèle. */
-import { genPoisson, genArete, zonerPoisson, lireRangsPoisson, ecrireRangsPoisson, couleursProposees, resoudreDefauts, modeleDemo, modeleAreteDemo } from './bead-core.js?v=1f21449a';
+import { genPoisson, genArete, zonerPoisson, lireRangsPoisson, ecrireRangsPoisson, couleursProposees, resoudreDefauts, modeleDemo, modeleAreteDemo } from './bead-core.js?v=ec5da283';
 
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 const estForme = g => (g?.technique === 'poisson' || g?.technique === 'arete') && !!g.patron;

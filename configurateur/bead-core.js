@@ -4018,7 +4018,10 @@ export async function chargerLiens(sb) {
   if (error) throw error;
   let v = data?.value;
   if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = {}; } }
-  return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  v = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  // la petite plate blanche des yeux heishi est #PH001 ; #PP002 (4 mm) est une perle de pampille, comme #PP001 (3 mm)
+  if (v['fixe:plate blanche 4 mm'] === '#PP002') v['fixe:plate blanche 4 mm'] = '#PH001';
+  return v;
 }
 export async function enregistrerLiens(sb, liens) {
   const propre = Object.fromEntries(Object.entries(liens).filter(([k, v]) => k && v));
