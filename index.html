@@ -792,6 +792,10 @@ body:has(#p-c3d.on) .fab-top{display:none!important} /* sinon « haut de page »
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:620px){.et-b>i{display:none}.et-b button{padding:8px 2px;font-size:11.5px}.dr-t thead{display:none}.dr-t,.dr-t tbody{display:block}.dr-t tr{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--border);padding:8px 0}.dr-t tbody th{grid-column:1/-1;border:0;padding:0 0 6px}.dr-t td{border:0;padding:2px}.dr-t td small{display:block;font-size:11px;color:var(--muted);line-height:1.2}.dr-t td.ac{grid-column:1/-1;padding-top:6px}.dr-t td.ac:empty{display:none}}
 @container volet (max-width:620px){.et-b>i{display:none}.et-b button{padding:8px 2px;font-size:11.5px}.dr-t thead{display:none}.dr-t,.dr-t tbody{display:block}.dr-t tr{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--border);padding:8px 0}.dr-t tbody th{grid-column:1/-1;border:0;padding:0 0 6px}.dr-t td{border:0;padding:2px}.dr-t td small{display:block;font-size:11px;color:var(--muted);line-height:1.2}.dr-t td.ac{grid-column:1/-1;padding-top:6px}.dr-t td.ac:empty{display:none}}
+.et-r{margin:10px 0 0;width:100%}.et-ou{font-size:12.5px;font-weight:600;color:var(--purple)}.et-s{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--purpleP);font-size:13px}.bd-c{padding:9px 12px;border-top:1px solid var(--border);font-size:12.5px;color:var(--muted)}
+#m-repart .modal{max-width:680px}.rp{width:100%;border-collapse:collapse;table-layout:fixed;min-width:0!important}.rp th,.rp td{background:none;text-transform:none;letter-spacing:0;border:0;padding:4px;font-size:13px;color:var(--ink);text-align:center}.rp th:first-child{text-align:left;width:46%;white-space:normal;font-weight:600}.rp thead th{font-size:11.5px;color:var(--muted);font-weight:600}.rp tr:hover td{background:none}.rp input{width:100%;max-width:66px;min-height:40px;text-align:center;font-size:16px;font-weight:700;padding:4px}
+.rp-p{border:1px solid var(--border);border-radius:14px;padding:10px;margin-top:10px}.rp-p h4{display:flex;gap:10px;align-items:center;margin:0 0 4px;font-size:14.5px;color:var(--purple)}.rp-p h4 img,.rp-p h4 .ph{width:38px;height:38px;border-radius:9px;object-fit:cover;display:grid;place-items:center;background:var(--purpleP)}.rp-p h4 small{display:block;font-weight:400;font-size:12px;color:var(--muted)}#rp-bilan{margin-top:12px}
+.pour:empty{display:none}.pour-l{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;font-size:13.5px}.pour-l small{color:var(--muted)}.pour-l input,.pour-l b{width:74px;text-align:center;font-size:16px;font-weight:700}
 .colle-l{max-height:220px;overflow:auto;margin-top:6px}.colle-l>div{padding:4px 0;border-top:1px solid var(--border)}
 .wx-b{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:700px){.tab-g{table-layout:fixed;min-width:0!important;width:100%}.tab-g thead th{padding:8px 4px;font-size:11px;letter-spacing:0;white-space:normal}.tab-g thead th:first-child{width:37%}.tab-g td{width:auto;padding:4px 3px}.tab-g tbody th{padding:6px;font-size:12.5px;white-space:normal;overflow-wrap:anywhere}.tab-g input{padding:6px 5px;min-width:0;box-sizing:border-box}.wx-l{flex-wrap:wrap}.wx-l>div{flex:1 1 calc(100% - 70px)!important}.wx-b{width:100%}}
@@ -2077,8 +2081,9 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;font-size:13px;font-weight:600;color:var(--ink)">
     <input type="checkbox" id="p-hors-vente" style="width:18px;height:18px;padding:0;flex:0 0 auto;appearance:auto;-webkit-appearance:checkbox;accent-color:var(--purple)" onchange="majHV('p')">
     🚫 Ne pas mettre en vente <span class="dim" style="font-weight:400;font-size:11px">— les articles sont déduits, la pièce n'entre pas dans le stock à vendre</span></label>
-   <div id="p-hv-det" class="hv-det" style="display:none"><select id="p-hv-motif"><option>Vitrine</option><option>Prototype</option><option>Cadeau</option><option>Usage perso</option><option>Photo / shooting</option></select><label>Combien ? <input type="number" id="p-hv-qte" min="1" step="1" inputmode="numeric" placeholder="toutes"></label></div>
+   <div id="p-hv-det" class="hv-det" style="display:none"><select id="p-hv-motif"><option>Vitrine</option><option>Prototype</option><option>Cadeau</option><option>Usage perso</option><option>Photo / shooting</option></select><label>Combien ? <input type="number" id="p-hv-qte" oninput="blocPour('p')" min="1" step="1" inputmode="numeric" placeholder="toutes"></label></div>
   </div>
+  <div id="p-pour" class="fg pour"></div>
   <div id="p-compo-info" class="dim" style="display:none;font-size:12px;margin-bottom:6px;padding:6px 8px;background:var(--purpleP);border-radius:var(--rx)">🧩 Composition : les pièces vont dans le stock des compositions toutes faites, prises en priorité quand un bijou les utilise.</div>
   <div id="prod-prev"></div>
   <div class="fg" style="margin-top:8px"><label>Date</label><input id="p-date" type="date"></div>
@@ -2097,7 +2102,7 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
   <input type="hidden" id="ep-prod-id">
   <div class="r2">
    <div class="fg"><label>Quantité</label>
-    <input id="ep-qty" type="number" value="1" min="1">
+    <input id="ep-qty" type="number" value="1" min="1" oninput="blocPour('ep')">
    </div>
    <div class="fg"><label>Date</label>
     <input id="ep-date" type="date">
@@ -2122,6 +2127,7 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
     🚫 Ne pas mettre en vente <span class="dim" style="font-weight:400;font-size:11px">— vitrine, prototype, cadeau…</span></label>
    <div id="ep-hv-det" class="hv-det" style="display:none"><select id="ep-hv-motif"><option>Vitrine</option><option>Prototype</option><option>Cadeau</option><option>Usage perso</option><option>Photo / shooting</option></select><label>Combien ? <input type="number" id="ep-hv-qte" min="1" step="1" inputmode="numeric" placeholder="toutes" oninput="majEPHorsVente()"></label></div>
   </div>
+  <div id="ep-pour" class="fg pour"></div>
   <div class="fg" id="ep-vente-row">
    <label>📍 Mise en vente <span style="font-weight:400;color:var(--muted)">(où sont les pièces produites)</span></label>
    <div id="ep-vente-lieux" style="display:flex;flex-direction:column;gap:6px;margin-top:4px"></div>
@@ -2468,7 +2474,7 @@ async function loadAll() {
       if(Array.isArray(al)) ALTERNATIVES=al;
       else if(cfg.length&&!cfg.some(c=>c.key==='configurateur_alternatives')){ ALTERNATIVES=ALTERNATIVES_DEPART.map(a=>({...a})); sbUpsertConfig('configurateur_alternatives',ALTERNATIVES); } }   // première fois : l'idée « Rose & violet »
     { const cc=lireCfg('comptages'), fm=lireCfg('fiches_materiau'), rp=lireCfg('bundles_pieces'), ok=x=>x&&typeof x==='object'&&!Array.isArray(x); COMPTAGES=ok(cc)&&cc.refs?{snaps:{},...cc}:{refs:{},snaps:{}}; FICHES_MAT=ok(fm)?fm:{}; REGLES_PIECES=ok(rp)?rp:{}; }
-    { const av=lireCfg('bundles_avance'); AVANCE=av&&typeof av==='object'&&!Array.isArray(av)?av:{}; }
+    { const pt=lireCfg('pieces_total'); PIECES_TOTAL=pt&&Array.isArray(pt.anciens)?pt:null; const av=lireCfg('bundles_avance'); AVANCE=av&&typeof av==='object'&&!Array.isArray(av)?av:{}; }
     { const lt=lireCfg('lots'); LOTS=lt&&typeof lt==='object'&&!Array.isArray(lt)?lt:{}; }
     { const pp=lireCfg('boutique_page_perso'); PAGE_PERSO=typeof pp==='string'?pp:''; }
     { const fw=lireCfg('fiches_wix'); FICHES_WIX=fw&&typeof fw==='object'&&!Array.isArray(fw)?fw:{}; }
@@ -2549,7 +2555,7 @@ function stockCumul(mat) {
 /* ── Comptage réel : « il m'en reste 16 » fait foi. Tout ce qui est déjà noté (productions, ventes, réappros) est compris dedans ;
    seules les productions, ventes et réappros notés ENSUITE changent le chiffre, même si une fiche ou une composition est corrigée après coup.
    config « comptages » = { refs: { <réf. de base>: { qte, date, base, snap } }, snaps: { <clé>: { prods, ventes, reappros, ajust } } } */
-let COMPTAGES={refs:{},snaps:{}}, FICHES_MAT={}, REGLES_PIECES={}, AVANCE={}, _cpt=null;
+let COMPTAGES={refs:{},snaps:{}}, FICHES_MAT={}, REGLES_PIECES={}, AVANCE={}, PIECES_TOTAL=null, _cpt=null;
 function correctionComptage(mat){
   const k=baseRef(mat.ref), c=COMPTAGES.refs[k]; if(!c) return 0; const g=MATS.filter(m=>baseRef(m.ref)===k); if(g[0]!==mat) return 0;
   if(!_cpt||_cpt.n!==PRODS.length||_cpt.r!==PRODS){ const x=_cpt={n:PRODS.length,r:PRODS,m:new Map()}; setTimeout(()=>{ if(_cpt===x) _cpt=null; },0); }
@@ -2755,10 +2761,13 @@ const venduDirect = b => !!b&&(!!b.shopify_variant_id||skuVendus().has(cleSkuB(b
 let _vs=null;
 function voulusSeuls(d){ if(!_vs){ _vs=new Map(); setTimeout(()=>_vs=null,0); } const sig=JSON.stringify(d.voulus||d.items||[]), c=_vs.get(d.id); if(c&&c.sig===sig) return c.l; const V=voulusDrop(d), dans={};
   V.forEach(v=>{ const b=v.bij_id&&getBij(v.bij_id); if(b) piecesDe(b).forEach(i=>dans[i.bij_id]=(dans[i.bij_id]||0)+i.qty*(+v.qty||0)); });
-  const l=V.map(v=>{ const nb=dans[v.bij_id]||0; if(!nb) return v; const fusion=v.pour==='bundle'||(v.pour!=='seul'&&!venduDirect(getBij(v.bij_id))); return {...v,voulu:+v.qty||0,dansBundle:nb,fusion,qty:fusion?Math.max(0,(+v.qty||0)-nb):+v.qty||0}; }); _vs.set(d.id,{sig,l}); return l; }
+  const l=V.map(v=>{ const nb=dans[v.bij_id]||0; if(!nb) return v; const fusion=v.pour==='bundle'; return {...v,voulu:+v.qty||0,dansBundle:nb,fusion,qty:fusion?Math.max(0,(+v.qty||0)-nb):+v.qty||0}; }); _vs.set(d.id,{sig,l}); return l; }
 const seuleEnDrop = id => DROPS.some(d=>voulusSeuls(d).some(v=>v.bij_id===id&&+v.qty>0));
-const reglePiece = id => { if(REGLES_PIECES[id]) return REGLES_PIECES[id]; const b=getBij(id); return b?.parent_id&&!b.is_mat&&!venduDirect(b)&&!seuleEnDrop(id)?'stock':vendueSeule(b)?'part':'stock'; };
-const ligneIgnoree = x => +x.qty<0&&(LIEN_PROD.test(String(x.perso_note||''))||/^🎁/.test(String(x.perso_note||'')))&&reglePiece(x.bij_id)==='part';
+const reglePiece = () => 'stock';
+// bundles déjà assemblés au moment du passage à la V.39 : leurs pièces avaient été comptées à part, on n'y retouche pas
+function bundlesAnciens(){ if(!PIECES_TOTAL&&PRODS.length&&BIJS.length){ PIECES_TOTAL={depuis:today(),anciens:PRODS.filter(p=>+p.qty>0&&estProduite(p)&&piecesDe(getBij(p.bij_id)).length).map(p=>p.id)}; sbUpsertConfig('pieces_total',PIECES_TOTAL); } return PIECES_TOTAL?.anciens||[]; }
+const ancienneRegle = id => { if(REGLES_PIECES[id]) return REGLES_PIECES[id]; const b=getBij(id); return b?.parent_id&&!b.is_mat&&!venduDirect(b)&&!seuleEnDrop(id)?'stock':vendueSeule(b)?'part':'stock'; };
+const ligneIgnoree = x => +x.qty<0&&(LIEN_PROD.test(String(x.perso_note||''))||/^🎁/.test(String(x.perso_note||'')))&&ancienneRegle(x.bij_id)==='part'&&(k=>!k||bundlesAnciens().includes(k[1]))(String(x.perso_note||'').match(LIEN_PROD));
 const qProdReelle = x => ligneIgnoree(x)?0:(+x.qty||0)-mises2Cote(x);
 const NOTE_ARTICLES='🔨 pièces refaites avec des matériaux';
 // la fiche demandée, puis ses couleurs / son modèle / une fiche du même nom : une breloque lettres faite sous « Bona Nodi » sert au bundle qui cite « Breloque lettres »
@@ -2773,12 +2782,36 @@ function repartitionPieces(){
   const x=_repart={r:PRODS,n:PRODS.length,b:BIJS.length,parProd:{},total:{}}; setTimeout(()=>{ if(_repart===x) _repart=null; },0);
   _prisCache.n=-1; compositionsLiees(); const reste={};
   const libre=id=>reste[id]??=(()=>{ const ps=PRODS.filter(p=>p.bij_id===id&&estProduite(p)&&!(+p.qty>0&&horsVente(p))); return Math.max(0,ps.reduce((t,p)=>t+qProdReelle(p)-Object.values(lireMiseEnVente(p).lieux).reduce((u,q)=>u+(+q||0),0),0)-venteTot(id).qty); })();
-  // d'abord les bundles terminés (leurs pièces sont vraiment parties), puis ceux en cours ; du plus ancien au plus récent
-  PRODS.filter(p=>+p.qty>0&&!p.perso&&!String(p.perso_note||'').includes(NOTE_ARTICLES)).sort((a,b)=>(estProduite(b)?1:0)-(estProduite(a)?1:0)||String(a.date||'').localeCompare(String(b.date||''))).forEach(p=>{
-    const deja=_prisCache.m[p.id]||{};
-    piecesDe(getBij(p.bij_id)).forEach(i=>{ if(reglePiece(i.bij_id)==='part') return; let besoin=i.qty*p.qty-(deja[i.bij_id]||0);
+  const exprès=p=>String(p.perso_note||'').includes(NOTE_ARTICLES), date=(a,b)=>String(a.date||'').localeCompare(String(b.date||'')), note=(p,c,q)=>{ const t=(x.parProd[p.id] ||= {}); t[c]=(t[c]||0)+q; };
+  PRODS.filter(p=>+p.qty>0&&!p.perso&&estProduite(p)&&!exprès(p)).sort(date).forEach(p=>{
+    const deja=_prisCache.m[p.id]||{}, ancien=bundlesAnciens().includes(p.id);
+    piecesDe(getBij(p.bij_id)).forEach(i=>{ if(ancien&&ancienneRegle(i.bij_id)==='part') return; let besoin=i.qty*p.qty-(deja[i.bij_id]||0);
       for(const id of memePiece(i.bij_id)){ const q=Math.min(besoin,libre(id)); if(!(q>0)) continue;
-        reste[id]-=q; besoin-=q; const t=(x.parProd[p.id] ||= {}); t[i.bij_id]=(t[i.bij_id]||0)+q; x.total[id]=(x.total[id]||0)+q; } }); });
+        reste[id]-=q; besoin-=q; note(p,i.bij_id,q); x.total[id]=(x.total[id]||0)+q; } }); });
+  // ── ce qui reste se partage : d'abord ce qu'Alexie a réservé elle-même, puis l'unité, puis les bundles
+  x.A={}; x.C={}; x.Q={}; x.U={}; x.res={}; x.F={}; x.E={}; x.V={};
+  const enC=PRODS.filter(p=>+p.qty>0&&!p.perso&&!estProduite(p)&&!exprès(p)), E={}, cmd={}, V={}, dejaNote={}, enL={}, som=(o,k,q)=>o[k]=(o[k]||0)+q;
+  enC.forEach(p=>som(p.perso_commande?cmd:E,p.bij_id,+p.qty)); Object.assign(x.E,E);
+  DROPS.forEach(d=>{ if(d.statut==='en_ligne') (d.items||[]).forEach(i=>{ const b=PRODS.find(p=>p.id===i.prod_id)?.bij_id; if(b) som(enL,b,+i.qty||0); }); else voulusSeuls(d).forEach(v=>{ if(v.bij_id){ som(V,v.bij_id,+v.qty||0); som(dejaNote,v.bij_id,+v.deja_note||0); } }); });
+  const place=id=>PRODS.filter(p=>p.bij_id===id&&+p.qty>0&&estProduite(p)).reduce((t,p)=>t+Object.values(lireMiseEnVente(p).lieux).reduce((u,q)=>u+(+q||0),0),0);
+  const plus=id=>Math.max(0,place(id)-(enL[id]||0))+(dejaNote[id]||0), aFaire=id=>Math.max(0,(V[id]||0)-plus(id));
+  const besoins=[]; new Set([...Object.keys(E),...Object.keys(cmd),...Object.keys(V)]).forEach(bid=>{ const b=getBij(bid), ps=b?piecesDe(b):[]; if(!ps.length) return;
+    const q=(cmd[bid]||0)+Math.max(E[bid]||0,Math.max(0,aFaire(bid)-libre(bid))); if(!(q>0)) return; x.Q[bid]=q; x.A[bid]={}; x.C[bid]={};
+    ps.forEach(i=>{ const c=getBij(i.bij_id); if(!c) return; const lies=enC.filter(p=>p.bij_id===bid).reduce((t,p)=>t+((_prisCache.m[p.id]||{})[c.id]||0),0), a=AVANCE[bid]?.[c.id];
+      besoins.push({bid,cid:c.id,ids:memePiece(c.id),N:i.qty*q,lies,choix:!!a?.t,n:avancePiece(b,c.id,i.qty),c:+a?.c||0,a:0,pris:[]}); }); });
+  const prend=(y,q,garde)=>{ for(const id of y.ids){ const t=Math.min(q,Math.max(0,libre(id)-(garde?aFaire(id):0))); if(!(t>0)) continue; reste[id]-=t; q-=t; y.a+=t; y.pris.push({id,q:t}); } };
+  besoins.filter(y=>y.choix).forEach(y=>prend(y,Math.min(y.N,y.n)-y.lies,false)); besoins.filter(y=>!y.choix).forEach(y=>prend(y,y.N-y.lies,true));
+  const resteE={...E}, lance=(y,q,garde)=>{ let t=0; for(const id of y.ids){ const k=Math.min(q-t,Math.max(0,(resteE[id]||0)-(garde?Math.max(0,aFaire(id)-libre(id)):0))); if(k>0){ resteE[id]-=k; t+=k; } } x.C[y.bid][y.cid]=t; };
+  const manque=y=>Math.max(0,y.N-y.lies-y.a);
+  besoins.filter(y=>y.choix).forEach(y=>lance(y,Math.min(manque(y),y.c),false)); besoins.filter(y=>!y.choix).forEach(y=>lance(y,manque(y),true));
+  besoins.forEach(y=>{ x.A[y.bid][y.cid]=y.a+y.lies; y.pris.forEach(k=>{ som(x.F,k.id,k.q); });
+    // les bundles en cours prennent leurs pièces tout de suite ; pour les autres elles sont seulement gardées de côté
+    let lc=x.C[y.bid][y.cid]; enC.filter(p=>p.bij_id===y.bid).sort(date).forEach(p=>{ let b=y.N/x.Q[y.bid]*p.qty-((_prisCache.m[p.id]||{})[y.cid]||0); for(const k of y.pris){ const t=Math.min(b,k.q); if(t>0){ b-=t; k.q-=t; note(p,y.cid,t); som(x.total,k.id,t); } }
+      const t=Math.min(b,lc); if(t>0){ lc-=t; note(p,y.cid,t); } });      // celles en cours ont déjà leurs matériaux
+    y.pris.forEach(k=>{ if(k.q>0) som(x.res,k.id,k.q); }); });
+  x.unite=id=>({prevu:V[id]||0, fait:Math.max(0,libre(id))+place(id)+(dejaNote[id]||0), cours:resteE[id]||0});
+  x.voulus=()=>Object.keys(V).filter(id=>V[id]>0);
+  x.faites=id=>Math.max(0,libre(id))+place(id)+(x.F[id]||0);
   return x;
 }
 const pieceDansBundles = id => repartitionPieces().total[id]||0;
@@ -8532,7 +8565,7 @@ function setPStatut(val) {
   elP.style.borderColor = isProd ? 'var(--purple)' : 'var(--border)';
   elE.style.background = !isProd ? 'var(--purple)' : '#fff';
   elE.style.color = !isProd ? '#fff' : 'var(--muted)';
-  elE.style.borderColor = !isProd ? 'var(--purple)' : 'var(--border)';
+  elE.style.borderColor = !isProd ? 'var(--purple)' : 'var(--border)'; blocPour('p');
 }
 
 // Liste des créations à produire : chaque modèle, puis ses couleurs en dessous
@@ -8714,7 +8747,7 @@ function stockProduisableComp(bijComp) {
 }
 
 function renderProdPrev() {
-  majPCompo();
+  majPCompo(); blocPour('p');
   const bijId=document.getElementById('p-bij').value;
   const qty=+document.getElementById('p-qty').value||1;
   const b=getBij(bijId); if(!b){document.getElementById('prod-prev').innerHTML='';return;}
@@ -8760,7 +8793,7 @@ function renderProdPrev() {
   document.getElementById('prod-prev').innerHTML=`<div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:5px">Matériaux nécessaires</div>${rows}${!ok?'<div class="warn-box" style="margin-top:5px">⚠ Stock insuffisant pour certains composants</div>':'<div style="margin-top:5px;padding:5px 8px;background:var(--greenP);border-radius:var(--rx);font-size:11px;color:var(--green)">✓ Stock suffisant</div>'}`;
 }
 async function saveProd() {
-  let bijId=document.getElementById('p-bij').value;
+  let bijId=document.getElementById('p-bij').value; const pourP=lirePour('p'); if(pourP.length&&!majPour('p')) return toast('Trop de pièces dans les bundles','err');
   const qty=+document.getElementById('p-qty').value||1;
   const statut=document.getElementById('p-statut-val')?.value||'produit';
   const date=document.getElementById('p-date').value;
@@ -8786,7 +8819,8 @@ async function saveProd() {
   let nbPris=0;
   const choixP=[...document.querySelectorAll('#prod-prev .comp-prod-sel')], refaire=choixP.filter(x=>[...x.options].some(o=>o.value==='stock')&&x.value!=='stock');
   if(refaire.length&&refaire.length===choixP.filter(x=>[...x.options].some(o=>o.value==='stock')).length&&await sbUpdate('productions',obj.id,{perso_note:NOTE_ARTICLES})) obj.perso_note=NOTE_ARTICLES;
-  for(const sel of choixP) {
+  if(bijId===document.getElementById('p-bij').value) await garderPour(bijId,statut==='produit',pourP);
+  for(const sel of statut==='produit'?choixP:[]) {
     if(sel.value!=='stock') continue;
     const compId=sel.dataset.compId, pris=Math.min(+sel.dataset.need||0, +sel.dataset.stock||0);
     if(pris<=0) continue;
@@ -9323,7 +9357,7 @@ function libreBij(bijId, sauf=null){        // pièces finies réellement dispon
   const ps=PRODS.filter(x=>x.bij_id===bijId&&(!x.statut||x.statut==='produit')&&!(+x.qty>0&&horsVente(x)));
   const net=ps.reduce((t,x)=>t+qProdReelle(x),0), places=ps.reduce((t,x)=>t+Object.values(lireMiseEnVente(x).lieux).reduce((u,q)=>u+(+q||0),0),0);
   const drops=DROPS.filter(d=>d.statut!=='en_ligne'&&d.id!==sauf).reduce((t,d)=>t+(d.items||[]).filter(i=>ps.some(x=>x.id===i.prod_id)).reduce((u,i)=>u+(+i.qty||0),0),0);
-  return Math.max(0,net-venteTot(bijId).qty-places-drops-pieceDansBundles(bijId));
+  return Math.max(0,net-venteTot(bijId).qty-places-drops-pieceDansBundles(bijId)-(repartitionPieces().res[bijId]||0));
 }
 const lotsAssemblables = lotId => Math.min(...(LOTS[lotId]||[]).map(i=>Math.floor(libreBij(i.bij_id)/Math.max(1,+i.qty||1))), 999);
 function corpsLot(b){
@@ -9408,7 +9442,7 @@ function libresProd(p, sauf=null){
   const estP=x=>!x.statut||x.statut==='produit', autres=PRODS.filter(x=>x.bij_id===p.bij_id&&estP(x));
   const prodB=autres.filter(x=>!(+x.qty>0&&horsVente(x))).reduce((t,x)=>t+qProdReelle(x),0), placesB=autres.reduce((t,x)=>t+Object.values(lireMiseEnVente(x).lieux).reduce((u,q)=>u+(+q||0),0),0);
   const prevuesB=DROPS.filter(d=>d.statut!=='en_ligne'&&d.id!==sauf).reduce((t,d)=>t+(d.items||[]).filter(i=>autres.some(x=>x.id===i.prod_id)).reduce((u,i)=>u+(+i.qty||0),0),0);
-  const libreB=prodB-venteTot(p.bij_id).qty-placesB-prevuesB-pieceDansBundles(p.bij_id);
+  const libreB=prodB-venteTot(p.bij_id).qty-placesB-prevuesB-pieceDansBundles(p.bij_id)-(repartitionPieces().res[p.bij_id]||0);
   return Math.max(0,Math.min((+p.qty||0)-mises2Cote(p)-places-prevues, libreB));
 }
 // d.voulus = [{ bij_id, qty } | { nom, qty }] : les articles prévus, déjà produits ou non (nom : article sans fiche).
@@ -9435,7 +9469,7 @@ function voulusDrop(d){
 const idsPourDrop = (voulus,id) => [id];
 function remplirDrops(){
   if(!PRODS.length||!BIJS.length) return false;      // données pas encore chargées : on ne touche à rien
-  let change=false;
+  let change=false; _repart=null;
   DROPS.filter(d=>d.statut!=='en_ligne').sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999'))).forEach(d=>{
     const voulus=voulusDrop(d), items=[];
     voulusSeuls(d).filter(v=>v.bij_id&&+v.qty>0).forEach(v=>{ let total=+v.qty||0; idsPourDrop(voulus,v.bij_id).forEach(id=>{ let reste=Math.min(total, libreBij(id,d.id)); const av=reste;
@@ -9449,14 +9483,9 @@ function remplirDrops(){
 const faitesDe = id => PRODS.filter(p=>p.bij_id===id&&+p.qty>0&&estProduite(p)).reduce((t,p)=>t+(+p.qty),0);
 const prisesEnCours = (bid,cid) => PRODS.filter(p=>p.bij_id===bid&&+p.qty>0&&!estProduite(p)&&!p.perso).reduce((t,p)=>t+(+(compositionsPrises(p.id)||{})[cid]||0),0);
 function avancePiece(b,cid,unite){ const a=AVANCE[b.id]?.[cid]; return a?Math.max(0,(+a.n||0)-(faitesDe(b.id)-(+a.base||0))*unite):0; }      // ce qui a été assemblé depuis est retiré
-function piecesBundle(b,q,pool,libre){ const L=id=>{ if(!pool.has(id)) pool.set(id,Math.max(0,libre(id))); return pool.get(id); };
-  return piecesDe(b).map(i=>{ const c=getBij(i.bij_id); if(!c) return null; const besoin=i.qty*q, regle=reglePiece(c.id); let faites, surplus=0;
-    if(regle==='part'){ faites=Math.min(besoin,avancePiece(b,c.id,i.qty)); surplus=L(c.id); }
-    else { const p=Math.min(besoin,prisesEnCours(b.id,c.id)), l=Math.min(besoin-p,L(c.id)); pool.set(c.id,L(c.id)-l); faites=p+l; }
-    // en cours : noté pour ce bundle, ou production en cours de cette pièce
-    const C=pool.cours||(pool.cours=new Map()); if(!C.has(c.id)) C.set(c.id,regle==='part'?0:PRODS.filter(p=>p.bij_id===c.id&&+p.qty>0&&!estProduite(p)&&!p.perso&&!p.perso_commande).reduce((t,p)=>t+(+p.qty),0));
-    const reste=besoin-faites, enProd=Math.min(reste,C.get(c.id)), encours=Math.min(reste,enProd+(+AVANCE[b.id]?.[c.id]?.c||0)); C.set(c.id,C.get(c.id)-enProd);
-    return {c,unite:i.qty,regle,besoin,faites,dispo:faites,reste,surplus,enProd,encours,acom:reste-encours}; }).filter(Boolean); }
+function piecesBundle(b,q,pool){ const R=repartitionPieces(), prend=(quoi,cid,max)=>{ const k=quoi+b.id+cid; if(!pool.has(k)) pool.set(k,R[quoi][b.id]?.[cid]||0); const t=Math.min(max,pool.get(k)); pool.set(k,pool.get(k)-t); return t; };
+  return piecesDe(b).map(i=>{ const c=getBij(i.bij_id); if(!c) return null; const besoin=i.qty*q, faites=prend('A',c.id,besoin), reste=besoin-faites, encours=prend('C',c.id,reste);
+    return {c,unite:i.qty,regle:'stock',besoin,faites,reste,encours,acom:reste-encours}; }).filter(Boolean); }
 // un bundle est « à assembler » quand tous ses éléments sont faits, « en cours » quand les derniers sont en cours, « à commencer » s'il en manque un pas commencé
 function etatsBundle(q,P){ const ok=P.length?Math.min(q,...P.map(p=>Math.floor(p.faites/p.unite))):q, lance=P.length?Math.min(q,...P.map(p=>Math.floor((p.faites+p.encours)/p.unite))):q; return {asm:ok,cours:lance-ok,acom:q-lance}; }
 function lignesDrop(d){
@@ -9465,7 +9494,7 @@ function lignesDrop(d){
   const pool=new Map(), libre=id=>memePiece(id).reduce((t,i)=>t+libreBij(i,d.id)-(prets.get(i)||0),0);
   return l.map(v=>{ const b=v.bij_id?getBij(v.bij_id):null, q=+v.qty||0, ids=b?(d.statut==='en_ligne'?[b.id]:idsPourDrop(l,b.id)):[], pret=b?Math.min(q,ids.reduce((t,i)=>t+(prets.get(i)||0),0)):0, par=b?.parent_id?getBij(b.parent_id):null, manque=[];
     if(!b) return {b:null, nom:v.nom||'Fiche supprimée', q, pret:0, manque:[{k:'fiche',t:'fiche à créer'}, ...(q?[{k:'prod',t:`${n(q)} à produire`,nb:q}]:[])]};
-    const cours=PRODS.filter(p=>ids.includes(p.bij_id)&&p.statut==='en_cours'&&!p.perso&&!p.perso_commande).reduce((t,p)=>t+(+p.qty||0),0);
+    const cours=piecesDe(b).length?PRODS.filter(p=>ids.includes(p.bij_id)&&p.statut==='en_cours'&&!p.perso&&!p.perso_commande).reduce((t,p)=>t+(+p.qty||0),0):repartitionPieces().unite(b.id).cours;
     const es=d.statut==='en_ligne'?[]:ids.map(i=>etatPieces(i,d.id)), e=es.length?es.reduce((t,x)=>Object.fromEntries(Object.keys(t).map(k=>[k,t[k]+x[k]]))):null, deja=e?Math.min(q-pret,(+v.deja_note||0)+Math.max(0,e.placees-DROPS.filter(x=>x.statut==='en_ligne').reduce((t,x)=>t+(x.items||[]).filter(i=>ids.includes(PRODS.find(p=>p.id===i.prod_id)?.bij_id)).reduce((u,i)=>u+(+i.qty||0),0),0))):0, faire=q-pret-deja, pieces=piecesDe(b);
     if(faire>0) manque.push({k:'prod',t:`${n(faire)} à ${pieces.length?'assembler':'produire'}${cours?` (${n(cours)} en cours)`:''}`,nb:faire});
     if(!(b.photo||par?.photo)) manque.push({k:'photo',t:'photo'});
@@ -9485,13 +9514,12 @@ const actionManque=(k,b)=>!b?'':({prod:`openProdModal('${b.id}')`,photo:`openBij
 // ── 🧵 Reste à fabriquer : productions en cours + drops, bundles détaillés pièce par pièce, moins ce qui est déjà prêt
 // Où en est l'atelier : ce qui est prévu (drops), commandé (Shopify) ou déjà lancé, réparti sans doublon entre à commencer, en cours et à assembler
 function suiviAtelier(){
-  const cours=new Map(), cmd=new Map(), drop=new Map(), pour=new Map(), plus=(m,id,q)=>q>0&&m.set(id,(m.get(id)||0)+q), dit=(id,t)=>{ if(!pour.has(id)) pour.set(id,[]); if(!pour.get(id).includes(t)) pour.get(id).push(t); };
-  PRODS.filter(p=>+p.qty>0&&!estProduite(p)&&!p.perso).forEach(p=>{ plus(p.perso_commande?cmd:cours,p.bij_id,+p.qty); if(p.perso_commande) dit(p.bij_id,'commande '+p.perso_commande); });
-  const infos=new Map(); DROPS.filter(d=>d.statut!=='en_ligne').forEach(d=>lignesDrop(d).forEach(x=>{ if(x.b&&x.faire>0){ plus(drop,x.b.id,x.faire); dit(x.b.id,`drop « ${d.nom} »`); if(x.info) infos.set(x.b.id,x.info); } }));
-  const ids=[...new Set([...cmd.keys(),...cours.keys(),...drop.keys()])].filter(getBij), Q=id=>(cmd.get(id)||0)+Math.max(cours.get(id)||0,drop.get(id)||0), pool=new Map(), libre=id=>memePiece(id).reduce((t,i)=>t+libreBij(i),0);
-  const bundles=ids.filter(id=>piecesDe(getBij(id)).length).map(id=>{ const b=getBij(id), q=Q(id), P=piecesBundle(b,q,pool,libre); P.forEach(p=>{ if(p.enProd) cours.set(p.c.id,Math.max(0,(cours.get(p.c.id)||0)-p.enProd)); }); return {b,q,P,pour:pour.get(id)||[],...etatsBundle(q,P)}; }).filter(x=>x.q>0);
-  const seules=ids.filter(id=>!piecesDe(getBij(id)).length).map(id=>{ const total=Q(id), c=Math.min(total,(cmd.get(id)||0)+(cours.get(id)||0)); return {bid:'',b:getBij(id),total,cours:c,acom:total-c,pour:pour.get(id)||[],info:infos.get(id)||''}; }).filter(x=>x.total>0);
-  const lignes=[...seules,...bundles.flatMap(x=>x.P.filter(p=>p.reste>0).map(p=>({bid:x.b.id,b:p.c,total:p.reste,cours:p.encours,acom:p.acom,surplus:p.surplus,manuel:p.encours-p.enProd,pour:[nomBij(x.b)]})))], som=(l,k)=>l.reduce((t,x)=>t+x[k],0);
+  const R=repartitionPieces(), pour=new Map(), dit=(id,t)=>{ if(!pour.has(id)) pour.set(id,[]); if(!pour.get(id).includes(t)) pour.get(id).push(t); }, cmd=new Map(), pool=new Map();
+  PRODS.filter(p=>+p.qty>0&&!estProduite(p)&&!p.perso&&p.perso_commande).forEach(p=>{ cmd.set(p.bij_id,(cmd.get(p.bij_id)||0)+(+p.qty)); dit(p.bij_id,'commande '+p.perso_commande); });
+  DROPS.filter(d=>d.statut!=='en_ligne').forEach(d=>voulusSeuls(d).forEach(v=>{ if(v.bij_id&&+v.qty>0) dit(v.bij_id,`« ${d.nom} »`); }));
+  const bundles=Object.entries(R.Q).map(([id,q])=>{ const b=getBij(id), P=piecesBundle(b,q,pool); return {b,q,P,pour:pour.get(id)||[],...etatsBundle(q,P)}; });
+  const seules=[...new Set([...cmd.keys(),...Object.keys(R.E),...R.voulus()])].filter(id=>getBij(id)&&!piecesDe(getBij(id)).length).map(id=>{ const u=R.unite(id), c=cmd.get(id)||0, cours=u.cours+c, acom=Math.max(0,u.prevu-u.fait-u.cours); return {bid:'',b:getBij(id),total:cours+acom,cours,acom,fait:u.fait,prevu:Math.max(u.prevu+c,u.fait+cours),pour:pour.get(id)||[]}; }).filter(x=>x.total>0);
+  const lignes=[...seules,...bundles.flatMap(x=>x.P.filter(p=>p.reste>0).map(p=>({bid:x.b.id,b:p.c,total:p.reste,cours:p.encours,acom:p.acom,fait:p.faites,prevu:p.besoin,pour:[nomBij(x.b)]})))].sort((a,b)=>nomBij(a.b).localeCompare(nomBij(b.b),'fr')), som=(l,k)=>l.reduce((t,x)=>t+x[k],0);
   return {bundles,lignes,acom:som(lignes,'acom'),cours:som(lignes,'cours'),asm:som(bundles,'asm')};
 }
 const ETAPES_PROD={acom:['À commencer','Prévu dans un drop, un bundle ou une commande, mais pas encore commencé.'],cours:['En cours','Ce qui est sur ta table en ce moment. Touche « +1 faite » à chaque pièce terminée.'],asm:['À assembler','Le chiffre compte les bundles dont tous les éléments sont faits. Les autres attendent en dessous.'],fait:['Fait','Terminé. Tu vois où sont tes pièces : en stock, en vente, dans un drop ou un bundle.']};
@@ -9500,27 +9528,32 @@ function etapeProd(e){ PROD_ETAPE=e; try{ localStorage.setItem('prod_etape',e); 
 function allerProd(id){ const S=suiviAtelier(), e=S.bundles.some(x=>x.b.id===id)?'asm':S.lignes.some(x=>x.b.id===id&&x.acom)?'acom':S.lignes.some(x=>x.b.id===id&&x.cours)?'cours':'fait'; PROD_ETAPE=e; const q=document.getElementById('prod-search'); if(q) q.value=''; if(voletVisible('prod')&&document.getElementById('p-bij').classList.contains('on')) renderRent(); else switchCreatTab('prod'); renderRent();
   setTimeout(()=>{ const l=document.querySelector(`#creat-prod-list-body [data-piece="${CSS.escape(id)}"]`); if(l){ l.scrollIntoView({behavior:'smooth',block:'center'}); l.classList.add('vise'); setTimeout(()=>l.classList.remove('vise'),1800); } },80); }
 function etapesProdHtml(S,e,q){ const ok=b=>!q||[nomBij(b),b.ref].some(x=>cleNom(x).includes(q)), nbFait=PRODS.filter(p=>+p.qty>0&&estProduite(p)).reduce((t,p)=>t+(+p.qty),0), nb={acom:S.acom,cours:S.cours+PRODS.filter(p=>p.perso&&!estProduite(p)&&+p.qty>0).reduce((t,p)=>t+(+p.qty),0),asm:S.asm,fait:nbFait};
-  const barre=`<div class="et-b" role="group" aria-label="Étapes de fabrication">${Object.entries(ETAPES_PROD).map(([k,[t]],i)=>`${i?'<i aria-hidden="true">›</i>':''}<button type="button" data-et="${k}" aria-pressed="${k===e}" onclick="etapeProd('${k}')"><b>${n(nb[k])}</b><span>${t}</span></button>`).join('')}</div><p class="et-d">${ETAPES_PROD[e][1]}</p>`;
+  const barre=`<div class="et-b" role="group" aria-label="Étapes de fabrication">${Object.entries(ETAPES_PROD).map(([k,[t]],i)=>`${i?'<i aria-hidden="true">›</i>':''}<button type="button" data-et="${k}" aria-pressed="${k===e}" onclick="etapeProd('${k}')"><b>${n(nb[k])}</b><span>${t}</span></button>`).join('')}</div><button type="button" class="btn btn-ghost et-r" onclick="ouvrirRepart()">▦ Prévoir et répartir mes pièces</button><p class="et-d">${ETAPES_PROD[e][1]}</p>`;
   const zb=document.getElementById('prod-etapes'); if(zb) zb.innerHTML=barre;
   if(e==='fait') return '';
   const L=S.lignes.filter(x=>x[e]>0&&ok(x.b)), k=x=>`${x.bid}_${x.b.id}`, vide={acom:'Rien à commencer : tout ce qui est prévu est lancé ou fait.',cours:'Rien en cours pour le moment.',asm:'Aucun bundle à assembler.'};
-  const ligne=x=>{ const seul=!x.bid, pour=x.pour.length?`pour ${x.pour.map(escA).join(', ')}`:'hors drop', prods=seul&&e==='cours'?PRODS.filter(p=>p.bij_id===x.b.id&&+p.qty>0&&!estProduite(p)&&!p.perso):[];
-    return `<div class="dp-l" data-piece="${x.b.id}">${vigDp(x.b,compoPure(x.b)?'🧩':'💎')}<div class="dp-n"><button type="button" class="dp-nom" onclick="montrerFiche('${x.b.id}')" title="Voir la fiche">${escA(nomBij(x.b))}</button><span class="dim">${pour}${e==='cours'&&x.acom?` · encore ${n(x.acom)} à commencer`:''}${e==='acom'&&x.cours?` · ${n(x.cours)} en cours`:''}</span>
-        ${e==='acom'&&x.info?`<span class="dim">Déjà noté : <button type="button" class="lien-f" onclick="voirFaites('${x.b.id}')">${x.info}</button></span>`:''}${x.surplus?`<button type="button" class="lien-f" style="text-align:left;font-size:12px" onclick="utiliserFaites('${x.b.id}')">Tu en as ${n(x.surplus)} de faites en stock : les prendre pour les bundles</button>`:''}
-        ${prods.length?`<span>${prods.map(p=>`<button type="button" class="lien-f" onclick="openEditProd('${p.id}')">Modifier${prods.length>1?` (${n(p.qty)}${p.date?', '+dateCourte(p.date):''})`:''}</button>`).join(' ')}</span>`:x.manuel>0&&e==='cours'?`<button type="button" class="lien-f" style="text-align:left;font-size:12px" onclick="pasCommence('${x.bid}','${x.b.id}')">Pas encore commencé</button>`:''}</div>
-      <div class="dp-e">${e==='acom'?`<span class="et-q"><input type="number" inputmode="numeric" min="1" max="${x.acom}" value="${x.acom}" id="et-${k(x)}" aria-label="Combien : ${escA(nomBij(x.b))}"><span>sur ${n(x.acom)}</span></span><span class="dp-bt"><button type="button" class="btn btn-xs btn-p" onclick="commencer('${x.bid}','${x.b.id}',qteEtape('${k(x)}',${x.acom}))">Commencer</button><button type="button" class="btn btn-xs btn-ghost" onclick="dejaFait('${x.bid}','${x.b.id}',qteEtape('${k(x)}',${x.acom}))">Déjà fait</button></span>`
+  const ligne=x=>{ const prods=e==='cours'?PRODS.filter(p=>p.bij_id===x.b.id&&+p.qty>0&&!estProduite(p)&&!p.perso):[], ou=x.bid?`pour ${escA(x.pour[0])}`:`à l'unité${x.pour.length?' · '+x.pour.map(escA).join(', '):''}`;
+    return `<div class="dp-l" data-piece="${x.b.id}">${vigDp(x.b,compoPure(x.b)?'🧩':'💎')}<div class="dp-n"><button type="button" class="dp-nom" onclick="montrerFiche('${x.b.id}')" title="Voir la fiche">${escA(nomBij(x.b))}</button><span class="et-ou">${x.bid?'🎁':'💎'} ${ou}</span>
+        <span class="dim">${n(x.prevu)} prévue${x.prevu>1?'s':''} : ${[`${n(x.fait)} faite${x.fait>1?'s':''}`,x.cours?`${n(x.cours)} en cours`:'',x.acom?`${n(x.acom)} à commencer`:''].filter(Boolean).join(', ')}</span>
+        <span><button type="button" class="lien-f" onclick="ouvrirRepart('${x.b.id}')">Répartir</button>${prods.map(p=>` · <button type="button" class="lien-f" onclick="openEditProd('${p.id}')">Modifier${prods.length>1?` (${n(p.qty)}${p.date?', '+dateCourte(p.date):''})`:''}</button>`).join('')}${e==='cours'&&(x.bid||!prods.some(p=>p.perso_commande))?` · <button type="button" class="lien-f" onclick="pasCommence('${x.bid}','${x.b.id}')">Pas commencé</button>`:''}</span></div>
+      <div class="dp-e">${e==='acom'?`<span class="et-q"><input type="number" inputmode="numeric" min="1" max="${x.acom}" value="${x.acom}" id="et-${k(x)}" aria-label="Combien : ${escA(nomBij(x.b))}"><span>à commencer</span></span><span class="dp-bt"><button type="button" class="btn btn-xs btn-p" onclick="commencer('${x.bid}','${x.b.id}',qteEtape('${k(x)}',${x.acom}))">Commencer</button><button type="button" class="btn btn-xs btn-ghost" onclick="dejaFait('${x.bid}','${x.b.id}',qteEtape('${k(x)}',${x.acom}))" title="Ajoute des pièces finies à tes productions">Déjà fait</button></span>`
         :`<b class="c">${n(x.cours)} en cours</b><span class="dp-bt"><button type="button" class="btn btn-xs btn-ghost" onclick="pas('${x.bid}','${x.b.id}',1)">+1 faite</button><button type="button" class="btn btn-xs btn-p" onclick="pas('${x.bid}','${x.b.id}',${x.cours})">Tout fait</button></span>`}</div></div>`; };
   const corps=e==='asm'?[['Prêts à assembler',x=>x.asm>0],['Il manque des éléments',x=>!x.asm]].map(([t,f])=>{ const l=S.bundles.filter(x=>f(x)&&ok(x.b)); return l.length?`<h3 class="dp-t">${t}</h3>`+l.map(x=>{ const ps=PRODS.filter(p=>p.bij_id===x.b.id&&+p.qty>0&&!estProduite(p)&&!p.perso); return blocBundle(x.b,x.q,x.P,(x.pour.length?'pour '+x.pour.map(escA).join(', '):'hors drop')+ps.map(p=>` · <button type="button" class="lien-f" onclick="openEditProd('${p.id}')">Modifier${ps.length>1?` (${n(p.qty)})`:''}</button>`).join('')); }).join(''):''; }).join(''):L.map(ligne).join('');
-  return (corps||(e==='cours'&&renderPersoAFaire()?'':`<div class="empty"><p>${q?'Aucune création ne correspond.':vide[e]}</p></div>`))+(e==='cours'&&!q?renderPersoAFaire():''); }
+  return (corps||(e==='cours'&&renderPersoAFaire()?'':`<div class="empty"><p>${q?'Aucune création ne correspond.':vide[e]}</p></div>`))+(e==='cours'&&!q?renderPersoAFaire():'')+(e==='acom'&&!q?sansPrevu():''); }
+function sansPrevu(){ const R=repartitionPieces(), l=piecesARepartir().filter(b=>!R.unite(b.id).prevu&&!R.unite(b.id).cours&&!R.Q[b.id]&&!Object.values(R.A).some(a=>b.id in a)&&!isDraft(b)&&venduEnLigne(b)&&!!b.shopify_variant_id); return l.length?`<div class="et-s"><b>En boutique, sans quantité prévue :</b> ${l.map(b=>escA(nomBij(b))).join(', ')}. <button type="button" class="lien-f" onclick="ouvrirRepart()">Prévoir une quantité</button></div>`:''; }
 const qteEtape=(k,max)=>Math.max(1,Math.min(max,Math.round(+document.getElementById('et-'+k)?.value||max)));
-function dejaFait(bid,cid,k){ return !bid&&faitesDe(cid)>0?noterFaite(cid,k):pas(bid,cid,k,true); }
+function dejaFait(bid,cid,k){ return pas(bid,cid,k,true); }
 const vigDp = (b,ic) => b&&(b.photo||racineDe(b).photo)?`<img src="${b.photo||racineDe(b).photo}" alt="">`:`<span class="ph">${ic||'💎'}</span>`;
 // compteur « faites » : − nombre +
 const compteurPas = (bid,cid,f,tot,nom) => { const k=`${bid}|${cid}`; return `<span class="pas"><button type="button" data-pas="${k}|m" aria-label="Une de moins : ${escA(nom)}" ${f>0?'':'disabled'} onclick="pas('${bid}','${cid}',-1)">−</button><input type="number" inputmode="numeric" min="0" max="${tot}" value="${f}" data-pas="${k}|n" aria-label="Faites : ${escA(nom)}" onchange="pas('${bid}','${cid}',Math.max(0,Math.min(${tot},Math.round(+this.value||0)))-${f})"><span>/ ${n(tot)}</span><button type="button" data-pas="${k}|p" aria-label="Une de plus : ${escA(nom)}" ${f<tot?'':'disabled'} onclick="pas('${bid}','${cid}',1)">+</button></span>`; };
+// tout ce que contient la fiche du bundle : pièces à fabriquer, matériaux à poser, références que l'app ne trouve pas
+function compoBundle(b){ const l=getMatsEffectifs(b), mats=l.filter(m=>getMat(m.ref)), inc=l.filter(m=>!getMat(m.ref)&&!BIJS.some(x=>x.ref===m.ref)), un=m=>m.qty_unite&&!['native','unite'].includes(m.qty_unite)?' '+({gramme:'g',centimetre:'cm',metre:'m'}[m.qty_unite]||m.qty_unite):'';
+  return `<div class="bd-c"><b>À ajouter au montage, par bundle :</b> ${mats.length?mats.map(m=>{ const x=getMat(m.ref); return `${n(+m.qty||0)}${un(m)} ${escA([x.designation||x.des,x.variante].filter(Boolean).join(' '))}`; }).join(', '):'aucun matériau dans la fiche'}.${inc.length?` <span style="color:var(--red)">Référence introuvable : ${inc.map(m=>escA(m.ref)).join(', ')}.</span>`:''} <button type="button" class="lien-f" onclick="openBijModal('${b.id}')">Il manque quelque chose ?</button></div>`; }
 // un bundle à faire : chaque élément avec son avancement, puis l'assemblage
 function blocBundle(b,q,P,sous){ const manque=P.filter(p=>p.reste>0), ok=P.length?Math.min(q,...P.map(p=>Math.floor(p.faites/p.unite))):q;
   return `<div class="bd" data-piece="${b.id}"><div class="bd-h">${vigDp(b,'🎁')}<div class="dp-n"><button type="button" class="dp-nom" onclick="montrerFiche('${b.id}')" title="Voir la fiche">${escA(nomBij(b))}</button><span class="dim">${sous||''}</span></div><b class="bd-q">${ok?`${n(ok)} prêt${ok>1?'s':''} à assembler`:'éléments à finir'}<small>sur ${n(q)}</small></b></div>
     ${P.map(p=>`<div class="bd-p ${p.reste?'':'ok'}"><i aria-hidden="true">${p.reste?'○':'✓'}</i><div class="dp-n"><span>${escA(nomBij(p.c))}</span>${p.reste?`<span class="dim">${[p.encours?`${n(p.encours)} en cours`:'',p.acom?`${n(p.acom)} à commencer`:''].filter(Boolean).join(' · ')}</span>`:''}${p.reste&&p.surplus?`<button type="button" class="lien-f" style="text-align:left;font-size:12px" onclick="utiliserFaites('${p.c.id}')">Tu en as ${n(p.surplus)} de faites en stock : les prendre pour les bundles</button>`:''}</div>${compteurPas(b.id,p.c.id,p.faites,p.besoin,nomBij(p.c))}<span class="bd-t">${p.reste?`<button type="button" class="btn btn-xs btn-ghost" onclick="pas('${b.id}','${p.c.id}',${p.reste})">Tout fait</button>`:'<span class="v">fait</span>'}</span></div>`).join('')}
+    ${compoBundle(b)}
     <div class="bd-f"><span>${manque.length?`<b>En attente :</b> ${manque.map(p=>`${n(p.reste)} ${escA(nomBij(p.c))}`).join(', ')}.${ok?` Tu peux déjà en assembler ${n(ok)}.`:''}`:'<b>Tous les éléments sont faits.</b> Il reste à assembler.'} <button type="button" class="lien-f" onclick="noterFaite('${b.id}',${q})">Déjà assemblé ?</button></span><button type="button" class="btn btn-sm btn-p" ${ok?'':'disabled'} onclick="pas('','${b.id}',${ok})">🎁 ${ok?`${n(ok)} assemblé${ok>1?'s':''}`:'Assembler'}</button></div></div>`; }
 async function utiliserFaites(id){ if(!confirm(`Les « ${nomBij(getBij(id))} » déjà notées comme faites servent aussi à tes bundles ?\n\nChaque bundle les prendra dans ce stock, sans en refaire.`)) return; await changerReglePiece(id,'stock'); if(voletVisible('drops')) renderDrops(); }
 async function pourDrop(dropId,id,pour){ const d=DROPS.find(x=>x.id===dropId); if(!d) return; d.voulus=voulusDrop(d).map(v=>v.bij_id===id?{...v,pour}:v); _vs=null; _repart=null; remplirDrops(); await sauverDrops(); renderDrops(); renderRent(); }
@@ -9528,15 +9561,23 @@ async function pourDrop(dropId,id,pour){ const d=DROPS.find(x=>x.id===dropId); i
 let _pas=Promise.resolve();
 function pas(bid,cid,d,neuf){ if(!d) return; _pas=_pas.then(()=>faireUnPas(bid,cid,d,neuf)).catch(e=>toast('Non enregistré : '+e.message,'err')); }
 async function faireUnPas(bid,cid,d,neuf){   // neuf : des pièces jamais notées « en cours »
-  const b=bid&&getBij(bid), i=b&&piecesDe(b).find(x=>x.bij_id===cid); let ok;
-  if(i&&reglePiece(cid)==='part'){ AVANCE={...AVANCE,[bid]:{...(AVANCE[bid]||{}),[cid]:{n:Math.max(0,avancePiece(b,cid,i.qty)+d),base:faitesDe(bid),c:Math.max(0,(+AVANCE[bid]?.[cid]?.c||0)-(neuf?0:Math.max(0,d)))}}}; ok=await sbUpsertConfig('bundles_avance',AVANCE)!==false; }
-  else { ok=d>0?await (neuf?plusFaites:ajouterFaites)(cid,d):await retirerFaites(cid,-d); const c=+AVANCE[bid]?.[cid]?.c||0; if(ok&&i&&d>0&&c&&!neuf) await noterCours(bid,cid,Math.max(0,c-d)); }
+  const b=bid&&getBij(bid), i=b&&piecesDe(b).find(x=>x.bij_id===cid), R=repartitionPieces(), bundle=!i&&piecesDe(getBij(cid)).length; let ok;
+  const c0=i?R.C[bid]?.[cid]||0:bundle?Infinity:R.unite(cid).cours, a0=i?R.A[bid]?.[cid]||0:0, passe=d>0&&!neuf?Math.min(d,c0):0;
+  if(d<0) ok=await retirerFaites(cid,-d); else { ok=passe?await ajouterFaites(cid,passe):true; if(ok&&d>passe) ok=await plusFaites(cid,d-passe); }
+  if(ok&&i) ok=await reserver(bid,cid,a0+d,c0-passe);
   const f=document.activeElement?.dataset?.pas; _repart=null; _mdp=null; _cpt=null; if(remplirDrops()) await sauverDrops(); if(voletVisible('drops')) renderDrops(); renderRent(); renderMat(); if(f) document.querySelector(`[data-pas="${CSS.escape(f)}"]:not(:disabled)`)?.focus({preventScroll:true});
   if(ok&&!bid) toast('Noté ✓','ok'); }
-async function noterCours(bid,cid,c){ AVANCE={...AVANCE,[bid]:{...(AVANCE[bid]||{}),[cid]:{...(AVANCE[bid]?.[cid]||{}),c}}}; return await sbUpsertConfig('bundles_avance',AVANCE)!==false; }
+// combien de pièces finies (n) et en cours (c) sont gardées pour ce bundle
+async function reserver(bid,cid,n,c){ noterReserve(bid,cid,n,c); return await sbUpsertConfig('bundles_avance',AVANCE)!==false; }
+const noterReserve=(bid,cid,n,c)=>{ AVANCE={...AVANCE,[bid]:{...(AVANCE[bid]||{}),[cid]:{n:Math.max(0,n),c:Math.max(0,c),base:faitesDe(bid),t:1}}}; };
+// en moins dans les productions « en cours »
+async function retirerCours(cid,k){ for(const p of PRODS.filter(x=>x.bij_id===cid&&+x.qty>0&&!estProduite(x)&&!x.perso&&!x.perso_commande).sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))){ if(k<=0) break;
+    if(+p.qty<=k){ if(!await sbDelete('productions',p.id)) return false; PRODS=PRODS.filter(z=>z.id!==p.id); k-=+p.qty; } else { if(!await sbUpdate('productions',p.id,{qty:+p.qty-k})) return false; p.qty=+p.qty-k; k=0; } } return true; }
+async function plusCours(cid,k){ const o={id:uid(),bij_id:cid,qty:k,date:today(),statut:'en_cours'}; if(!await sbInsert('productions',o)) return false; PRODS.push(o); return true; }
 // passer de « à commencer » à « en cours » (et retour)
-async function commencer(bid,cid,k){ if(!(k>0)) return; if(!bid) return commencerProd(cid,k); if(await noterCours(bid,cid,(+AVANCE[bid]?.[cid]?.c||0)+k)){ majAtelier(); toast(`${n(k)} « ${nomBij(getBij(cid))} » en cours ✓`,'ok'); } }
-async function pasCommence(bid,cid){ if(await noterCours(bid,cid,0)) majAtelier(); }
+async function commencer(bid,cid,k){ if(!(k>0)) return; if(!bid) return commencerProd(cid,k); const R=repartitionPieces(), a=R.A[bid]?.[cid]||0, c=R.C[bid]?.[cid]||0;
+  if(await plusCours(cid,k)&&await reserver(bid,cid,a,c+k)){ majAtelier(); renderMat(); toast(`${n(k)} « ${nomBij(getBij(cid))} » en cours ✓`,'ok'); } }
+async function pasCommence(bid,cid){ const R=repartitionPieces(), k=bid?R.C[bid]?.[cid]||0:R.unite(cid).cours, a=bid?R.A[bid]?.[cid]||0:0; if(!k||!await retirerCours(cid,k)) return; if(bid) await reserver(bid,cid,a,0); majAtelier(); renderMat(); }
 const majAtelier=()=>{ _repart=null; _mdp=null; _cpt=null; renderRent(); if(voletVisible('drops')) renderDrops(); };
 async function ajouterFaites(id,k){ for(const p of PRODS.filter(x=>x.bij_id===id&&!estProduite(x)&&!x.perso&&+x.qty>0).sort((x,y)=>String(x.date||'').localeCompare(String(y.date||'')))){ if(k<=0) return true;
     if(+p.qty<=k){ if(!await sbUpdate('productions',p.id,{statut:'produit'})) return false; p.statut='produit'; k-=+p.qty; }
@@ -9548,15 +9589,61 @@ async function plusFaites(id,k){ const m=PRODS.find(p=>p.bij_id===id&&+p.qty>0&&
 async function retirerFaites(id,k){ const p=PRODS.filter(x=>x.bij_id===id&&+x.qty>0&&estProduite(x)&&!x.perso&&!x.mise_en_vente).sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))[0]; if(!p){ voirFaites(id); return false; }
   if(p.date!==today()&&!confirm(`Retirer ${n(k)} « ${nomBij(getBij(id))} » de la production du ${dateCourte(p.date)} (${n(p.qty)}) ?`)) return false; const q=Math.min(k,+p.qty), maj=q<+p.qty?{qty:+p.qty-q}:{statut:'en_cours'};
   if(!await sbUpdate('productions',p.id,maj)) return false; Object.assign(p,maj); return true; }
-// réglage pièce par pièce : ce que veut dire « produite » pour une pièce aussi utilisée dans des bundles
-function cartePiecesBundles(){
-  const ids=new Map(); BIJS.forEach(b=>{ if(!PRODS.some(p=>p.bij_id===b.id&&+p.qty>0)) return; const nb=PRODS.filter(p=>p.bij_id===b.id&&+p.qty>0&&estProduite(p)).reduce((t,p)=>t+(+p.qty||0),0); piecesDe(b).forEach(i=>ids.set(i.bij_id,(ids.get(i.bij_id)||0)+i.qty*nb)); });
-  if(!ids.size) return ''; const fait=id=>PRODS.filter(p=>p.bij_id===id&&+p.qty>0&&estProduite(p)).reduce((t,p)=>t+(+p.qty||0),0);
-  return `<details class="card" style="margin-top:14px"><summary class="card-bd" style="cursor:pointer"><b>🎁 Les pièces de tes bundles</b> <span class="dim">· d'où elles viennent</span></summary><div class="card-bd" style="padding-top:0">
-    <p class="dim" style="font-size:12.5px;margin:0 0 6px">Quand tu notes « 10 arêtes produites », est-ce que celles de tes bundles sont dedans ?</p>
-    ${[...ids].map(([id,nb])=>{ const b=getBij(id), f=fait(id), g=reglePiece(id); return `<div class="dp-l"><span class="ph">${compoPure(b)?'🧩':'💎'}</span><div class="dp-n"><b>${escA(nomBij(b))}</b><span class="dim">${n(f)} notée${f>1?'s':''} produite${f>1?'s':''} · ${n(nb)} dans des bundles terminés → <b>${n(Math.max(0,stockFini(id)))} en stock</b></span></div>
-      <select aria-label="${escA(nomBij(b))}" onchange="changerReglePiece('${id}',this.value)" style="width:auto;max-width:190px;font-size:12px"><option value="part" ${g==='part'?'selected':''}>Non, elles sont en plus</option><option value="stock" ${g==='stock'?'selected':''}>Oui, elles sont dedans</option></select></div>`; }).join('')}</div></details>`;
-}
+// ── ▦ Prévoir et répartir : un seul tableau, une ligne par destination
+const bundlesAvec=id=>BIJS.filter(b=>!b.is_mat&&!isDraft(b)&&(b.shopify_variant_id||repartitionPieces().Q[b.id])&&piecesDe(b).some(i=>i.bij_id===id));
+function piecesARepartir(){ const R=repartitionPieces(), s=new Set([...R.voulus(),...Object.keys(R.E)]); BIJS.forEach(b=>{ if(b.shopify_variant_id&&!isDraft(b)) s.add(b.id); }); [...s].forEach(id=>piecesDe(getBij(id)).forEach(i=>s.add(i.bij_id)));
+  return [...s].map(getBij).filter(Boolean).sort((a,b)=>(piecesDe(b).length?1:0)-(piecesDe(a).length?1:0)||nomBij(a).localeCompare(nomBij(b),'fr')); }
+const dropCible=()=>DROPS.filter(d=>d.statut!=='en_ligne').sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999')))[0];
+function ouvrirRepart(seul){
+  _repart=null; const R=repartitionPieces(), T=piecesARepartir(), d=dropCible(), autres=DROPS.filter(x=>x.statut!=='en_ligne'&&x!==d), ailleurs=id=>autres.reduce((t,x)=>t+voulusSeuls(x).filter(v=>v.bij_id===id).reduce((u,v)=>u+(+v.qty||0),0),0);
+  const B=T.filter(b=>piecesDe(b).length), P=T.filter(b=>!piecesDe(b).length&&(!seul||b.id===seul)); if(seul&&!P.length&&getBij(seul)&&!piecesDe(getBij(seul)).length) P.push(getBij(seul));
+  const ch=(k,v,nom,min)=>`<input type="number" inputmode="numeric" min="${min||0}" value="${v}" data-r="${k}" data-v="${v}" aria-label="${escA(nom)}" oninput="majRepart()">`;
+  const utiles=seul?B.filter(b=>piecesDe(b).some(i=>i.bij_id===seul)):B;
+  const corps=`<table class="rp"><thead><tr><th scope="col">Bundle</th><th scope="col">Prévus</th><th scope="col">Assemblés</th><th></th></tr></thead><tbody>${utiles.map(b=>{ const u=R.unite(b.id); return `<tr data-bundle="${b.id}" data-fait="${u.fait}"><th scope="row">🎁 ${escA(nomBij(b))}</th><td>${ch('V|'+b.id,Math.max(u.prevu,R.Q[b.id]?u.fait+R.Q[b.id]:0),'Prévus : '+nomBij(b))}</td><td><b>${n(u.fait)}</b></td><td></td></tr>`; }).join('')}</tbody></table>
+    ${P.map(c=>{ const u=R.unite(c.id), dest=bundlesAvec(c.id), cote=PRODS.filter(p=>p.bij_id===c.id&&estProduite(p)&&+p.qty>0).reduce((t,p)=>t+mises2Cote(p),0);
+      const lg=(nom,k,prevu,f,e)=>`<tr><th scope="row">${nom}</th><td>${prevu}</td><td>${ch('F|'+k,f,'Faites : '+nomBij(c)+', '+nom.replace(/<[^>]+>/g,''))}</td><td>${ch('E|'+k,e,'En cours : '+nomBij(c)+', '+nom.replace(/<[^>]+>/g,''))}</td></tr>`;
+      return `<section class="rp-p" data-piece-r="${c.id}"><h4>${vigDp(c,compoPure(c)?'🧩':'💎')}<span>${escA(nomBij(c))}<small data-tot></small>${cote?`<small>+ ${n(cote)} de côté (vitrine, proto…)</small>`:''}</span></h4><table class="rp"><thead><tr><th scope="col">Pour</th><th scope="col">Prévues</th><th scope="col">Faites</th><th scope="col">En cours</th></tr></thead><tbody>
+        ${lg(compoPure(c)?'📦 En réserve':"💎 À l'unité",c.id+'|',ch('V|'+c.id,u.prevu,"Prévues à l'unité : "+nomBij(c)),u.fait,u.cours)}
+        ${dest.map(b=>lg('🎁 '+escA(nomBij(b)),c.id+'|'+b.id,`<b data-besoin="${b.id}" data-u="${piecesDe(b).find(i=>i.bij_id===c.id).qty}"></b>`,R.A[b.id]?.[c.id]||0,R.C[b.id]?.[c.id]||0)).join('')}</tbody></table></section>`; }).join('')}`;
+  modalVolante('m-repart',`<div class="modal-title">▦ Prévoir et répartir${seul?' · '+escA(nomBij(getBij(seul))):''}</div>
+    <p class="dim" style="font-size:13px;margin:0 0 8px">Écris ce que tu as vraiment sur ta table. Chaque pièce est comptée une seule fois : à l'unité ou dans un bundle. ${d?`Les quantités prévues vont dans « ${escA(d.nom)} ».`:'Les quantités prévues créeront un drop « Lancement ».'}</p>
+    ${corps}<div id="rp-bilan" class="info-box" aria-live="polite"></div>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-repart')">Annuler</button><button class="btn btn-p" id="rp-ok" onclick="enregistrerRepart()">Enregistrer</button></div>`);
+  document.getElementById('m-repart').dataset.ailleurs=JSON.stringify(Object.fromEntries(T.map(b=>[b.id,ailleurs(b.id)]))); majRepart(); }
+const lireR=k=>{ const i=document.querySelector(`#m-repart [data-r="${CSS.escape(k)}"]`); return i?Math.max(0,Math.round(+i.value||0)):0; };
+function ecartsRepart(){ return [...document.querySelectorAll('#m-repart [data-piece-r]')].map(s=>{ const id=s.dataset.pieceR, tot=(t,a)=>[...s.querySelectorAll(`[data-r^="${t}|"]`)].reduce((u,i)=>u+(a?+i.dataset.v:Math.max(0,Math.round(+i.value||0))),0); return {id,s,f:tot('F'),f0:tot('F',1),e:tot('E'),e0:tot('E',1)}; }); }
+function majRepart(){ document.querySelectorAll('#m-repart [data-besoin]').forEach(x=>{ const t=document.querySelector(`#m-repart [data-bundle="${CSS.escape(x.dataset.besoin)}"]`); x.textContent=n(Math.max(0,lireR('V|'+x.dataset.besoin)-(+t?.dataset.fait||0))*(+x.dataset.u||1)); });
+  const L=ecartsRepart(), sg=x=>(x>0?'+':'−')+n(Math.abs(x)); L.forEach(x=>x.s.querySelector('[data-tot]').textContent=`${n(x.f)} faite${x.f>1?'s':''}, ${n(x.e)} en cours en tout`);
+  const c=L.filter(x=>x.f!==x.f0||x.e!==x.e0); document.getElementById('rp-bilan').innerHTML=c.length?`<b>Ce qui changera dans tes productions :</b> ${c.map(x=>`${escA(nomBij(getBij(x.id)))} (${[x.f!==x.f0?`${sg(x.f-x.f0)} faite${Math.abs(x.f-x.f0)>1?'s':''}`:'',x.e!==x.e0?`${sg(x.e-x.e0)} en cours`:''].filter(Boolean).join(', ')})`).join(' · ')}`:'Le nombre de pièces dans tes productions ne change pas.'; }
+async function enregistrerRepart(){
+  const bt=document.getElementById('rp-ok'); bt.disabled=true; const aill=JSON.parse(document.getElementById('m-repart').dataset.ailleurs||'{}'); let ok=true;
+  try{
+    // quantités prévues → le prochain drop
+    const chV=[...document.querySelectorAll('#m-repart [data-r^="V|"]')].filter(i=>+i.value!==+i.dataset.v); if(chV.length){ let d=dropCible(); if(!d){ d={id:uid(),statut:'prepa',nom:'Lancement',date:'',heure:'',note:'',voulus:[],items:[]}; DROPS.push(d); }
+      const v=voulusDrop(d).map(x=>({...x})); chV.forEach(i=>{ const id=i.dataset.r.slice(2), q=Math.max(0,Math.round(+i.value||0)-(aill[id]||0)), k=v.findIndex(x=>x.bij_id===id); if(k>=0) v.splice(k,1,{...v[k],qty:q,pour:'seul'}); else if(q) v.push({bij_id:id,qty:q,pour:'seul'}); }); d.voulus=v.filter(x=>!x.bij_id||+x.qty>0); _vs=null; }
+    // pièces faites / en cours : on ne touche aux productions que si le total change
+    for(const x of ecartsRepart()){ const res=[...x.s.querySelectorAll('[data-r^="F|"]')].map(i=>i.dataset.r.split('|')[2]).filter(Boolean).map(b=>[b,lireR(`F|${x.id}|${b}`),lireR(`E|${x.id}|${b}`)]);
+      const touche=[...x.s.querySelectorAll('[data-r^="F|"],[data-r^="E|"]')].some(i=>+i.value!==+i.dataset.v); if(!touche) continue;
+      const df=x.f-x.f0, passe=df>0?Math.min(df,Math.max(0,x.e0-x.e)):0;
+      if(passe) ok=await ajouterFaites(x.id,passe)&&ok; if(df>passe) ok=await plusFaites(x.id,df-passe)&&ok;
+      for(let k=-df;k>0;){ const p=PRODS.filter(y=>y.bij_id===x.id&&+y.qty>0&&estProduite(y)&&!y.perso).map(y=>({y,l:Math.max(0,+y.qty-mises2Cote(y)-Object.values(lireMiseEnVente(y).lieux).reduce((t,q)=>t+(+q||0),0))})).filter(z=>z.l>0).sort((a,b)=>String(b.y.date||'').localeCompare(String(a.y.date||'')))[0]; if(!p){ ok=false; toast(`« ${nomBij(getBij(x.id))} » : des pièces sont déjà notées en vente, retire-les d'abord dans « Fait »`,'err',6000); break; }
+        const t=Math.min(k,p.l); if(t>=+p.y.qty){ if(!await sbDelete('productions',p.y.id)){ ok=false; break; } PRODS=PRODS.filter(z=>z.id!==p.y.id); } else { if(!await sbUpdate('productions',p.y.id,{qty:+p.y.qty-t})){ ok=false; break; } p.y.qty=+p.y.qty-t; } k-=t; }
+      const de=x.e-(x.e0-passe); if(de>0) ok=await plusCours(x.id,de)&&ok; else if(de<0) ok=await retirerCours(x.id,-de)&&ok;
+      res.forEach(([b,f,e])=>noterReserve(b,x.id,f,e)); }
+    if(await sbUpsertConfig('bundles_avance',AVANCE)===false) ok=false; _repart=null; _prisCache.n=-1; remplirDrops(); await sauverDrops();
+  }catch(e){ ok=false; toast('Non enregistré : '+e.message,'err'); }
+  bt.disabled=false; majAtelier(); renderMat(); renderStock(); if(ok){ closeModal('m-repart'); toast('Répartition enregistrée ✓','ok'); } else ouvrirRepart(); }
+// dans la fenêtre d'une production : pour quoi sont ces pièces ?
+function blocPour(x){ const z=document.getElementById(x+'-pour'); if(!z) return; const ed=x==='ep', p=ed?PRODS.find(y=>y.id===document.getElementById('ep-prod-id').value):null, id=ed?p?.bij_id:document.getElementById('p-bij').value, c=getBij(id), dest=c&&!piecesDe(c).length?bundlesAvec(id):[];
+  if(!dest.length||p&&(p.perso||p.perso_commande||+p.qty<0)){ z.innerHTML=''; return; }
+  const R=repartitionPieces(), st=document.getElementById(x+'-statut-val').value, fait=st==='produit', q=Math.max(0,+document.getElementById(x+'-qty').value||0), hv=fait&&document.getElementById(x+'-hors-vente').checked?(+document.getElementById(x+'-hv-qte').value||q):0;
+  const base=(fait?R.faites(id):R.E[id]||0)-(ed&&estProduite(p)===fait?Math.max(0,+p.qty-(fait?mises2Cote(p):0)):0), T=Math.max(0,base+q-hv), u=R.unite(id), deja=b=>(fait?R.A:R.C)[b.id]?.[id]||0; z.dataset.t=T;
+  let libre=T-dest.reduce((t,b)=>t+deja(b),0)-Math.max(0,u.prevu-(fait?0:u.fait));
+  z.innerHTML=`<label>Pour quoi ? <span class="dim" style="text-transform:none;font-weight:400">tes ${n(T)} ${fait?'faites':'en cours'} en tout${base>0?`, dont ${n(base)} déjà notées`:''}</span></label><div class="pour-l"><span>💎 À l'unité${u.prevu?` <small>${n(u.prevu)} prévues</small>`:''}</span><b data-u></b></div>
+    ${dest.map(b=>{ const un=piecesDe(b).find(i=>i.bij_id===id).qty, bes=un*(R.Q[b.id]||0), aj=Math.max(0,Math.min(libre,bes-(R.A[b.id]?.[id]||0)-(fait?0:deja(b)))); libre-=aj; return `<div class="pour-l"><span>🎁 ${escA(nomBij(b))}${bes?` <small>${n(bes)} prévues</small>`:''}</span><input type="number" inputmode="numeric" min="0" max="${T}" value="${Math.min(T,deja(b)+aj)}" data-b="${b.id}" oninput="majPour('${x}')" aria-label="Pour ${escA(nomBij(b))}"></div>`; }).join('')}<p class="dim" data-m style="font-size:12px;margin:4px 0 0"></p>`; majPour(x); }
+function majPour(x){ const z=document.getElementById(x+'-pour'), T=+z.dataset.t, r=T-[...z.querySelectorAll('[data-b]')].reduce((t,i)=>t+(+i.value||0),0); z.querySelector('[data-u]').textContent=n(Math.max(0,r)); z.querySelector('[data-m]').textContent=r<0?`Il y en a ${n(-r)} de trop dans les bundles.`:''; return r>=0; }
+const lirePour=x=>[...document.querySelectorAll(`#${x}-pour [data-b]`)].map(i=>[i.dataset.b,Math.max(0,Math.round(+i.value||0))]);
+async function garderPour(id,fait,l){ if(!l.length) return; _repart=null; const R=repartitionPieces(), avant=l.map(([b])=>[R.A[b]?.[id]||0,R.C[b]?.[id]||0]); l.forEach(([b,q],k)=>noterReserve(b,id,fait?q:avant[k][0],fait?avant[k][1]:q)); await sbUpsertConfig('bundles_avance',AVANCE); _repart=null; if(remplirDrops()) await sauverDrops(); }
 async function changerReglePiece(id,v){ REGLES_PIECES={...REGLES_PIECES,[id]:v}; _repart=null; _mdp=null; _cpt=null; _prisCache.n=-1; await sbUpsertConfig('bundles_pieces',REGLES_PIECES); if(remplirDrops()) await sauverDrops(); renderRent(); toast('Réglage enregistré ✓','ok'); }
 // ── Pièces prises par une production de bundle : comparées à la composition, recalables d'un geste
 function ecartPieces(p){
@@ -9623,10 +9710,10 @@ function planDrop(d){
   if(d.statut==='en_ligne') return {items,prevu,fait};
   const cours=id=>PRODS.filter(p=>p.bij_id===id&&+p.qty>0&&!estProduite(p)&&!p.perso&&!p.perso_commande).reduce((t,p)=>t+(+p.qty),0);
   const ass=items.filter(x=>x.b&&x.faire>0&&piecesDe(x.b).length); ass.forEach(x=>x.cours=Math.min(x.faire,cours(x.b.id)));
-  const fab=items.filter(x=>x.b&&x.faire>0&&!piecesDe(x.b).length).map(x=>({b:x.b,x,reste:x.faire,fait:x.pret+(x.deja||0),cours:Math.min(x.faire,cours(x.b.id))})), nbEl=ass.reduce((t,x)=>t+x.pieces.reduce((u,p)=>u+p.reste,0),0);
+  const fab=items.filter(x=>x.b&&x.faire>0&&!piecesDe(x.b).length).map(x=>({b:x.b,x,reste:x.faire,fait:x.pret+(x.deja||0),cours:Math.min(x.faire,x.cours||0)})), nbEl=ass.reduce((t,x)=>t+x.pieces.reduce((u,p)=>u+p.reste,0),0);
   // matériaux : ce qui n'est pas encore commencé (une production en cours a déjà réservé les siens)
   const besoin={}, plus=(b,q,pris)=>{ if(q>0) Object.entries(matsConsumedByBij(b,q,0,pris||null)).forEach(([rf,v])=>{ if(v>0&&!estLaine(getMat(rf))) besoin[baseRef(rf)]=(besoin[baseRef(rf)]||0)+v; }); };
-  fab.forEach(f=>plus(f.b,f.reste-f.cours)); ass.forEach(x=>{ const pris={}, q=x.faire-x.cours; x.pieces.forEach(p=>{ if(p.regle==='part') return; pris[p.c.id]=p.unite*q; plus(p.c,Math.max(0,p.reste-p.unite*x.cours)); }); plus(x.b,q,pris); });
+  fab.forEach(f=>plus(f.b,f.reste-f.cours)); ass.forEach(x=>{ const pris={}, q=x.faire-x.cours; x.pieces.forEach(p=>{ if(p.regle==='part') return; pris[p.c.id]=p.unite*q; plus(p.c,Math.max(0,p.acom-p.unite*x.cours)); }); plus(x.b,q,pris); });
   const manqueMat=Object.entries(besoin).map(([k,q])=>{ const ms=MATS.filter(m=>baseRef(m.ref)===k), q2=q-ms.reduce((t,m)=>t+stockDispo(m),0), m=ms[0]; return {nom:m?[m.designation,m.variante].filter(Boolean).join(' '):k,q:Math.ceil(q2*10)/10,u:m?getUniteShort(m):''}; }).filter(x=>x.q>0.01);
   const T=[['photo','Photo'],['prix','Prix'],['shop','Relier à Shopify'],['poids','Poids']], admin=items.filter(x=>x.b).map(x=>({b:x.b,nom:x.nom,l:T.filter(([k])=>x.manque.some(m=>m.k===k))})).filter(x=>x.l.length);
   return {items,prevu,fait,fab,ass,admin,manqueMat,sansFiche:items.filter(x=>!x.b),prets:items.filter(x=>x.b&&!(x.faire>0)),fusions,nbEl,nbFab:fab.reduce((t,f)=>t+f.reste,0),nbAss:ass.reduce((t,x)=>t+x.faire,0)};
@@ -9813,8 +9900,8 @@ function lireMiseEnVente(p) {
   return { lieux:(v&&v.lieux)||{}, note:(v&&v.note)||'', hors_vente:!!(v&&v.hors_vente), hors_qte:+(v&&v.hors_qte)||0 };
 }
 const motifHorsVente = p => { const v=lireMiseEnVente(p); return v.hors_vente ? (v.note||'Hors vente') : (horsVente(p)?v.note:''); };
-function majHV(x){ document.getElementById(x+'-hv-det').style.display=document.getElementById(x+'-hors-vente').checked?'':'none'; }
-function majEPHorsVente(){
+function majHV(x){ setTimeout(()=>blocPour(x),0); document.getElementById(x+'-hv-det').style.display=document.getElementById(x+'-hors-vente').checked?'':'none'; }
+function majEPHorsVente(){ setTimeout(()=>blocPour('ep'),0);
   const hv=document.getElementById('ep-hors-vente').checked, isProd=document.getElementById('ep-statut-val').value==='produit';
   majHV('ep'); const hq=+document.getElementById('ep-hv-qte').value||0, part=hq>0&&hq<(+document.getElementById('ep-qty').value||0);
   const vr=document.getElementById('ep-vente-row'); if(vr) vr.style.display=isProd&&(!hv||part)?'':'none';
@@ -9891,7 +9978,7 @@ function setEPStatut(val) {
 }
 
 async function saveEditProd() {
-  const id=document.getElementById('ep-prod-id').value;
+  const id=document.getElementById('ep-prod-id').value, pourE=lirePour('ep'); if(pourE.length&&!majPour('ep')) return toast('Trop de pièces dans les bundles','err');
   const qty=+document.getElementById('ep-qty').value||1;
   const date=document.getElementById('ep-date').value;
   const statut=document.getElementById('ep-statut-val').value||'produit';
@@ -9905,7 +9992,8 @@ async function saveEditProd() {
     const i=PRODS.findIndex(p=>p.id===id);
     if(i>=0) PRODS[i]={...PRODS[i],...maj};
     if(i>=0) planifierSynchro(PRODS[i].bij_id);
-    closeModal('m-edit-prod');
+    if(i>=0) await garderPour(PRODS[i].bij_id,statut==='produit',pourE);
+    closeModal('m-edit-prod'); if(voletVisible('drops')) renderDrops();
     renderRent();
     toast('Production modifiée ✓','ok');
   }
@@ -10216,7 +10304,7 @@ function renderRent() {
     </div>`;
   }
   const S=suiviAtelier(), et=PROD_ETAPE||(S.cours?'cours':S.acom?'acom':S.asm?'asm':'fait');
-  prodHtml=etapesProdHtml(S,et,cleNom(q))+(et==='fait'?prodHtml+(!flt&&!q?cartePiecesBundles():''):'');
+  prodHtml=etapesProdHtml(S,et,cleNom(q))+(et==='fait'?prodHtml:'');
   document.getElementById('cpanel-prod')?.classList.toggle('et-fait',et==='fait');
   setTimeout(majBadgesOnglets,0);
   // Écrire dans les deux containers (prod-list-body peut ne pas exister)
