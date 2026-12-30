@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="V.44">
+<meta name="version" content="V.45">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -889,6 +889,7 @@ body.avec-tiroir:has(#p-bij.on .volets.duo) main{margin-right:0}
 @container volet (max-width:600px){ .crea-m{grid-template-columns:minmax(0,1fr) 64px 40px} .crea-m label{grid-column:1/-1} .imp-ch{grid-template-columns:1fr 1fr} .imp-3,.imp-2{grid-column:span 2} .imp-ch .imp-q{grid-column:span 1} }
 @container volet (max-width:640px){.ec-l{grid-template-columns:1fr}}
 .inv-b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:4;margin-bottom:10px} .dec summary{cursor:pointer;font-size:12.5px;padding:4px 0} .dec table{width:100%;font-size:12.5px;margin-top:4px} .dec td,.dec th{padding:4px 6px}
+.dec-v{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px} .dec-v span{flex:1;min-width:140px} .dec-v img{width:40px;height:40px;object-fit:cover;border-radius:8px}
 </style>
 </head>
 <body>
@@ -2893,6 +2894,7 @@ function matsConsumedPerso(bij, qtyProd, pm, pris=null){
   // poisson, arête : les quantités de la fiche, réparties entre les couleurs choisies pour chaque zone (de = couleur de la fiche, sur = perles 3D dans cette couleur)
   const parDe={}; (e.remplace||[]).filter(l=>'sur' in l).forEach(l=>(parDe[l.de||''] ||= []).push(l)); const plus=[];
   for(const [de,ls] of Object.entries(parDe)){ const k=de&&(de in res?de:Object.keys(res).find(r=>baseRef(r)===baseRef(de))), md=k&&getMat(k), u=md&&qteMat({qty:1,qty_unite:'unite'},md), dispo=k&&u?res[k]/u/qtyProd:0;
+    if(k&&ls.every(l=>l.exact)){ delete res[k]; ls.forEach(l=>{ const v=q(l); if(v!==null) plus.push([l.ref,v*qtyProd]); }); continue; }      // compte d'atelier : le nombre exact par zone
     if(!(dispo>0)){ ls.forEach(l=>{ const v=q(l); if(v!==null) plus.push([l.ref,v*qtyProd]); }); continue; }
     let reste=dispo; const pris=ls.reduce((t,l)=>t+l.qty,0), entier=Number.isInteger(Math.round(dispo*1e6)/1e6);
     ls.forEach((l,i)=>{ const m=getMat(l.ref); if(!m) return; let p=i===ls.length-1&&pris===+l.sur?reste:dispo*l.qty/l.sur; if(entier) p=Math.round(p); p=Math.min(p,reste); reste-=p; plus.push([l.ref,p*qteMat({qty:1,qty_unite:'unite'},m)*qtyProd]); });
@@ -5733,7 +5735,7 @@ function renderAccueil3D(){
   const ligne=m=>{ const f=F.get(m.slug), sl=escA(m.slug), l=LIENS_3D['modele:'+m.slug]||'';
     return `<div class="c3h-l"><div class="t"><b>${escA(nomsAff()['modele:'+m.slug]||m.nom||m.slug)}</b><span class="badge ${m.publie?'bgn':'bp'}">${m.publie?'en ligne':'brouillon'}</span><button class="btn btn-xs btn-p" onclick="ouvrirEditeur3D({ouvrir:'${sl}'})">${m.publie?'Modifier':'Continuer'}</button><button class="btn btn-xs btn-ghost" onclick="ouvrirEditeur3D({copier:'${sl}'})">Copier</button></div>
       ${f.multi?`<span class="dim" style="font-size:12px">Fiche : ${escA(f.multi)}</span>`:`<select aria-label="Fiche produit de ${escA(m.nom||m.slug)}" onchange="lierModele3D('${sl}',this.value)"><option value="">${f.ok&&!f.lien?'Fiche trouvée seule : '+escA(nomFiche3(f.b)):m.publie?'⚠ Choisir la fiche produit…':'Sans fiche produit pour le moment'}</option><option value="+">＋ Créer une nouvelle fiche…</option>${optsFiches3D(l)}</select>`}
-      ${f.b?decomptePerles(m,f.b):''}
+      ${f.b&&!f.lien?`<div class="dec-v">${f.b.photo?`<img src="${escA(f.b.photo)}" alt="">`:''}<span>Trouvée par son nom : <b>${escA(nomFiche3(f.b))}</b> · ${escA(f.b.ref||'')}${prixPiece(f.b)?' · '+eur(prixPiece(f.b)):''}</span><button class="btn btn-xs btn-p" onclick="lierModele3D('${sl}','${escA(f.b.ref||'')}')">C'est la bonne fiche</button></div>`:''}${f.b?decomptePerles(m,f.b):''}
       ${/poisson/i.test(m.nom||'')&&m.slug!=='poisson-sardine'?(grandSien()===m?'<span class="dim" style="font-size:12px">🐋 C\'est ton grand poisson de départ.</span>':`<button class="btn btn-xs btn-ghost" style="justify-self:start" onclick="choisirGrand('${sl}')">🐋 En faire le grand poisson de départ</button>`):''}
       <div class="t"><span class="dim" style="font-size:12px">Dans le configurateur :</span>${c3Inter(vu(m,'breloque'),`basculerModele('${sl}','breloque')`,'seule')}${c3Inter(vu(m,'bundle'),`basculerModele('${sl}','bundle')`,'dans un bundle')}</div></div>`; };
   return `<div class="c3h"><div><h3>Créer</h3><div class="c3h-cartes">
@@ -5754,12 +5756,20 @@ let DEPART_3D={};
 const nomGrand=m=>/grand/i.test(m.nom||'')&&/poisson/i.test(m.nom||'')&&!/^nouveau/i.test(m.nom||'');
 const grandSien=()=>MODELES_3D.find(m=>m.slug===DEPART_3D.grand)||(l=>l.length===1?l[0]:null)(MODELES_3D.filter(nomGrand));
 async function choisirGrand(slug){ const v={...DEPART_3D,grand:slug}; if(await sbUpsertConfig('modeles_depart',v)===false) return; DEPART_3D=v; toast('Ton modèle remplace le grand poisson de départ ✓','ok'); renderModelesProposes(); }
-// nombre de perles : celui de la fiche (déduit du stock) à côté de celui du modèle 3D
-function decomptePerles(m,b){ const d=m.donnees||{}, g=(d.groupes||[]).filter(x=>/^(poisson|arete)$/.test(x.technique||'')); if(!g.length||!b) return ''; const fiche=matsConsumedByBij(b,1), P={};
-  const sansAcc=t=>norm3(t||''), vraie=z=>{ const k=z.defaut; if(getMat(k)) return k; if(getMat(LIENS_3D[k])) return LIENS_3D[k]; const n=sansAcc(z.defautNom); return n&&MATS.find(x=>sansAcc(x.variante)===n)?.ref||''; };
-  const Z=Object.fromEntries((d.zones||[]).map(z=>[z.id,z])); g.forEach(x=>(x.perles||[]).forEach(p=>{ if(!p.z||p.k||!Z[p.z]) return; const r=vraie(Z[p.z]), k=r||'?'+p.z; (P[k] ||= {r,n:0,z:new Set()}).n++; P[k].z.add(Z[p.z].groupe||Z[p.z].nom); }));
-  const lig=Object.values(P).map(x=>{ const k=x.r&&Object.keys(fiche).find(r=>baseRef(r)===baseRef(x.r)), mt=k&&getMat(k), u=mt?qteMat({qty:1,qty_unite:'unite'},mt):0, q=k&&u?Math.round(fiche[k]/u*10)/10:null; return {...x,q,nom:x.r?[getMat(x.r)?.variante,x.r].filter(Boolean).join(' · '):'couleur à relier'}; });
-  const ecart=lig.some(x=>x.q!==x.n); return `<details class="dec"><summary>🧮 Décompte des perles${ecart?' <b style="color:var(--orange)">à vérifier</b>':' ✓'}</summary><table><thead><tr><th>Zone</th><th>Couleur de la fiche</th><th>Fiche</th><th>3D</th></tr></thead><tbody>${lig.map(x=>`<tr><td>${escA([...x.z].join(', '))}</td><td>${escA(x.nom)}</td><td><b>${x.q===null?'absente':n(x.q)}</b></td><td>${n(x.n)}</td></tr>`).join('')}</tbody></table><p class="dim" style="font-size:12px;margin:6px 0 0">Pour une création à vos couleurs, l'app déduit le nombre <b>de la fiche</b>, dans la couleur choisie pour chaque zone. Si une couleur est absente de la fiche, c'est le nombre de la 3D.</p></details>`; }
+// nombre de perles par zone : le compte d'atelier d'Alexie (c'est lui qui sort du stock), à côté de la fiche ; la 3D peut en montrer moins, c'est normal
+const COMPTES_ATELIER={poisson:{bouche:2,dos:50,queue:33,ventre:50,pupille:2},arete:{bouche:2,dos:24,queue:2,ventre:18,arete:43,pupille:2},'grand-poisson':{bouche:2,tete:52,dos:62,ventre:100,queue:77,pupille:2},'grand-arete':{bouche:2,tete:52,dos:30,ventre:54,queue:24,arete:45,pupille:2}};
+function comptesModele(m){ const d=m.donnees||{}, G=(d.groupes||[]).filter(x=>/^(poisson|arete)$/.test(x.technique||'')); if(!G.length) return null; const nb={}; d.groupes.forEach(x=>(x.perles||[]).forEach(p=>{ if(p.z&&!p.k) nb[p.z]=(nb[p.z]||0)+1; }));
+  const t=norm3([m.nom,m.slug].join(' ')), so=G.some(x=>x.technique==='arete')?'arete':'poisson', C=/nouveau/.test(t)?null:/grand/.test(t)?COMPTES_ATELIER['grand-'+so]:['poisson-sardine','arete'].includes(m.slug)?COMPTES_ATELIER[so]:null, P=OFFRES_CFG?.comptes?.[m.slug]||{};
+  return (d.zones||[]).filter(z=>nb[z.id]).map(z=>{ const k=C&&(C[norm3(z.id)]??C[norm3(z.nom)]); return {z,trois:nb[z.id],n:P[z.id]??k??nb[z.id],main:P[z.id]!=null||k!=null}; }); }
+async function noterCompte(slug,zone,v){ const n=Math.round(+v); if(v===''||!(n>=0)) return; const {data,error}=await SB.from('config').select('value').eq('key','configurateur_offres').maybeSingle(); if(error) return toast('Non enregistré : '+error.message,'err'); let o=data?.value; if(typeof o==='string') o=JSON.parse(o); o=o&&typeof o==='object'?o:{};
+  const cfg={...o,comptes:{...(o.comptes||{}),[slug]:{...(o.comptes?.[slug]||{}),[zone]:n}}}; if(await sbUpsertConfig('configurateur_offres',cfg)===false) return; OFFRES_CFG=cfg; toast('Compte enregistré ✓','ok'); renderModelesProposes(); }
+function decomptePerles(m,b){ const L=comptesModele(m); if(!L||!b) return ''; const fiche=matsConsumedByBij(b,1), sl=escA(m.slug);
+  const vraie=z=>{ const k=z.defaut; if(getMat(k)) return k; if(getMat(LIENS_3D[k])) return LIENS_3D[k]; const n=norm3(z.defautNom||''); return n&&MATS.find(x=>norm3(x.variante||'')===n)?.ref||''; };
+  const T={}; L.forEach(x=>{ x.r=vraie(x.z); (T[x.r] ||= {n:0,l:[]}).n+=x.n; T[x.r].l.push(x); }); const q=r=>{ const k=r&&Object.keys(fiche).find(y=>baseRef(y)===baseRef(r)), mt=k&&getMat(k), u=mt?qteMat({qty:1,qty_unite:'unite'},mt):0; return u?Math.round(fiche[k]/u*10)/10:null; };
+  const ouvert=DEC_OUVERT===m.slug; return `<details class="dec" ${ouvert?'open':''} ontoggle="if(this.open) DEC_OUVERT='${sl}'; else if(DEC_OUVERT==='${sl}') DEC_OUVERT=null"><summary>🧮 Perles par zone : ${n(L.reduce((t,x)=>t+x.n,0))}</summary><table><thead><tr><th>Zone</th><th>Compte réel</th><th>Dessinées en 3D</th></tr></thead><tbody>${L.map(x=>`<tr><td>${escA(x.z.groupe?x.z.groupe+' · '+(x.z.libelle||x.z.nom):x.z.nom)}</td><td><input type="number" min="0" step="1" inputmode="numeric" value="${x.n}" style="width:72px;padding:5px;font-weight:700" aria-label="Perles, ${escA(x.z.nom)}" onchange="noterCompte('${sl}','${escA(x.z.id)}',this.value)"></td><td class="dim">${n(x.trois)}</td></tr>`).join('')}</tbody></table>
+    <p class="dim" style="font-size:12px;margin:6px 0">Une création à vos couleurs déduit ce <b>compte réel</b>, dans la couleur choisie pour chaque zone. La 3D peut en montrer moins : elle n'est pas modifiée.</p>
+    <table><thead><tr><th>Couleur dans la fiche ${escA(b.ref||'')}</th><th>Fiche</th><th>Attendu</th></tr></thead><tbody>${Object.entries(T).map(([r,t])=>{ const f=q(r), ok=f===t.n; return `<tr><td>${r?escA([getMat(r)?.variante,r].filter(Boolean).join(' · ')):'couleur à relier'} <span class="dim">(${escA(t.l.map(x=>x.z.nom).join(', '))})</span></td><td><b style="color:var(--${ok?'green':'orange'})">${f===null?'absente':n(f)}</b></td><td>${n(t.n)}${ok?' ✓':''}</td></tr>`; }).join('')}</tbody></table></details>`; }
+let DEC_OUVERT=null;
 // « Créer le modèle » depuis la liste des fiches sans modèle : l'éditeur s'ouvre au nom de la fiche, et le modèle lui est relié dès qu'il est enregistré
 let MODELE_POUR=null;
 function creerModeleDe(ref,genre,nom){ const c=/^c:/.test(genre); if(c) ouvrirChainmail3D(genre.slice(2),ref); else ouvrirEditeur3D({nouveau:genre,nom}); MODELE_POUR=c?null:{ref,nom}; toast(`Modèle pour « ${nom} » : il sera relié à sa fiche`,'ok'); }

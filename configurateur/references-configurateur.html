@@ -36,6 +36,7 @@ h1 { font-size: 18px; font-family: "Fredoka", sans-serif; font-weight: 500; colo
 .derive { grid-column: 3 / -1; font-size: 12.5px; color: var(--texte); } .derive .p { display: inline-block; background: #f3edf5; border-radius: 8px; padding: 2px 8px; margin: 2px 4px 2px 0; }
 .ref { font: 11px ui-monospace, monospace; color: var(--doux); }
 @media (max-width: 700px) { .entete { position: static !important; } }
+.verif { display: flex; gap: 8px; align-items: center; margin: 6px 0; color: var(--prune); font-weight: 400; text-align: left; } .verif img { width: 46px; height: 46px; object-fit: cover; border-radius: 8px; }
 .actions-b { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .groupe-b summary { cursor: pointer; font-weight: 600; padding: 8px 0; } .groupe-b { margin: 8px 0 12px; } .groupe-b h3 { font-size: 14px; margin: 6px 0; display: flex; gap: 8px; align-items: center; }
 .ligne-b { padding: 5px 8px; border-left: 3px solid #2f7a46; margin: 3px 0; font-size: 13px; background: rgba(0,0,0,.02); border-radius: 4px; }
 .ligne-b.a { border-left-color: #a3262f; } .ligne-b.att { border-left-color: #c98a12; }
@@ -95,7 +96,7 @@ import {
   completerCatalogue, definirLiensFormes, catalogueChainmailDepuisBijoux, catalogueChaineDepuisBijoux, NOMS_CHAINE, completerModeleChainmail, modeleChaineSacDemo, estChaineSac, FORMES_CHAINMAIL, resoudreDefauts, couleursProposees, correspondCategorie, ordreModeles, estLettres, accrochesProposees,
   chargerLiens, enregistrerLiens, estExemple, exemplesParRef, apercuArgile, apercuChainmail, baseRef,
   appliquerLiens, relierModele, appliquerLienModele, definirLiensFixes, cleFixe, refFixe, catalogueDepuisMateriaux, perlesFixesDe, allureFixe, bijouBreloque, definirCompositions, elementDepuisNom,
-} from './bead-core.js?v=8d3f4db6';
+} from './bead-core.js?v=1f21449a';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './perles-config.js?v=b2c9a685';
 
 const $ = s => document.querySelector(s);
@@ -300,7 +301,7 @@ function statut(x) {      // { cls, txt, ok }
   if (x.section === 'fixes') return x.auto && !estExemple(x.auto) && existe(x.auto) ? { cls: 'au', txt: '✓ automatique', ok: true } : { cls: 'a', txt: '⚠ à relier', ok: false };
   if (x.lecture && x.section !== 'produits') return { cls: 'ok', txt: '✓ référence de ta base', ok: true };
   if (x.lecture) return x.autoTxt ? { cls: 'ok', txt: '✓ c\'est sa fiche', ok: true } : { cls: 'a', txt: '⚠ ' + x.refFiche + ' introuvable', ok: false };
-  if (x.section === 'produits') return x.autoTxt ? { cls: 'au', txt: '✓ automatique', ok: true } : { cls: 'a', txt: '⚠ à relier', ok: false };
+  if (x.section === 'produits') return x.autoTxt ? { cls: 'a', txt: '? trouvée par son nom', ok: false, verif: true } : { cls: 'a', txt: '⚠ à relier', ok: false };
   const pp = plusProche(x.cle);
   return { cls: 'a', txt: '⚠ à relier', plus: 'rien n\'est déduit du stock' + (pp ? ' · affiché en 3D : ' + (pp.nomClient || pp.nom) : ''), ok: false };
 }
@@ -340,7 +341,7 @@ const PROD = [];
 for (const x of PROD) U.delete(x.cle);
 /* ---------- affichage ---------- */
 const SECTIONS = [
-  ['produits', '🧭 Fiches produits', 'La fiche produit sur laquelle chaque commande sur mesure est produite (prix, stock, fiche atelier). « automatique » = trouvée d\'après son nom.'],
+  ['produits', '🧭 Fiches produits', 'La fiche produit sur laquelle chaque commande sur mesure est produite (prix, stock, fiche atelier). Une fiche trouvée seulement par son nom est à confirmer.'],
   ['fermoirs', '🔩 Fermoirs des breloques', 'Chaque fermoir proposé à la cliente, et la pièce retirée du stock quand elle le choisit.'],
   ['porte-cles', '🗝 Porte-clés', 'Relie chaque porte-clés seul (une pièce). Les options à plusieurs pièces suivent automatiquement les pièces seules.'],
   ['supplements', '➕ Pampilles et autres pièces', 'Les pièces ajoutées par le configurateur (pampille des mini chains…).'],
@@ -350,6 +351,8 @@ const SECTIONS = [
 ];
 let FILTRE = 'a', RECH = '', ouvert = null;
 const ouverts = (() => { try { return new Set(JSON.parse(localStorage.getItem('ref-fermes') || '[]')); } catch { return new Set(); } })();
+/* fiche(s) trouvée(s) par leur nom : la réf. est en tête du texte « BIJ-003 · Arête » */
+const refsAuto = x => String(x.autoTxt || '').split(' / ').map(t => t.split(' · ')[0].trim()).filter(r => bijoux.some(b => b.ref === r));
 function ligneHTML(x) {
   const lie = liens[x.cle], st = statut(x), estProd = x.section === 'produits', d = x.d;
   const titre = estProd ? x.titre : x.section === 'fixes' ? '« ' + x.kNom + ' »' : (d?.nom || x.cle);
@@ -362,14 +365,14 @@ function ligneHTML(x) {
   // 📸 seulement pour les pièces (fermoirs, porte-clés, anneaux) : la photo d'une perle sert de pastille de couleur au configurateur, on n'y touche pas
   const mi = !estProd && (x.section === 'fixes' ? miniFixe(x.kNom) : miniDe(x.cle, d)), photo3d = mi && /^(fermoir|mousqueton|porte-cles|anneau|bo-)/.test(mi) && cibleP && cibleP !== 'inclus' && existe(cibleP) && !photoRef(cibleP);
   const remettre = cibleP && /\/mini3d-/.test(photoRef(cibleP) || '');
-  const fichePh = estProd && (photoRef(lie) || (x.refFiche && photoRef(x.refFiche)));
+  const refAuto = st.verif ? refsAuto(x)[0] : null, fA = refAuto && bijoux.find(b => b.ref === refAuto), fichePh = estProd && (photoRef(lie) || (x.refFiche && photoRef(x.refFiche)));
   const cible = (lie && lie !== 'inclus' && existe(lie) ? `<br><span class="ref">${esc(lie)}</span> ${esc(nomRef(lie) || '')}` : '') + (fichePh ? `<br><img src="${esc(fichePh)}" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:6px;margin-top:3px" title="Photo de la fiche">` : '');
   const txt = norm([titre, sous, lie, nomRef(lie), x.cle].join(' '));
   return `<div class="l" data-ok="${st.ok ? 1 : 0}" data-txt="${esc(txt)}">${vignette}
     <span class="t"><b>${esc(titre)}</b> ${!estProd && x.section !== 'fixes' ? `<span class="ref">${esc(x.cle)}</span>` : ''}<small>${esc(sous)}</small></span>
     ${x.lecture ? `<span><span class="ref">${esc(x.refFiche)}</span> ${esc(x.autoTxt.replace(/^\S+ · /, ''))}<br><span class="ref">${estProd ? 'le motif est directement sa fiche bijou' : 'déjà une vraie référence de ta base'}</span></span>`
       : selAssoc(x.cle, { d, choisi: lie, vide, inclus: x.section === 'fixes', creer: peutCreer, bijouxSeuls: estProd, indices: estProd ? x.titre : x.section === 'fixes' ? x.kNom : [d?.nom, d?.categorie].join(' ') })}
-    <span class="st ${st.cls}">${esc(st.txt)}${st.plus ? `<br><small style="font-weight:400;color:var(--doux)">${esc(st.plus)}</small>` : ''}${cible}${photo3d ? `<br><button class="leger" data-photo3d="${esc(cibleP)}" data-mini="${mi}" title="La miniature 3D devient la photo de ${esc(cibleP)}">📸 miniature 3D en photo</button>` : ''}${remettre ? `<br><button class="leger" data-remettre="${esc(cibleP)}" title="Remet la photo que tu avais avant la miniature 3D">↩ Remettre ta photo</button>` : ''}</span>
+    <span class="st ${st.cls}">${esc(st.txt)}${st.plus ? `<br><small style="font-weight:400;color:var(--doux)">${esc(st.plus)}</small>` : ''}${cible}${fA ? `<span class="verif">${photoRef(fA.ref) ? `<img src="${esc(photoRef(fA.ref))}" alt="">` : ''}<span><b>${esc([fA.nom, fA.variante].filter(Boolean).join(' · '))}</b><br>${esc(fA.ref)}${+fA.pv ? ' · ' + eur(+fA.pv) : ''}</span></span><button type="button" data-confirmer="${esc(x.cle)}" data-vers="${esc(fA.ref)}">C'est la bonne fiche</button>` : ''}${photo3d ? `<br><button class="leger" data-photo3d="${esc(cibleP)}" data-mini="${mi}" title="La miniature 3D devient la photo de ${esc(cibleP)}">📸 miniature 3D en photo</button>` : ''}${remettre ? `<br><button class="leger" data-remettre="${esc(cibleP)}" title="Remet la photo que tu avais avant la miniature 3D">↩ Remettre ta photo</button>` : ''}</span>
     ${ouvert === x.cle ? formCreer(x) : ''}</div>`;
 }
 function formCreer(x) {
@@ -402,7 +405,7 @@ let rendre = function () {
     for (const x of xs.sort((a, b) => String(a.sous).localeCompare(String(b.sous), 'fr'))) { if (x.sous && x.sous !== sousPrec) { corps += `<div class="sous-t">${esc(x.sous)}</div>`; sousPrec = x.sous; } corps += ligneHTML(x); }
     if (id === 'porte-cles' && DOUBLES.length) corps += '<div class="sous-t">Options à plusieurs pièces</div>' + doublesHTML();
     const nbA = xs.filter(x => !statut(x).ok).length;
-    return `<details class="section" id="sec-${id}" ${ouverts.has(id) ? '' : 'open'} data-sec="${id}"><summary><h2>${titre}</h2><span class="cpt">${nbA ? '⚠ ' + nbA + ' à relier · ' : ''}${xs.length} élément(s)</span></summary><p class="expl">${expl}</p>${corps}</details>`;
+    return `<details class="section" id="sec-${id}" ${ouverts.has(id) ? '' : 'open'} data-sec="${id}"><summary><h2>${titre}</h2><span class="cpt">${nbA ? '⚠ ' + nbA + ' à relier · ' : ''}${xs.length} élément(s)</span></summary><p class="expl">${expl}</p>${id === 'produits' && xs.some(x => statut(x).verif) ? `<p class="expl"><b>${xs.filter(x => statut(x).verif).length} fiche(s) trouvée(s) seulement par leur nom.</b> Vérifie la photo, la réf. et le prix, puis « C'est la bonne fiche ». Sinon, choisis la bonne dans le menu. <button type="button" class="leger" data-tout-confirmer="1">Tout confirmer…</button></p>` : ''}${corps}</details>`;
   }).join('');
   $('#sections').innerHTML = html;
   const nbA = L.filter(x => !statut(x).ok).length;
@@ -433,6 +436,8 @@ document.addEventListener('click', async e => { const b = e.target.closest('butt
   else if (b.dataset.aller) { const d = document.getElementById('sec-' + b.dataset.aller); d.open = true; d.hidden = false; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   else if (b.dataset.valider) creer(b.dataset.valider, !!b.dataset.forcer);
   else if (b.dataset.annuler) { ouvert = null; doublons = null; rendre(); }
+  else if (b.dataset.confirmer) { liens[b.dataset.confirmer] = b.dataset.vers; modifie(); rendre(); }
+  else if (b.dataset.toutConfirmer) { const l = PROD.filter(x => statut(x).verif && refsAuto(x)[0]); if (!confirm('Confirmer ces ' + l.length + ' fiches ?\n\n' + l.map(x => '• ' + x.titre + ' → ' + x.autoTxt.split(' / ')[0]).join('\n'))) return; for (const x of l) liens[x.cle] = refsAuto(x)[0]; modifie(); rendre(); }
   else if (b.dataset.lier) { liens[b.dataset.lier] = b.dataset.vers; ouvert = null; doublons = null; modifie(); rendre(); }
   else if (b.dataset.photo3d) photo3D(b.dataset.photo3d, b.dataset.mini, b);
   else if (b.dataset.remettre) { b.disabled = true; await remettrePhoto(b.dataset.remettre); rendre(); }

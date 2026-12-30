@@ -484,11 +484,24 @@ CATALOGUE_DEMO.push(...ARGILE_DEMO);
 /* Motifs argile : tes fiches bijoux « argile citron », « argile tomate »… deviennent les choix du client
    (ref = ref du bijou, donc la note atelier et la production pointent sur la bonne fiche).
    Sans fiche argile dans la base : motifs d'exemple. */
+/* perles réellement enfilées, comptées à la main par Alexie : le dessin 3D peut en montrer moins (départ de la queue, bouts des arêtes…).
+   C'est ce compte qui sort du stock. perso : comptes corrigés dans l'app { <modèle>: { <zone>: nombre } } */
+const COMPTES_ATELIER = {
+  poisson: { bouche: 2, dos: 50, queue: 33, ventre: 50, pupille: 2 }, arete: { bouche: 2, dos: 24, queue: 2, ventre: 18, arete: 43, pupille: 2 },
+  'grand-poisson': { bouche: 2, tete: 52, dos: 62, ventre: 100, queue: 77, pupille: 2 }, 'grand-arete': { bouche: 2, tete: 52, dos: 30, ventre: 54, queue: 24, arete: 45, pupille: 2 } };
+export function comptesPerles(m, perso = null) {
+  const g = (m?.groupes || []).filter(x => x.technique === 'poisson' || x.technique === 'arete'); if (!g.length) return null;
+  const nb = {}; for (const x of m.groupes) for (const p of x.perles || []) if (p.z && !p.k) nb[p.z] = (nb[p.z] || 0) + 1;
+  const n = norm([m.nom, m.slug].join(' ')), sorte = g.some(x => x.technique === 'arete') ? 'arete' : 'poisson', C = /nouveau/.test(n) ? null : /grand/.test(n) ? COMPTES_ATELIER['grand-' + sorte] : ['poisson-sardine', 'arete'].includes(m.slug) ? COMPTES_ATELIER[sorte] : null;
+  const out = {}; for (const z of m.zones || []) if (nb[z.id]) { const k = C && (C[norm(z.id)] ?? C[norm(z.nom)]), q = perso?.[m.slug]?.[z.id]; out[z.id] = { n: q != null && +q >= 0 ? +q : k ?? nb[z.id], trois: nb[z.id], main: q != null || k != null }; }
+  return out;
+}
 export function catalogueArgileDepuisBijoux(bijoux = []) {
   const vus = new Set();                                   // une seule entrée par motif
   // une fiche vendue peut aussi servir de pièce dans un bundle (marquée « composition ») : son prix la distingue
   const vendue = b => !b.is_mat || +b.pv > 0 || +bijoux.find(x => x.id === b.parent_id)?.pv > 0;
-  return bijoux.filter(b => /argile/i.test([b.nom, b.variante].join(' ')) && vendue(b)).sort((a, b) => a.is_mat - b.is_mat)
+  const famille = b => !motifArgile([b.nom, b.variante].join(' ')) && bijoux.some(x => x.parent_id === b.id);      // fiche « catégorie » : ce sont ses variantes qui sont des motifs
+  return bijoux.filter(b => /argile/i.test([b.nom, b.variante].join(' ')) && vendue(b) && !famille(b)).sort((a, b) => a.is_mat - b.is_mat)
     .filter(b => { const k = motifArgile([b.nom, b.variante].join(' ')) || norm(b.variante || b.nom); return !vus.has(k) && vus.add(k); })
     .map(b => {
     const texte = [b.nom, b.variante].filter(Boolean).join(' '), motif = motifArgile(texte);
@@ -3451,6 +3464,9 @@ export class ScenePerles {
       this.maillages.push(mesh);
     }
   }
+
+  /* un point du modèle → sa place dans le cadre [x, y] en pixels */
+  ecran(p) { const v = new THREE.Vector3().fromArray(p).applyMatrix4(this.racine.matrixWorld).project(this.camera), d = this.renderer.domElement; return [(v.x + 1) / 2 * d.clientWidth, (1 - v.y) / 2 * d.clientHeight]; }
 
   /* Index (dans this.plates) de la perle sous le pointeur, ou -1 */
   pointer(clientX, clientY) {

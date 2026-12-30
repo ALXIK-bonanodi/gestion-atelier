@@ -182,6 +182,7 @@ aside.panneau, .contenu, #facile { grid-template-columns: minmax(0, 1fr); }
 .f-past { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; }
 .f-past button { aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); cursor: pointer; }
 .f-past button.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.f-pli { border: 1px solid var(--line); border-radius: 12px; padding: 0 !important; margin-bottom: 8px; } .f-pli > h2 { margin: 0 !important; } .f-volet { width: 100%; display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; } .f-volet small { margin-left: auto; font: 400 12.5px var(--f-body); color: var(--muted); } .f-volet i { font-style: normal; } .f-corps { padding: 0 14px 14px; } .f-corps .f-aide { display: block; font: 400 12.5px var(--f-body); color: var(--muted); margin-bottom: 8px; } .f-plus { margin-top: 8px; border-top: 1px solid var(--line); } .f-plus summary { cursor: pointer; padding: 10px 0; font-weight: 600; font-size: 13.5px; }
 .f-face { display: flex; gap: 6px; margin-bottom: 8px; } .f-rang .note { margin: 0 0 10px; } .f-rang .note .btn { margin-top: 6px; } .f-rang-t { margin-bottom: 6px; } .f-face button { flex: 1; min-height: 42px; } .f-face [aria-pressed=true] { background: var(--prune, #3d104b); color: #fff; }
 .f-case { display: flex; gap: 8px; align-items: center; color: var(--fg); font-size: 13.5px; min-height: 38px; }
 .f-zr { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; } .f-zr select { min-height: 42px; } .f-nz { margin-top: 8px; flex-wrap: nowrap; } .f-nz input { flex: 1; min-width: 0; min-height: 42px; }
@@ -637,8 +638,8 @@ import {
   couleursProposees, chargerCatalogueBoutique, affinerCouleursDepuisPhotos, resoudreDefauts, TAILLES_MOUSQUETON,
   FERMOIRS_DEMO, chargerFermoirsBoutique, prixConfiguration,
   genArete, PATRON_TETE_ARETE, estAccroche, modeleAreteDemo, modeleLettresDemo, modeleArgileDemo, modeleChainmailDemo, modelePerleCultureDemo, modeleChaineSacDemo, chargerModeleBoutique, listerModelesBoutique, enregistrerModeleBoutique,
-} from './bead-core.js?v=8d3f4db6';
-import { installerAssistant } from './assistant-perles.js?v=73ca731f';
+} from './bead-core.js?v=1f21449a';
+import { installerAssistant } from './assistant-perles.js?v=fbe00df6';
 const raisonConnexion = e => /invalid login/i.test(e.message) ? 'e-mail ou mot de passe incorrect'
   : /not confirmed/i.test(e.message) ? 'adresse e-mail pas encore confirmée (Supabase › Authentication › Users)'
   : e.message;
