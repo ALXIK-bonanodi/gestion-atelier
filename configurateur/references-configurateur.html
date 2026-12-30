@@ -514,11 +514,12 @@ const teintesDe = t => norm(t).split(/[^a-z0-9]+/).map(w => MOTS_TEINTE.find(x =
 let SANS_MODELE = null, CREER_DE = null;
 const cleRef = r => String(r || '').replace(/^#/, '').trim().toUpperCase();
 const sauverSansModele = async l => { const { error } = await sb.from('config').upsert({ key: 'sans_modele', value: l }); if (error) return alert('Non enregistré : ' + error.message); SANS_MODELE = l; rendreBilan(); };
-let FICHES_COMPLETES = null, COMPOS_BILAN = [], BILAN_TOUT = false;
+let LOTS_BILAN = {}, VOIR_LOT = null, FICHES_COMPLETES = null, COMPOS_BILAN = [], BILAN_TOUT = false;
 async function rendreBilan() {
   if (!SANS_MODELE) { try { const r = await sb.from('config').select('value').eq('key', 'sans_modele').maybeSingle(); let v = r.data?.value; if (typeof v === 'string') v = JSON.parse(v); SANS_MODELE = Array.isArray(v) ? v : ['BIJ-054', 'BIJ-092']; } catch { SANS_MODELE = ['BIJ-054', 'BIJ-092']; } }
   if (!FICHES_COMPLETES) { try { const { data } = await sb.from('bijoux').select('id,ref,nom,variante,parent_id,is_mat,no_sell,mats,collection').order('nom'); FICHES_COMPLETES = data || []; } catch { FICHES_COMPLETES = []; }
     try { const r = await sb.from('config').select('value').eq('key', 'chainmail_compositions').maybeSingle(); let v = r.data?.value; if (typeof v === 'string') v = JSON.parse(v); COMPOS_BILAN = Array.isArray(v) ? v : []; } catch { COMPOS_BILAN = []; } }
+  if (!rendreBilan.lots) { rendreBilan.lots = true; try { const r = await sb.from('config').select('value').eq('key', 'lots').maybeSingle(); let v = r.data?.value; if (typeof v === 'string') v = JSON.parse(v); LOTS_BILAN = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch {} }
   const B = FICHES_COMPLETES, parId = new Map(B.map(b => [b.id, b])), parRefB = new Map(B.map(b => [b.ref, b])), enfantsDe = b => B.filter(x => x.parent_id === b.id);
   const nomB = b => [b.nom, b.variante].filter(Boolean).join(' · ');
   const txt = m => norm([m.designation, m.variante, m.sc].join(' '));
@@ -529,7 +530,19 @@ async function rendreBilan() {
   for (const [k, v] of Object.entries(liens)) if (k.startsWith('modele:')) { const mo = modeles.find(x => x.slug === k.split(':')[1]); baseModele.set(v, mo?.nom || k.split(':')[1]); }
   const chaines = new Set(catalogueChaineDepuisBijoux(bijoux).map(c => c.ref)), formes = new Map(catalogueChainmailDepuisBijoux(bijoux).map(c => [c.ref, c.forme]));
   const argile = new Set(catalogue.filter(c => c.finition === 'argile' && c.bij_id).map(c => c.bij_id));
+  // un fermoir vendu seul (Mousqueton porte-clés, Rond Bundle) : c'est le fermoir déjà modélisé, #FM001 ou #FR002
+  const fermoirVendu = b => { const f = r => /^F[A-Z]\d/.test(cleRef(r)) && fermoirs.find(x => cleRef(x.ref) === cleRef(r)), t = norm([b.nom, b.variante].join(' ')), M0 = (b.mats || []).map(l => l.ref).filter(r => { const m = mats.find(x => x.ref === r); return !m || !ignore(m); });
+    return f(b.ref) || (M0.length === 1 && f(M0[0])) || (/mousqueton.*porte|porte.*mousqueton/.test(t) && M0.length < 2 && f('FM001')) || (/rond.*bundle|bundle.*rond/.test(t) && M0.length < 2 && f('FR002')) || null; };
+  // les pièces d'un bundle : fiches citées dans sa composition, et lots de l'app (une variante reprend ceux de sa fiche parente)
+  const piecesB = b => { const par = parId.get(b.parent_id), ov = Array.isArray(b.variante_overrides) ? b.variante_overrides : [], vu = r => ov.find(o => o?.ref_parent === r)?.ref_variante || r, l = new Set();
+    for (const m of ((b.mats || []).length || !par ? b.mats || [] : par.mats || [])) { const x = parRefB.get(par ? vu(m.ref) : m.ref); if (x && x.id !== b.id) l.add(x); }
+    for (const i of LOTS_BILAN[b.id]?.length ? LOTS_BILAN[b.id] : (par && LOTS_BILAN[par.id]) || []) { let x = parId.get(i.bij_id); if (x && par) x = parRefB.get(vu(x.ref)) || x; if (x && x.id !== b.id) l.add(x); }
+    return [...l]; };
+  const estBundle = b => { const n = piecesB(b).length; return !/\bsacs?\b/.test(norm([b.nom, b.collection].join(' '))) && (n > 1 || (n === 1 && /bundle|porte.?cle|lot\b/.test(norm([b.nom, b.collection].join(' '))))); };
   const visuel = (b, prof = 0) => {
+    if (fermoirVendu(b)) return ['ok', '✓ fermoir ' + fermoirVendu(b).ref];
+    if (/breloque.*lettre|lettre.*(1|2|un|deux) mots?/.test(norm([parId.get(b.parent_id)?.nom, b.nom, b.variante].join(' ')))) return ['ok', '✓ modèle Breloque lettre'];
+    if (prof < 3 && estBundle(b)) { const P = piecesB(b), non = P.filter(x => visuel(x, prof + 1)[0] !== 'ok'); return non.length ? ['a', '✗ il manque la 3D de : ' + non.map(nomB).join(', ')] : ['ok', '✓ 3D composée avec ' + P.map(nomB).join(' + ')]; }
     const kc = Object.keys(liens).find(k => k.startsWith('forme:compo-') && liens[k] === b.ref), c = kc && COMPOS_BILAN.find(x => 'compo-' + x.id === kc.slice(6));
     if (c) return c.statut === 'brouillon' ? ['att', '📝 composition « ' + c.nom + ' » en brouillon'] : ['ok', '✓ composition « ' + c.nom + ' »'];
     const kf = Object.keys(liens).find(k => /^(forme|modele):/.test(k) && !k.startsWith('forme:compo-') && liens[k] === b.ref); if (kf) return ['ok', '✓ ' + kf.replace(/^forme:/, 'forme ').replace(/^modele:/, 'modèle ')];
@@ -550,10 +563,10 @@ async function rendreBilan() {
   };
   const manquantsTous = new Map();
   // matériaux pas modélisés d'une fiche (et des compositions qu'elle contient, sans les compter comme « à modéliser » elles-mêmes)
-  const nonModelises = (b, prof = 0) => { const out = [], lignes = (b.mats || []).length ? b.mats : (b.parent_id && parId.get(b.parent_id)?.mats) || [];
+  const nonModelises = (b, prof = 0) => { if (fermoirVendu(b)) return []; const out = [], lignes = (b.mats || []).length ? b.mats : (b.parent_id && parId.get(b.parent_id)?.mats) || [];
     for (const l of lignes) { if (l.ref === b.ref) continue; const m = mats.find(x => x.ref === l.ref), s = parRefB.get(l.ref);
       if (m) { if (!ignore(m) && !matConnu(m)) { out.push(m.designation + (m.variante ? ' · ' + m.variante : '') + ' (' + m.ref + ')'); const x = manquantsTous.get(m.ref) || { nom: [m.designation, m.variante].filter(Boolean).join(' · '), ref: m.ref, n: 0, fiches: new Set() }; x.fiches.add(b.ref); x.n = x.fiches.size; manquantsTous.set(m.ref, x); } }
-      else if (s && prof < 4) out.push(...nonModelises(s, prof + 1)); }
+      else if (s && prof < 4 && !(estBundle(b) && visuel(s, 1)[0] === 'ok')) out.push(...nonModelises(s, prof + 1)); }
     return [...new Set(out)]; };
   const ligneB = b => {
     const cat = !(b.mats || []).length && enfantsDe(b).length;
@@ -566,15 +579,17 @@ async function rendreBilan() {
   const exclue = x => SANS_MODELE.includes(cleRef(x.b.ref)), hors = L.filter(exclue), aFaire = L.filter(x => x.etat !== 'ok' && !exclue(x));
   $('#cptBilan').textContent = `${aFaire.filter(x => x.etat === 'a').length} à faire · ${aFaire.filter(x => x.etat === 'att').length} en brouillon · ${L.length - aFaire.length - hors.length} prêtes`;
   const M = [...manquantsTous.values()].sort((a, b) => b.n - a.n);
-  const ligneH = x => `<div class="ligne-b ${x.etat}"><b>${esc(nomB(x.b))}</b> <span class="ref">${esc(x.b.ref || '')}</span> <span class="badge ${x.v[0]}">${esc(x.v[1])}</span>${x.nm.length ? `<div class="aide" style="margin:2px 0 0">pas modélisé : ${esc(x.nm.join(', '))}</div>` : ''}${x.etat === 'a' && !x.cat && x.b.ref ? `<div class="actions-b">${x.v[0] !== 'a' ? '' : CREER_DE === x.b.ref ? genresPour(x.b).map(([g, t], i) => `<button type="button" class="${i ? 'leger' : ''}" data-creer="${g}" data-ref="${esc(x.b.ref)}" data-nom="${esc(nomB(x.b))}">${t}</button>`).join('') : `<button type="button" data-creer="?" data-ref="${esc(x.b.ref)}">＋ Créer le modèle</button>`} <button type="button" class="leger" data-hors="${esc(cleRef(x.b.ref))}">Pas à modéliser</button></div>` : ''}</div>`;
+  const ligneH = x => `<div class="ligne-b ${x.etat}"><b>${esc(nomB(x.b))}</b> <span class="ref">${esc(x.b.ref || '')}</span> <span class="badge ${x.v[0]}">${esc(x.v[1])}</span>${x.nm.length ? `<div class="aide" style="margin:2px 0 0">pas modélisé : ${esc(x.nm.join(', '))}</div>` : ''}${x.etat === 'a' && !x.cat && x.b.ref ? `<div class="actions-b">${x.v[0] !== 'a' || estBundle(x.b) ? '' : CREER_DE === x.b.ref ? genresPour(x.b).map(([g, t], i) => `<button type="button" class="${i ? 'leger' : ''}" data-creer="${g}" data-ref="${esc(x.b.ref)}" data-nom="${esc(nomB(x.b))}">${t}</button>`).join('') : `<button type="button" data-creer="?" data-ref="${esc(x.b.ref)}">＋ Créer le modèle</button>`} <button type="button" class="leger" data-hors="${esc(cleRef(x.b.ref))}">Pas à modéliser</button></div>` : ''}${!x.cat && estBundle(x.b) ? `<div class="actions-b"><button type="button" class="leger" data-voir="${esc(x.b.id)}">${VOIR_LOT === x.b.id ? 'Fermer l\'aperçu' : '👁 Voir en 3D'}</button></div>${VOIR_LOT === x.b.id ? `<iframe title="${esc(nomB(x.b))} en 3D" src="configurateur-3d.html?apercu=1&lot=${encodeURIComponent(x.b.id)}" style="width:100%;max-width:520px;height:440px;border:0;border-radius:12px;margin-top:6px"></iframe>` : ''}` : ''}</div>`;
   // le type le plus probable d'après le nom vient en premier
   const genresPour = b => { const t = norm([parId.get(b.parent_id)?.nom, b.nom, b.variante, b.collection].join(' ')), G = [['poisson', '🐟 Poisson', /poisson|sardine|anchois/], ['grand', '🐋 Grand poisson', /grand/], ['arete', '🦴 Arête', /arete/], ['c:breloque', '⛓ Breloque chainmail', /chainmail|croix|maille|byzantin|mini/], ['c:bo', '✨ Boucles chainmail', /boucle|oreille|\bbo\b/]]; return G.sort((x, y) => y[2].test(t) - x[2].test(t)); };
   $('#bilan').innerHTML = ''
     + `<div class="groupe-b"><h3>Fiches ${BILAN_TOUT ? '(toutes)' : 'à faire'} <button type="button" class="leger" id="btBilanTout">${BILAN_TOUT ? 'Seulement à faire' : 'Tout voir (' + L.length + ')'}</button></h3>`
     + ((BILAN_TOUT ? L : aFaire).sort((a, b) => (a.etat === 'a' ? 0 : 1) - (b.etat === 'a' ? 0 : 1) || nomB(a.b).localeCompare(nomB(b.b), 'fr')).map(ligneH).join('') || '<p class="aide">✓ Tout est modélisé.</p>') + '</div>'
+    + (() => { const l = L.filter(x => !x.cat && !exclue(x) && x.etat === 'ok' && estBundle(x.b)); return l.length && !BILAN_TOUT ? `<div class="groupe-b"><h3>Bundles composés tout seuls</h3>${l.map(ligneH).join('')}</div>` : ''; })()
     + (hors.length ? `<details class="groupe-b"><summary>Pas à modéliser (${hors.length})</summary>${hors.map(x => `<div class="ligne-b"><b>${esc(nomB(x.b))}</b> <span class="ref">${esc(x.b.ref || '')}</span> <button type="button" class="leger" data-remettre-b="${esc(cleRef(x.b.ref))}">Remettre dans la liste</button></div>`).join('')}</details>` : '')
     + (M.length ? `<details class="groupe-b"><summary>Matériaux que la 3D ne connaît pas (${M.length})</summary>${M.map(x => `<div class="ligne-b"><b>${esc(x.nom)}</b> <span class="ref">${esc(x.ref)}</span> <span class="aide" style="margin:0">dans ${x.n} fiche(s)</span></div>`).join('')}</details>` : '');
   $('#bilan').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.voir) { VOIR_LOT = VOIR_LOT === d.voir ? null : d.voir; return rendreBilan(); }
     if (d.hors) return sauverSansModele([...new Set([...SANS_MODELE, d.hors])]);
     if (d.remettreB) return sauverSansModele(SANS_MODELE.filter(r => r !== d.remettreB));
     if (d.creer === '?') { CREER_DE = CREER_DE === d.ref ? null : d.ref; return rendreBilan(); }

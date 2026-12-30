@@ -91,7 +91,7 @@ button, input, textarea { font: inherit; color: inherit; }
   -webkit-text-stroke: .6px currentColor; paint-order: stroke fill; }   /* contour : Erotica un peu plus grasse */
 .entete p { margin: 2px 0 0; color: var(--prune-doux); font-size: 15px; }
 
-.panneau { display: grid; gap: 26px; min-width: 0; }
+.panneau { display: grid; gap: 26px; min-width: 0; } .apercu-lot .panneau { display: none; } .apercu-lot .perso { display: block; padding: 0; } .apercu-lot .scene { position: relative; top: 0; width: 100%; height: 100vh; max-height: none; border-radius: 12px; }
 .etape { display: grid; gap: 14px; }
 .etape > h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: 800 1.15rem/1.2 var(--f-num); letter-spacing: .01em; color: var(--prune); }
 .etape > h2 .num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
@@ -858,6 +858,7 @@ modeles = modeles.map(m0 => {
   if (NOMS['modele:' + m.slug]) m.nom = NOMS['modele:' + m.slug];
   for (const o of m.options || []) if (o.type === 'accroche') (o.choix || []).forEach(c => { if (NOMS['acc:' + c.id]) c.libelle = NOMS['acc:' + c.id]; });
   // breloque lettre : l'étoile du milieu est comprise dans le prix de la fiche « 2 mots » (on choisit sa couleur, sans supplément)
+  if (estLettres(m)) m.prixParMode = { 1: 2, 2: 2.5 };
   if (estLettres(m)) for (const o of m.options || []) if (o.type === 'perle' && o.place === 'texte') { o.supplement = 0; (o.choix || []).forEach(c => { if (c && typeof c === 'object') c.supplement = 0; }); }
   // étoile dans la bouche proposée par défaut si le modèle publié ne la prévoit pas
   if (m.groupes?.some(g => ['poisson', 'arete'].includes(g.technique)) && aDesEtoiles && !(m.options || []).some(o => o.type === 'perle'))
@@ -1592,6 +1593,14 @@ function modeleDeFiche(piece, liste) {
 }
 const normNom = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // bundle : porte-clés déjà créés, seulement s'ils sont entièrement réalisables ici (accroche proposée, toutes les références disponibles, chaque pièce = un modèle)
+const APERCU_LOT = new URLSearchParams(location.search).get('apercu') ? new URLSearchParams(location.search).get('lot') : null;
+// une pièce sans modèle direct (breloque lettres au nom fixe, composition chainmail…) : retrouvée comme dans le visualisateur de la boutique
+function pieceApercu(piece) {
+  const par = piece.parent_id && bijoux.find(b => b.id === piece.parent_id), nom = [par?.nom, piece.nom, piece.variante].filter(Boolean).join(' ');
+  if (/lettre/.test(normNom(nom))) { const m = modeles.find(estLettres); if (!m) return null; const mots = (normNom(piece.variante || '').match(/[a-z]+/g) || []).filter(x => !/mots?|lettres?/.test(x)).slice(0, 2).map(x => x.toUpperCase()), t = mots.length ? { mode: mots.length, mots } : { mode: 2, mots: ['BONA', 'NODI'] };
+    const n = nouvelleBreloque(m.slug); return { ...n, texte: { sens: n.texte?.sens, ...t }, texteValide: { sens: n.texte?.sens, ...t } }; }
+  try { const p = trouver3D({ titre: par?.nom || piece.nom }, { id: piece.id, nom: par ? piece.variante || piece.nom : piece.variante || '', sku: piece.ref })?.breloque; return p && modeles.includes(p.modele) ? { ...nouvelleBreloque(p.modele.slug), couleurs: p.couleurs } : null; } catch { return null; }
+}
 const RAISONS_BUNDLES = [];                         // diagnostic : pourquoi un porte-clés tout prêt n'est pas proposé
 function ideesBundle() {
   if (!accroches) return [];
@@ -1601,7 +1610,7 @@ function ideesBundle() {
   const okLot = b => ficheCfg(b.id)?.pieces?.length && !b.is_mat && !/\bsacs?\b|cha[iî]ne|byzantin|chainmail/i.test([b.nom, b.variante, b.collection].join(' '));
   const parIdL = new Map(bijoux.map(b => [b.id, b])), colDe = b => (b.parent_id && parIdL.get(b.parent_id)?.collection) || b.collection || '';
   const pc = bijoux.filter(b => okLot(b) && /porte.?cl/i.test(normNom(colDe(b))));
-  return (pc.length ? pc : bijoux.filter(okLot)).map(f => {
+  return (APERCU_LOT ? bijoux.filter(b => b.id === APERCU_LOT && ficheCfg(b.id)?.pieces?.length) : pc.length ? pc : bijoux.filter(okLot)).map(f => {
     const cfg = ficheCfg(f.id), refs = cfg.refs || [], par = f.parent_id && parId.get(f.parent_id);
     const nom = nomAffiche(f.ref, par ? [par.nom, f.variante].filter(Boolean).join(' · ') : (f.nom || f.variante || f.ref));   // une variante de lot : « Mix'n Match · rose » (ou le nom affiché choisi)
     const aRef = r => refs.includes(r) || refs.some(x => baseRef(x) === baseRef(r));
@@ -1609,14 +1618,15 @@ function ideesBundle() {
     const brs = [], sans = [];
     for (const pc of cfg.pieces) {
       const piece = bijoux.find(b => b.id === pc.bij_id), m = piece && modeleDeFiche(piece, liste);
+      if (!m && APERCU_LOT && piece) { const x = pieceApercu(piece); if (x) { for (let k = 0; k < Math.max(1, +pc.qty || 1); k++) brs.push({ ...x, couleurs: { ...x.couleurs } }); continue; } }
       if (!m) { sans.push(piece ? [piece.nom, piece.variante].filter(Boolean).join(' · ') : pc.bij_id); continue; }   // pièce sans modèle 3D (ex. accessoire) : ignorée
       const idee = calculerIdees(m).find(i => i.fiche.id === piece.id) || { breloque: nouvelleBreloque(m.slug) };
-      const e = m.bijZone && entreeBijZone(m, piece), coul = e ? { [m.bijZone]: e.ref } : {};
+      const e = m.bijZone && entreeBijZone(m, piece), coul = e ? { [m.bijZone]: e.ref } : APERCU_LOT && estArete(m) && refsCouleurFiche(piece.id).filter(r => /rocaille/i.test(parRef[r]?.categorie || '')).length === 1 ? couleursSimples(m) : {};
       for (let k = 0; k < Math.max(1, +pc.qty || 1); k++) brs.push({ ...idee.breloque, couleurs: { ...idee.breloque.couleurs, ...coul } });
     }
     if (!brs.length) { RAISONS_BUNDLES.push(nom + ' : aucune pièce avec un modèle 3D (' + sans.join(', ') + ')'); return null; }
     if (brs.length > maxBreloques()) { RAISONS_BUNDLES.push(nom + ' : trop de breloques'); return null; }
-    if (!ideeVisible(f)) { RAISONS_BUNDLES.push(nom + ' : masqué dans l\'app'); return null; }
+    if (!ideeVisible(f) && !APERCU_LOT) { RAISONS_BUNDLES.push(nom + ' : masqué dans l\'app'); return null; }
     if (sans.length) RAISONS_BUNDLES.push(nom + ' : proposé sans ' + sans.join(', ') + ' (pas de modèle 3D)');
     return { fiche: f, accroche: acc?.id, breloques: brs, nom, prix: f.pv ?? par?.pv };
   }).filter(Boolean).concat(bundlesAlternatifs());
@@ -1778,7 +1788,7 @@ function rendreTexte() {
   $('#etapeTexte').hidden = !etat.parcours || !estLettres(m);
   if ($('#etapeTexte').hidden) return;
   const max = m.lettres?.max || 8, oe = optEtoileTexte(m), t = b.texte;
-  $('#modesTexte').innerHTML = [[1, 'Un mot', `${max} lettres max`], [2, 'Deux mots', `${max} lettres max, étoile au choix`]]
+  $('#modesTexte').innerHTML = [[1, 'Un mot', `${max} lettres max`], [2, 'Deux mots', `${max} lettres max, étoile comprise`]]
     .map(([v, l, d]) => `<button class="segment" type="button" data-mode="${v}" aria-pressed="${t.mode === v}"><b>${l}</b><span>${d}</span></button>`).join('');
   const champ = (i, ph) => `<input id="mot${i}" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" maxlength="${max}" placeholder="${ph}" value="${esc(t.mots[i] || '')}" aria-label="Mot ${i + 1}">`;
   $('#mots').className = 'mots' + (t.mode === 1 ? ' un' : '');
@@ -2688,6 +2698,8 @@ function ecartsStock(b, i) {
   if (tisse && refsFiche.length) {
     const row = ficheModele(m0), fB = bijoux.find(x => x.id === fiche.id), deFiche = (ideesPour(m0).find(x => x.fiche.id === fiche.id) || calculerIdees(m0).find(x => x.fiche.id === fiche.id))?.breloque.couleurs || (row && fB && couleursDeFiche(m0, row, fB)) || nouvelleBreloque(m0.slug).couleurs;
     const cat = r => parRef[r]?.categorie, cp = comptesPerles({ ...m, slug: m0.slug }, offresCfg?.comptes) || {}, nb = Object.fromEntries(Object.entries(cp).map(([z, c]) => [z, c.n]));      // le compte d'atelier, pas le nombre de perles dessinées
+    // l'arête classique, toute argentée : sa tête n'a que 34 perles (4 rangs) ; à d'autres couleurs, elle se compte comme l'arête sardine
+    if (m0.slug === 'arete' && nb.dos && nb.ventre) { const c = couleursSimples(m0); if (Object.keys(nb).every(z => memeRefCouleur(b.couleurs[z], c[z]))) { nb.dos = 24; nb.ventre = 10; delete nb.queue; } }
     const lignes = Object.entries(nb).map(([z, n]) => ({ ref: b.couleurs[z], qty: n, qty_unite: 'unite', de: refsFiche.find(r => r === deFiche[z]) || refsFiche.find(r => memeRefCouleur(r, deFiche[z])) || null })).filter(l => l.ref);
     const sur = {}; for (const l of lignes) if (l.de) sur[l.de] = (sur[l.de] || 0) + l.qty;
     const perles = lignes.filter(l => !estExemple(l.ref)).map(l => l.de ? { ...l, sur: sur[l.de], exact: true } : { ref: l.ref, qty: l.qty, qty_unite: 'unite', de: '', sur: 0 });
@@ -2946,7 +2958,8 @@ etat.breloques[0] = breloqueOuverture(etat.breloques[0].slug);   // ouverture su
   if (id) for (const m of modeles) { const i = ideesPour(m).find(x => x.fiche.id === id || x.fiche.id === 'alt:' + id);
     if (i) { etat.breloques = [{ ...nouvelleBreloque(m.slug), ...i.breloque, couleurs: { ...i.breloque.couleurs } }]; etat.actif = 0; if (!params.get('parcours')) params.set('parcours', estChaineSac(m) ? 'chaine' : 'breloque'); break; } }
   if (lot) { etat.parcours = 'bundle'; const x = ideesBundle().find(y => y.fiche.id === lot || y.fiche.id === 'alt:' + lot);
-    if (x) { etat.accroche = x.accroche; etat.compos = [{ surChaine: false }]; etat.mousq = false; etat.breloques = x.breloques.map(br => ({ ...br, couleurs: { ...br.couleurs } })); etat.actif = 0; params.set('parcours', 'bundle'); } }
+    if (x) { etat.accroche = x.accroche; etat.compos = [{ surChaine: false }]; etat.mousq = false; etat.breloques = x.breloques.map(br => ({ ...br, couleurs: { ...br.couleurs } })); etat.actif = 0; params.set('parcours', 'bundle'); }
+    if (APERCU_LOT) { document.body.classList.add('apercu-lot'); window.parent.postMessage({ type: 'bona-nodi:apercu-lot', lot, nb: x?.breloques.length || 0, sans: RAISONS_BUNDLES.slice() }, location.origin); } }
 }
 // démarrage : accueil, ou parcours direct (?parcours=bundle / ?parcours=breloque / ?modele=…)
 const depart = params.get('parcours') || (params.get('modele') ? (estChaineSac(modeleDe(params.get('modele'))) ? 'chaine' : 'breloque') : null);
