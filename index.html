@@ -758,7 +758,16 @@ body:has(#p-c3d.on) .fab-top{display:none!important} /* sinon « haut de page »
 .pwa-inviter .pwa-non{background:transparent;color:var(--gold);opacity:.8;padding:6px}
 @media (max-width:900px){.pwa-inviter{bottom:calc(78px + env(safe-area-inset-bottom))}}
 /* ── Import de plusieurs matériaux ── */
-#m-import .modal{max-width:820px}
+#m-import .modal,#m-tab .modal{max-width:820px}
+.tab-out{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:6px}.tab-out label{display:flex;gap:6px;align-items:center;min-height:40px}.tab-out input{width:auto}
+.tab-z{max-height:58vh;overflow:auto;border:1px solid var(--border);border-radius:12px}.tab-g{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.tab-g thead th{position:sticky;top:0;z-index:2;background:var(--purple);color:var(--gold);text-align:left;padding:9px 10px;font-size:12px}
+.tab-g tbody th{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);text-align:left;font-weight:600;padding:6px 10px;border-top:1px solid var(--border);background:#fff}.tab-g small{display:block;font-weight:400;color:var(--muted)}
+.tab-g td{padding:4px 6px;border-top:1px solid var(--border);width:104px}.tab-g input{width:100%;min-height:40px;padding:6px 8px;text-align:right;font-size:16px}.tab-g input.vide{background:var(--goldP);border-color:var(--gold2)}
+.colle-l{max-height:220px;overflow:auto;margin-top:6px}.colle-l>div{padding:4px 0;border-top:1px solid var(--border)}
+.wx-b{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:700px){.tab-g{table-layout:fixed;min-width:0!important;width:100%}.tab-g thead th{padding:8px 4px;font-size:11px;letter-spacing:0;white-space:normal}.tab-g thead th:first-child{width:37%}.tab-g td{width:auto;padding:4px 3px}.tab-g tbody th{padding:6px;font-size:12.5px;white-space:normal;overflow-wrap:anywhere}.tab-g input{padding:6px 5px;min-width:0;box-sizing:border-box}.wx-l{flex-wrap:wrap}.wx-l>div{flex:1 1 calc(100% - 70px)!important}.wx-b{width:100%}}
+@container volet (max-width:560px){.wx-l{flex-wrap:wrap}.wx-l>div{flex:1 1 calc(100% - 70px)!important}.wx-b{width:100%}}
 .imp-depot{border:2px dashed var(--border);border-radius:var(--r);background:var(--bg);padding:22px 14px;text-align:center;cursor:pointer;display:block}
 .imp-depot.survol{border-color:var(--purple);background:var(--purpleP)}
 .imp-tous{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--bg);border-radius:var(--rs);padding:10px;margin:10px 0}
@@ -1042,6 +1051,7 @@ try { if (localStorage.getItem('atl_sb_url') && localStorage.getItem('atl_sb_key
       <div class="card-bd">
         <div class="barre-outils">
           <button class="btn btn-p" onclick="openBijModal()" title="Nouvelle création">＋ Nouveau</button>
+          <button class="btn btn-ghost" onclick="ouvrirTableau()" title="Poids, temps et prix de toutes les créations dans un seul tableau">▦ Tableau</button>
           <button class="btn btn-ghost v-duo-bt" onclick="diviser('bij','prod')" title="Voir les fiches et les productions côte à côte">◫ Avec les productions</button>
           <button class="btn btn-ghost" onclick="openImportMat()" title="Ajouter plusieurs créations d'un coup depuis un fichier">⇪ Importer</button>
           <input id="bij-search" type="search" placeholder="🔍 Nom, réf., collection…" oninput="renderBij()">
@@ -3917,15 +3927,15 @@ let ACCUEIL_ORDRE=[], ACCUEIL_TRI='perso', LANCEMENT_FAIT={};
 // Une tâche : [id, titre, minutes, comment faire, {apres:[ids], auto:{ok,det}, go:'…', deja:true, attente:true}]. Rien n'est jamais « en retard » : ce qui n'est pas fait glisse au jour suivant.
 // Réglages gardés dans la même config que les coches : lancement.__plan = { jours:[1..7], par:1|2, reports:{id:'AAAA-MM-JJ'} }
 function etapesLancement(){
-  const vend=BIJS.filter(b=>!compoPure(b)&&!b.no_sell&&!isDraft(b));
+  const relie=BIJS.filter(b=>b.shopify_variant_id), vend=relie.length?relie:BIJS.filter(b=>!compoPure(b)&&!b.no_sell&&!isDraft(b));      // seulement ce que la boutique vend
   const sansPhoto=vend.filter(b=>!b.photo&&!b.parent_id).length, sansTemps=vend.filter(b=>tempsBij(b)==null&&!b.parent_id).length;
   const sousPrix=vend.filter(b=>{ const pv=+(b.pv||getBij(b.parent_id)?.pv||0); return pv&&pv<prixMini(b)-0.01; }).length;
   const sansPoids=vend.filter(b=>poidsBij(b)==null).length, sansKit=vend.filter(b=>!kitBij(b)).length;
-  const enLigne=BIJS.filter(venduEnLigne), nonRelies=enLigne.filter(b=>!b.shopify_variant_id).length;
-  const sh=SHOPIFY.etat?.configure, A=(ok,det)=>({ok:!!ok, det}), duree=(nb,m)=>Math.min(60,Math.max(10,Math.ceil(nb*m/5)*5));
+  const sh=SHOPIFY.etat?.configure&&SHOPIFY.produits, sansFiche=sh?articlesBoutique().filter(a=>a.variante&&a.mode!=='supplement'&&!ficheArticle(a)).length:0, ec=sh?ecartsBoutique().filter(x=>!vuEcart(x)):[], pbs=sh?verifierBoutique().filter(x=>x.pb.length).length:0;
+  const A=(ok,det)=>({ok:!!ok, det}), duree=(nb,m)=>Math.min(60,Math.max(10,Math.ceil(nb*m/5)*5));
   return [
     ['📝','Administratif',[
-      ['adm-regime','Confirmer la catégorie à l\'Urssaf',10,'Un message suffit : « Je suis artiste-auteur et j\'ajoute une micro-entreprise. Je fabrique et vends mes bijoux fantaisie avec des matières que j\'achète. Est-ce bien de la vente de marchandises (BIC) ? »'],
+      ['adm-regime','Facultatif : catégorie confirmée par l\'Urssaf',10,'Pour garder une preuve écrite. Un message suffit : « Je suis artiste-auteur et j\'ajoute une micro-entreprise. Je fabrique et vends mes bijoux fantaisie avec des matières que j\'achète. Est-ce bien de la vente de marchandises (BIC) ? »'],
       ['adm-choix','Questions envoyées aux domiciliataires',0,'',{deja:true}],
       ['adm-rep','Réponses reçues : domiciliataire et Maison des Artistes',10,'Choisir le domiciliataire qui accepte tes deux activités et les colis. À cocher quand tu as les réponses par écrit.',{attente:true}],
       ['adm-fc','Activer FranceConnect+',20,'Avec L\'Identité Numérique La Poste ou France Identité. Il faut parfois quelques jours : à faire dès maintenant.'],
@@ -3947,19 +3957,20 @@ function etapesLancement(){
       ['tel','Acheter et brancher le téléphone fixe',30,'DECT avec répondeur, prise RJ11, sur le port « Tél » de la box. Détails : doc, onglet Téléphone, médiateur, légal.'],
       ['tel-rouge','Passer le numéro en liste rouge',10,'Gratuit, dans l\'espace client de l\'opérateur. À faire avant d\'afficher le numéro, pour que l\'annuaire ne donne pas ton adresse.'],
       ['leg-mediateur','Demander au CM2C s\'il couvre les bijoux',10,'Un message suffit. L\'inscription se fera après, avec le nouveau SIRET.'],
-      ['leg-choix','Choisir la zone de livraison',10,'Métropole, Corse, outre-mer. C\'est le dernier choix à faire pour les textes légaux.'],
+      ['leg-choix','Choisir la zone de livraison',10,'Dans le tableau « Bona Nodi, infos à compléter », onglet Choix et mesures. C\'est le dernier choix à faire pour les textes légaux.'],
       ['kit-carte','Préparer la carte et les stickers du kit',45,'Carte format carte de visite (1,15 g pesée) et un sticker (0,34 g) : le kit reste sous 20 g.'],
-      ['site-poids','Finir les pesées',20,'Il reste : argile, chainmail, lettres, cœur, boucles d\'oreilles, enveloppe seule (pliée), et l\'épaisseur du kit fermé (3 cm maximum).'],
+      ['site-poids','Mesurer le kit',10,'Peser l\'enveloppe bulle seule (pliée) et mesurer l\'épaisseur du kit fermé (3 cm maximum). À noter dans le tableau « Bona Nodi, infos à compléter ».'],
     ]],
     ['🧵','Produits',[
       ['prod-prix','Prix des breloques, du mousqueton et des bundles',0,'',{deja:true}],
       ['prod-stock','Ronds et mousquetons comptés, stock importé',0,'',{deja:true}],
-      ['prod-photos','Photos et matières des breloques',45,'Shopify › Produits : chainmail (2), mini chain (3), perle de culture, argile par motif, bundles Mix & Match et Anchois à la tomate. Ajouter aussi la longueur et la matière des anneaux.'],
+      ['prod-photos','Photos des breloques et bundles',45,'Argile citron et tomate, chainmail (2), mini chain (3), perle de culture, boucles d\'oreilles, bundles Mix & Match et Anchois à la tomate. Envoie-les à Claude avec leur référence : il les place dans Shopify.'],
+      ['prod-tableau','Remplir le tableau des infos manquantes',30,'Tableau « Bona Nodi, infos à compléter » : poids, longueurs, temps, matières. Claude met Shopify à jour, puis tu colles le tableau dans l\'app (▦ Tableau › Coller un tableau).'],
       ['prod-bundle','Breloques et bundles actifs, visibles sur la boutique',0,'',{deja:true}],
       ['perles-ex','Perles d\'exemple reliées',0,'',{deja:true}],
-      ['temps','Noter le temps de fabrication',duree(sansTemps,2),'Sur chaque fiche, ⏱.',{auto:A(!sansTemps, sansTemps?sansTemps+' sans temps':'✓'),go:"goTabNom('bij');switchCreatTab('bij')"}],
+      ['temps','Noter le temps de fabrication',duree(sansTemps,2),'Sur chaque fiche, ⏱.',{auto:A(!sansTemps, sansTemps?sansTemps+' sans temps':'✓'),go:"ouvrirTableau()"}],
       ['prix','Revoir les prix trop bas',duree(sousPrix,2),'Un prix sous le plancher ne paie pas tout ton temps. Au-dessus, c\'est ton choix.',{auto:A(!sousPrix, sousPrix?sousPrix+' sous le plancher':'✓'),go:"goTabNom('c3d');switchC3dTab('g:offres')"}],
-      ['poids','Poids et kit d\'emballage',duree(sansPoids+sansKit,2),'Pour calculer la livraison.',{auto:A(!sansPoids&&!sansKit, [sansPoids?sansPoids+' sans poids':'',sansKit?sansKit+' kit à tester':''].filter(Boolean).join(' · ')||'✓'),go:"goTabNom('cfg');switchCfgTab('emballages')"}],
+      ['poids','Poids et kit d\'emballage',duree(sansPoids+sansKit,2),'Pour calculer la livraison.',{auto:A(!sansPoids&&!sansKit, [sansPoids?sansPoids+' sans poids':'',sansKit?sansKit+' kit à tester':''].filter(Boolean).join(' · ')||'✓'),go:sansPoids?"ouvrirTableau()":"goTabNom('cfg');switchCfgTab('emballages')"}],
       ['livraison','Modes de livraison et tarifs',20,'À recopier ensuite dans Shopify › Expédition.',{auto:A(EMB.modes.length, EMB.modes.length?EMB.modes.length+' mode(s)':'aucun'),go:"goTabNom('cfg');switchCfgTab('emballages')"}],
     ]],
     ['🔗','App et Shopify',[
@@ -3968,13 +3979,12 @@ function etapesLancement(){
       ['wx-config','Module petit poisson installé sur sa fiche',0,'',{deja:true}],
       ['sh-app','App « Bona Nodi sur mesure » créée, secrets dans Supabase',0,'',{deja:true}],
       ['sh-fonction','Fonction Supabase de la boutique déployée',0,'',{deja:true}],
-      ['sh-sql','Lancer sql-boutique-en-ligne.sql',10,'Supabase › SQL Editor. Se coche tout seul quand la base est prête.',{auto:A(BIJS.some(b=>'shopify_variant_id' in b), BIJS.some(b=>'shopify_variant_id' in b)?'✓':'colonnes Shopify absentes')}],
-      ['sh-install','Installer l\'app sur ta boutique',10,'L\'app que tu avais désinstallée. dev.shopify.com › Bona Nodi sur mesure › Install app › ta boutique › Installer. Puis onglet Boutique en ligne › ↻ Réessayer.',{auto:A(sh, sh?'reliée à '+(SHOPIFY.etat.boutique||''):SHOPIFY.erreur?'connexion refusée':'à vérifier (onglet Boutique en ligne)'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
-      ['sh-verif','Corriger les articles signalés',30,'Atelier › Boutique › À valider : références, compositions et matériaux de chaque article vendu.',{go:"goTabNom('bij');switchCreatTab('boutique');vueBoutique('shop')"}],
-      ['sh-webhook','Webhook « Création de commande »',10,'Il fait arriver les commandes dans l\'app.',{apres:['sh-install']}],
-      ['sh-relies','Relier les créations à leur produit',20,'Atelier › Boutique › Articles et stock.',{apres:['sh-install','sh-sql'],auto:A(sh&&!nonRelies, sh?(nonRelies?nonRelies+' à relier':'✓'):'après la connexion'),go:"goTabNom('bij');switchCreatTab('boutique')"}],
-      ['sh-stock','Envoyer tout le stock',5,'🔄 Envoyer tout le stock.',{apres:['sh-relies'],go:"goTabNom('bij');switchCreatTab('boutique')"}],
-      ['wx-seo','Compléter les fiches pour Google',30,'Titre, description, mots-clés.',{auto:A(enLigne.length&&!seoManque(), enLigne.length?(seoManque()?seoManque()+' à compléter':'✓'):'aucune création en ligne'),go:"goTabNom('bij');switchCreatTab('boutique');vueBoutique('wix')"}],
+      ['sh-sql','Base de l\'app prête pour la boutique',0,'',{deja:true}],
+      ['sh-install','App installée sur ta boutique',0,'',{deja:true}],
+      ['wx-seo','Textes pour Google écrits dans Shopify',0,'',{deja:true}],
+      ['sh-relies','Relier les articles à leur fiche',10,'Atelier › Boutique › À valider.',{auto:A(sh&&!sansFiche, sh?(sansFiche?sansFiche+' sans fiche':'✓'):'Shopify pas encore lu'),go:"goTabNom('bij');switchCreatTab('boutique');vueBoutique('valider')"}],
+      ['sh-verif','Valider les différences et les articles signalés',15,'Atelier › Boutique › À valider.',{auto:A(sh&&!ec.length&&!pbs, sh?([ec.length?ec.length+' différence(s)':'',pbs?pbs+' article(s) à corriger':''].filter(Boolean).join(' · ')||'✓'):'Shopify pas encore lu'),go:"goTabNom('bij');switchCreatTab('boutique');vueBoutique('valider')"}],
+      ['sh-webhook','Faire arriver les commandes dans l\'app',10,'Envoie à Claude le code de ta fonction Supabase swift-action, sans aucune clé : il ajoute la réception des commandes, sans webhook à créer à la main.'],
     ]],
     ['✅','Ouverture',[
       ['t-tel','Parcourir le site sur téléphone',20,'Accueil, fiche, module, panier.',{apres:['theme']}],
@@ -4019,18 +4029,21 @@ function calculerPlan(taches,auj){
   }
   return { jours, date, sansDate:taches.filter(t=>bloque.has(t.id)) };
 }
+let _shAccueil=false;
 function blocLancement(){
+  // l'Accueil relit Shopify une fois : sans ça, les tâches de la boutique restaient « à faire » tant que l'onglet Boutique n'était pas ouvert
+  if(!_shAccueil&&BIJS.some(b=>b.shopify_variant_id)&&!SHOPIFY.etat){ _shAccueil=true; setTimeout(()=>chargerShopify().then(()=>{ if(document.getElementById('p-home')?.classList.contains('on')&&!document.getElementById('home-body').contains(document.activeElement)) renderAccueil(); }).catch(()=>{}),1200); }
   if(LANCEMENT_FAIT.__masque) return `<div style="margin:0 0 10px"><button class="btn btn-xs btn-ghost" onclick="cocherLancement('__masque',false)">🚀 Afficher la mise en ligne</button></div>`;
   const auj=isoLoc(new Date()), p=planLancement();
   const T=etapesLancement().flatMap(([ic,phase,l])=>l.map(([id,t,min,aide,o={}])=>({id,t,min,aide,ic,phase,apres:o.apres||[],auto:o.auto,go:o.go,attente:o.attente,deja:o.deja,
-    fait:o.auto?o.auto.ok:!!(o.deja||LANCEMENT_FAIT[id]), quand:o.auto?'':LANCEMENT_FAIT[id]||''})));
+    fait:!!(o.deja||o.auto?.ok||LANCEMENT_FAIT[id]), quand:LANCEMENT_FAIT[id]||''})));
   const {jours,sansDate}=calculerPlan(T,auj), parJour=Object.fromEntries(jours);
   const faits=T.filter(t=>t.fait), pc=Math.round(faits.length/T.length*100), min=T.filter(t=>!t.fait).reduce((s,t)=>s+t.min,0);
   if(faits.length===T.length) return `<div class="home-bravo">🎉 Tout est fait : la boutique est en ligne ! <button class="btn btn-xs btn-ghost" onclick="cocherLancement('__masque',true)">Masquer</button></div>`;
   const [prochain,lot]=jours[0]||['',[]], attendu=T.find(t=>t.attente&&!t.fait&&t.apres.every(a=>T.find(x=>x.id===a)?.fait));
   const nomJ=(d,o)=>new Date(d+'T12:00').toLocaleDateString('fr-FR',o);
   const titreJ=!prochain?'':prochain===auj?'Aujourd\'hui':prochain===jourPlus(auj,1)?'Demain':(x=>x.charAt(0).toUpperCase()+x.slice(1))(nomJ(prochain,{weekday:'long',day:'numeric',month:'long'}));
-  const coche=t=>t.auto?`<span class="lanc-auto" title="Se coche tout seul d'après tes données">${t.fait?'✅':'⬜'}</span>`:`<input type="checkbox" aria-label="${escA(t.t)}" ${t.fait?'checked':''} onchange="cocherLancement('${t.id}',this.checked)">`;
+  const coche=t=>t.auto?.ok?`<span class="lanc-auto" title="Coché tout seul d'après tes données">✅</span>`:`<input type="checkbox" aria-label="${escA(t.t)}" ${t.fait?'checked':''} onchange="cocherLancement('${t.id}',this.checked)">`;
   const carte=(t,d)=>`<div class="plan-t">${coche(t)}<div class="plan-c"><b>${t.t}</b> <span class="plan-min">${dureeTxt(t.min)}</span>
       <div class="dim">${t.ic} ${t.phase}${t.auto?' · '+escA(t.auto.det||''):''}</div><p>${t.aide}</p>
       <div class="plan-b">${t.go?`<button class="btn btn-xs btn-p" onclick="${t.go}">Ouvrir ›</button>`:''}${d?`<button class="btn btn-xs btn-ghost" onclick="reporterLancement('${t.id}','${d}')">Plus tard</button>`:''}</div></div></div>`;
@@ -4140,9 +4153,9 @@ function renderAccueil() {
       det:[...enG.slice(0,2).map(x=>`<div class="mis-l"><span>${escA(x.b.nom)} · ${n(x.m.qty)} g de perles</span></div>`),...laineV.slice(0,2).map(x=>`<div class="mis-l"><span>${escA(x.b.nom)} · ${n(x.m.qty)} pelotes ?</span></div>`)].join('')},
     // (plus d'alerte « sans photo » : les photos produits sont gérées dans Shopify ; la photo d'une fiche ici = la miniature des factures sur mesure)
     // boutique en ligne : ce qui bloque la vente ou l'envoi
-    ...(()=>{ const enL=BIJS.filter(venduEnLigne), nonR=SHOPIFY.etat?.configure?enL.filter(b=>!b.shopify_variant_id):[], sansP=EMB.kits.length?enL.filter(b=>poidsBij(b)==null):[];
-      return [{ic:'🛍',t:'Créations à relier à Shopify',nb:nonR.length,ids:nonR.map(b=>b.id),c:'violet',go:"goTabNom('bij');switchCreatTab('boutique')"},
-        {ic:'⚖',t:'Articles à peser (envoi)',nb:sansP.length,ids:sansP.map(b=>b.id),c:'creme',go:"switchCfgTab('emballages')",
+    ...(()=>{ const enL=BIJS.filter(venduEnLigne), nonR=SHOPIFY.etat?.configure&&SHOPIFY.produits?articlesBoutique().filter(a=>a.variante&&a.mode!=='supplement'&&!ficheArticle(a)):[], sansP=BIJS.filter(b=>b.shopify_variant_id&&poidsBij(b)==null);
+      return [{ic:'🛍',t:'Articles Shopify sans fiche',nb:nonR.length,ids:nonR.map(a=>a.sku),c:'violet',go:"goTabNom('bij');switchCreatTab('boutique')"},
+        {ic:'⚖',t:'Articles à peser (envoi)',nb:sansP.length,ids:sansP.map(b=>b.id),c:'creme',go:"ouvrirTableau()",
           det:sansP.slice(0,3).map(b=>`<div class="mis-l"><span>${escA(b.nom)}${b.variante?' · '+escA(b.variante):''}</span></div>`).join('')}]; })(),
     {ic:'💾',t:'Sauvegarde à faire',nb:sauvAFaire?1:0,ids:sauvAFaire?['sauv-'+(DERNIERE_SAUV||'jamais')]:[],c:'lilas',go:"goTabNom('cfg');switchCfgTab('sauvegarde')"},
   ];
@@ -8086,6 +8099,40 @@ const membresGroupe = rootId => BIJS.filter(b=>b.id===rootId||b.parent_id===root
   .sort((a,b)=>(a.id===rootId?-1:b.id===rootId?1:0)||String(a.variante||'').localeCompare(String(b.variante||''),'fr',{numeric:true}));
 const escA = t => String(t||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const attrJs = v => escPerso(JSON.stringify(v));      // une valeur venue d'une cliente, posée dans onclick="…"
+// ▦ Tableau à remplir : poids, temps et prix de toutes les créations au même endroit ; chaque case s'enregistre seule, et on peut coller un tableau entier
+let TAB_VIDE=true, _tabT=null;
+const CHAMPS_TAB={poids:{t:'Poids (g)',lire:b=>EMB.poids[b.id],herite:b=>poidsBij(b)}, temps:{t:'Temps (min)',lire:b=>COUTS.temps[b.id],herite:b=>tempsBij(b)}, prix:{t:'Prix (€)',lire:b=>b.pv||undefined,herite:b=>prixPiece(b)||null}};
+const nombreTab = v => { const s=String(v??'').replace(/\s|€|g$|min$/gi,'').replace(',','.'); return s!==''&&isFinite(s)&&+s>=0?+s:null; };
+function lignesTableau(){ const relies=BIJS.filter(b=>b.shopify_variant_id), ids=new Set(relies.map(b=>b.id)); relies.forEach(b=>piecesDe(b).forEach(p=>ids.add(p.bij_id)));
+  return BIJS.filter(b=>ids.has(b.id)||(!compoPure(b)&&!b.no_sell&&!isDraft(b))).map(b=>({b,shop:ids.has(b.id),manque:poidsBij(b)==null||tempsBij(b)==null||(!compoPure(b)&&!prixPiece(b))})).sort((x,y)=>y.shop-x.shop||nomBij(x.b).localeCompare(nomBij(y.b),'fr')); }
+function ouvrirTableau(){ const L=lignesTableau(), l=TAB_VIDE?L.filter(x=>x.manque):L, nb=L.filter(x=>x.manque).length;
+  const cas=(b,k)=>{ if(k==='prix'&&compoPure(b)) return '<td class="dim" style="text-align:center">–</td>'; const c=CHAMPS_TAB[k], v=c.lire(b), h=c.herite(b); return `<td><input inputmode="decimal" data-id="${b.id}" data-k="${k}" value="${v??''}" placeholder="${v==null&&h!=null?String(h).replace('.',','):''}" class="${h==null?'vide':''}" aria-label="${c.t} de ${escA(nomBij(b))}" onchange="noterCase(this)"></td>`; };
+  modalVolante('m-tab',`<div class="modal-title">▦ Remplir en tableau</div>
+    <div class="tab-out"><label><input type="checkbox" ${TAB_VIDE?'checked':''} onchange="TAB_VIDE=this.checked;ouvrirTableau()"> Seulement ce qui manque (${nb})</label><span style="flex:1"></span><button class="btn btn-sm btn-ghost" onclick="collerTableau()">📋 Coller un tableau</button></div>
+    <p class="dim" style="font-size:12px;margin:0 0 8px">Chaque case s'enregistre toute seule. Entrée passe à la ligne du dessous. Tu peux coller toute une colonne. En gris : la valeur reprise du modèle.</p>
+    <div class="tab-z"><table class="tab-g"><thead><tr><th>Création</th>${Object.values(CHAMPS_TAB).map(c=>`<th>${c.t}</th>`).join('')}</tr></thead><tbody>${l.map(({b})=>`<tr><th scope="row">${escA(nomBij(b))}<small>${escA(b.ref||'')}</small></th>${cas(b,'poids')}${cas(b,'temps')}${cas(b,'prix')}</tr>`).join('')||'<tr><td colspan="4" style="padding:18px">✅ Rien ne manque.</td></tr>'}</tbody></table></div>
+    <div class="mfoot"><span class="dim" id="tab-etat" role="status" style="flex:1;font-size:12px"></span><button class="btn btn-p" onclick="closeModal('m-tab');renderAccueil()">Terminé</button></div>`);
+  const t=document.querySelector('#m-tab .tab-g'); t.addEventListener('keydown',e=>{ const i=e.target; if(i.tagName!=='INPUT'||!['Enter','ArrowDown','ArrowUp'].includes(e.key)) return; e.preventDefault(); const col=[...t.querySelectorAll(`[data-k="${i.dataset.k}"]`)], x=col[col.indexOf(i)+(e.key==='ArrowUp'?-1:1)]; if(x){ x.focus(); x.select(); } else i.blur(); });
+  t.addEventListener('paste',e=>{ const i=e.target, v=(e.clipboardData?.getData('text')||'').replace(/\r/g,'').replace(/\n$/,'').split('\n'); if(i.tagName!=='INPUT'||v.length<2) return; e.preventDefault(); const col=[...t.querySelectorAll(`[data-k="${i.dataset.k}"]`)], d=col.indexOf(i); v.forEach((x,k)=>{ const c=col[d+k]; if(c&&nombreTab(x.split('\t')[0])!=null){ c.value=x.split('\t')[0].trim(); noterCase(c); } }); }); }
+async function noterCase(i){ const v=nombreTab(i.value); if(i.value.trim()!==''&&v==null){ i.classList.add('vide'); return toast('Écris un nombre, par exemple 2,3','err'); }
+  if(await poserValeur(getBij(i.dataset.id),i.dataset.k,v)) { i.classList.toggle('vide',v==null&&CHAMPS_TAB[i.dataset.k].herite(getBij(i.dataset.id))==null); const s=document.getElementById('tab-etat'); if(s) s.textContent='Enregistré ✓'; } }
+async function poserValeur(b,k,v){ if(!b) return false;
+  if(k==='poids'){ if(v==null) delete EMB.poids[b.id]; else EMB.poids[b.id]=v; sauverEmb(); }
+  if(k==='temps'){ if(v==null) delete COUTS.temps[b.id]; else COUTS.temps[b.id]=v; clearTimeout(_tabT); _tabT=setTimeout(async()=>{ await sbUpsertConfig('couts',COUTS); renderBij(); },600); }
+  if(k==='prix'){ if((b.pv||null)===(v||null)) return true; if(!await sbUpdate('bijoux',b.id,{pv:v||null})) return false; b.pv=v||null; }
+  return true; }
+// tableau collé (depuis « Bona Nodi, infos à compléter » ou un tableur) : colonnes reconnues par leur titre, lignes par leur référence
+function lireTableauColle(txt){ const L=String(txt).replace(/\r/g,'').split('\n').map(l=>l.split('\t')), h=L.findIndex(l=>l.some(c=>/^r[ée]f/i.test(c.trim()))); if(h<0) return null;
+  const T=L[h].map(cleNom), ir=T.findIndex(c=>/^ref/.test(c)), inom=T.findIndex(c=>/^creation|^nom|^article/.test(c)), col={poids:T.findIndex(c=>/^poids/.test(c)),temps:T.findIndex(c=>/^temps/.test(c)),prix:T.findIndex(c=>/^prix/.test(c))}, ok=[], non=[];
+  L.slice(h+1).forEach(l=>{ const ref=(l[ir]||'').trim(), nom=(l[inom]||'').trim(); if(!ref) return; const a=articlesBoutique().find(x=>x.sku===cleSkuB(ref)), b=(a&&ficheArticle(a))||BIJS.find(x=>x.ref&&cleSkuB(x.ref)===cleSkuB(ref))||BIJS.find(x=>nom&&cleNom(x.nom+' '+(x.variante||''))===cleNom(nom))||(/cadre photo/.test(cleNom(nom))?pieceProposee({mot:/cadre/,pref:/photo/}):null);
+    const v={}; Object.entries(col).forEach(([k,i])=>{ if(i<0) return; const x=nombreTab(l[i]); if(x==null) return; if(!b||CHAMPS_TAB[k].lire(b)!==x) v[k]=x; }); if(!Object.keys(v).length) return; b?ok.push({b,v}):non.push(nom||ref); }); return {ok,non}; }
+let _colle=null;
+function collerTableau(){ _colle=null; modalVolante('m-colle',`<div class="modal-title">📋 Coller un tableau</div><p style="font-size:13px;margin:0 0 8px">Dans ton tableau, sélectionne tout (Cmd ou Ctrl + A), copie, puis colle ici. Les colonnes Poids, Temps et Prix sont reconnues par leur titre.</p>
+    <textarea id="colle-z" rows="6" placeholder="Colle ici" oninput="apercuColle()" style="width:100%"></textarea><div id="colle-a" role="status" style="margin-top:8px;font-size:13px"></div>
+    <div class="mfoot"><span style="flex:1"></span><button class="btn btn-ghost" onclick="closeModal('m-colle')">Annuler</button><button class="btn btn-p" id="colle-ok" disabled onclick="appliquerColle()">Enregistrer</button></div>`); document.getElementById('colle-z').focus(); }
+function apercuColle(){ const r=lireTableauColle(document.getElementById('colle-z').value), z=document.getElementById('colle-a'); _colle=r; document.getElementById('colle-ok').disabled=!r?.ok.length;
+  z.innerHTML=!r?'Je ne trouve pas la ligne des titres : elle doit contenir une colonne « Réf ».':!r.ok.length&&!r.non.length?'Rien de nouveau : tout est déjà dans l\'app.':`<b>${n(r.ok.reduce((t,x)=>t+Object.keys(x.v).length,0))} valeur(s) à enregistrer</b><div class="colle-l">${r.ok.map(({b,v})=>`<div>${escA(nomBij(b))} <span class="dim">${Object.entries(v).map(([k,x])=>{ const a=CHAMPS_TAB[k].lire(b); return `${CHAMPS_TAB[k].t} : ${a!=null?n(a)+' → ':''}${n(x)}`; }).join(' · ')}</span></div>`).join('')}</div>${r.non.length?`<p style="color:var(--orange)">Sans fiche dans l'app, à noter à la main : ${r.non.map(escA).join(', ')}</p>`:''}`; }
+async function appliquerColle(){ if(!_colle?.ok.length) return; document.getElementById('colle-ok').disabled=true; let k=0; for(const {b,v} of _colle.ok) for(const [c,x] of Object.entries(v)) if(await poserValeur(b,c,x)) k++; closeModal('m-colle'); toast(`${n(k)} valeur(s) enregistrée(s) ✓`,'ok'); renderBij(); if(document.getElementById('m-tab')?.classList.contains('on')) ouvrirTableau(); }
 function modalVolante(id, html){
   let ov=document.getElementById(id);
   if(!ov){ ov=document.createElement('div'); ov.id=id; ov.className='overlay'; ov.onclick=e=>bgClose(e,ov); document.body.appendChild(ov); }
@@ -8807,9 +8854,10 @@ function renderFichesWix(){
     return `<div class="wx-l" onclick="formFicheWix('${pr.cle}')">${ph?`<img src="${ph}" alt="">`:'<span class="bt-ph">💎</span>'}
       <div style="flex:1;min-width:0"><b>${escA(pr.nom)}</b> <span class="dim" style="font-size:11px">${pr.fiches.length>1?pr.fiches.length+' variantes · ':''}${st}</span>
         <div class="wx-barre"><span style="width:${pc}%"></span></div><div class="dim" style="font-size:11px">${ok}/${c.length} · manque : ${escA(c.filter(x=>!x[1]).map(x=>x[0]).slice(0,3).join(', ')||'rien 🎉')}</div></div>
-      <span class="btn btn-xs btn-ghost">✎ Fiche</span></div>`; };
+      <span class="wx-b">${FICHES_WIX[pr.cle]?.faitShopify?'':`<button type="button" class="btn btn-xs btn-p" onclick="event.stopPropagation();marquerFaitShopify('${pr.cle}',true)">✓ Déjà fait dans Shopify</button>`}<span class="btn btn-xs btn-ghost">✎ Fiche</span></span></div>`; };
+  const enShop=prods.filter(pr=>!FICHES_WIX[pr.cle]?.faitShopify&&pr.fiches.some(x=>x.shopify_variant_id));
   const nbOk=prods.filter(pr=>{ const f={...propositionWix(pr),...(FICHES_WIX[pr.cle]||{})}; return controlesWix(pr,f).every(x=>x[1]); }).length;
-  el.innerHTML=`<div class="info-box">Pour chaque produit, l'app prépare sa <b>fiche Shopify</b> (référencement Google) : nom, adresse, titre et description Google, description, texte des photos. Vérifie, puis <b>⬆ Envoyer à Shopify</b> : tout est rempli dans le produit. L'app reste la référence pour le <b>stock</b> (onglet 🔗).</div>
+  el.innerHTML=`${enShop.length?`<div class="card"><div class="card-bd bt-barre" style="margin:0"><span style="flex:1;min-width:220px"><b>Les textes de tes produits Shopify sont déjà écrits.</b> Marque-les comme faits : l'app ne te les demandera plus.</span><button class="btn btn-p" onclick="toutFaitShopify()">✓ Tout marquer comme fait (${n(enShop.length)})</button></div></div>`:''}<div class="info-box">Pour chaque produit, l'app prépare sa <b>fiche Shopify</b> (référencement Google) : nom, adresse, titre et description Google, description, texte des photos. Vérifie, puis <b>⬆ Envoyer à Shopify</b> : tout est rempli dans le produit. L'app reste la référence pour le <b>stock</b> (onglet 🔗).</div>
     <div class="card" style="margin-bottom:10px"><div class="card-bd" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label style="font-size:13px">Adresse de ta page « Personnaliser » (configurateur)</label>
       <input id="page-perso" style="flex:1;min-width:220px" placeholder="https://ton-domaine.fr/pages/personnaliser" value="${escA(PAGE_PERSO||'')}">
       <button class="btn btn-xs" onclick="PAGE_PERSO=document.getElementById('page-perso').value.trim();sbUpsertConfig('boutique_page_perso',PAGE_PERSO).then(()=>toast('Adresse enregistrée : les liens 🔗 des idées pointent vers ta boutique','ok'))">Enregistrer</button></div></div>
@@ -8847,6 +8895,7 @@ function compteursWix(){ document.querySelectorAll('#m-wix .wx-n').forEach(s=>{ 
 const CHAMPS_WIX=['nom','slug','titre','meta','description','alt','motscles','dimensions','prix','entretien','url'];
 function copierFicheWix(){ copierTexte(CHAMPS_WIX.map(k=>{ const v=document.getElementById('wx-'+k)?.value||''; return v?document.querySelector(`#wx-${k}`).closest('.fg').querySelector('label').childNodes[0].textContent.trim()+' :\n'+v:''; }).filter(Boolean).join('\n\n')); }
 // les textes de ce produit sont gérés dans Shopify : la fiche est comptée comme terminée, rien n'est envoyé
+async function toutFaitShopify(){ const l=produitsBoutique(BIJS.filter(venduEnLigne)).filter(pr=>!FICHES_WIX[pr.cle]?.faitShopify&&pr.fiches.some(x=>x.shopify_variant_id)); l.forEach(pr=>FICHES_WIX[pr.cle]={...(FICHES_WIX[pr.cle]||{}),faitShopify:true,maj:new Date().toISOString()}); await sbUpsertConfig('fiches_wix',FICHES_WIX); renderFichesWix(); toast(`${n(l.length)} produit(s) marqués comme faits ✓`,'ok'); }
 async function marquerFaitShopify(cle, oui){ FICHES_WIX[cle]={...(FICHES_WIX[cle]||{}), faitShopify:oui, maj:new Date().toISOString()}; await sbUpsertConfig('fiches_wix', FICHES_WIX); closeModal('m-wix'); renderFichesWix(); toast(oui?'Noté : textes faits dans Shopify ✓':'Fiche à préparer dans l\'app','ok'); }
 async function enregistrerFicheWix(cle, envoyer){
   if(envoyer){ const p0=produitsBoutique(BIJS.filter(venduEnLigne)).find(x=>x.cle===cle), ids=[...new Set((p0?.fiches||[]).map(x=>x.shopify_product_id).filter(Boolean))];
@@ -8863,16 +8912,16 @@ async function enregistrerFicheWix(cle, envoyer){
   FICHES_WIX[cle]=f; await sbUpsertConfig('fiches_wix', FICHES_WIX); closeModal('m-wix'); renderFichesWix(); if(!envoyer) toast('Fiche enregistrée ✓','ok');
 }
 // fiches de référencement pas encore complètes et envoyées (feuille de route)
-function seoManque(){ try{ return produitsBoutique(BIJS.filter(venduEnLigne)).filter(pr=>{ const f={...propositionWix(pr),...(FICHES_WIX[pr.cle]||{})}; return !controlesWix(pr,f).every(x=>x[1]); }).length; }catch(e){ return 0; } }
+function seoManque(){ try{ return produitsBoutique(BIJS.filter(venduEnLigne)).filter(pr=>{ const f={...propositionWix(pr),...(FICHES_WIX[pr.cle]||{})}; return !f.faitShopify&&!controlesWix(pr,f).every(x=>x[1]); }).length; }catch(e){ return 0; } }
 // Références (SKU) des articles de la boutique, et comment chacun est vendu ; relues dans Shopify dès que la boutique répond
-const SKU_BOUTIQUE=[['BIJ-035','Petite sardine','stock'],['BIJ-036','Petit anchois','stock'],['BIJ-003','Petite arête','stock'],['BIJ-020','Breloque argile · Citron','commande'],['BIJ-033','Breloque argile · Tomate','commande'],['BIJ-034','Breloque argile · Myrtille','commande'],
-  ['COMP-007','Breloque chainmail · Croix','commande'],['BIJ-093','Breloque chainmail · Mini fleur','commande'],['BIJ-055','Breloque mini chain · Fleur','commande'],['BIJ-056','Breloque mini chain · Alternative','commande'],['BIJ-083','Breloque mini chain · Mini fleur','commande'],
+const SKU_BOUTIQUE=[['BIJ-035','Petite sardine','stock'],['BIJ-036','Petit anchois','stock'],['BIJ-003','Petite arête','stock'],['BIJ-032','Breloque argile · Citron','commande'],['BIJ-033','Breloque argile · Tomate','commande'],['BIJ-034','Breloque argile · Myrtille','commande'],
+  ['BIJ-026','Breloque chainmail · Croix','commande'],['BIJ-093','Breloque chainmail · Mini fleur','commande'],['BIJ-055','Breloque mini chain · Fleur','commande'],['BIJ-056','Breloque mini chain · Alternative','commande'],['BIJ-083','Breloque mini chain · Mini fleur','commande'],
   ['COMP-023','Breloque perle de culture','commande'],['FR002','Rond Bundle','stock'],['FM001','Mousqueton porte-clés','stock'],['COMP-008','Supplément perle de culture','supplement'],['PE001','Supplément étoile nacre','supplement'],['PE002','Supplément étoile métal','supplement'],['PE003','Supplément étoile pétrole','supplement'],
   ['BIJ-053','Bundle Sardine au citron','stock'],['BIJ-091','Bundle Anchois à la tomate','stock'],['BIJ-017','Bundle Mix & Match','stock'],['BIJ-009','Boucle d\'oreille croix, à l\'unité','stock'],['BIJ-051','Boucle d\'oreille perle de culture, à l\'unité','stock'],['BIJ-037','Boucles d\'oreilles, paire double croix','stock'],['BO-003','Boucles d\'oreilles, croix et perle de culture','stock']];
 // article Shopify → fiche choisie à la main quand la référence n'est pas la même (config « sku_fiches » = { SKU: id de fiche })
 let SKU_FICHES={};
 // lots proposés : pièces (références) et attache, à vérifier avant d'enregistrer
-const LOTS_PROPOSES={'BIJ-053':{nom:'Bundle Sardine au citron',pv:50,pieces:[{ref:'BIJ-035'},{ref:'BIJ-003',version:'sardine'},{ref:'BIJ-020'}],mats:['FR002']},'BIJ-091':{nom:'Bundle Anchois à la tomate',pv:50,pieces:[{ref:'BIJ-036'},{ref:'BIJ-003',version:'anchois'},{ref:'BIJ-033'}],mats:['FR002']},'BO-003':{nom:'Boucles d\'oreilles, croix et perle de culture',pv:21,pieces:[{ref:'BIJ-009'},{ref:'BIJ-051'}],mats:[]},'BIJ-017':{nom:'Bundle Mix & Match',pv:37,pieces:[{ref:'BIJ-003'},{ref:'COMP-007'},{mot:/lettre/,pref:/bona|nodi/,nom:'breloque lettres'},{mot:/cadre|\bc(oe| )ur\b/,pref:/cadre|photo/,nom:'breloque cœur cadre photo'}],mats:['FM001']}};
+const LOTS_PROPOSES={'BIJ-053':{nom:'Bundle Sardine au citron',pv:50,pieces:[{ref:'BIJ-035'},{ref:'BIJ-003',version:'sardine'},{mot:/citron/,pref:/argile/,nom:'breloque citron'}],mats:['FR002']},'BIJ-091':{nom:'Bundle Anchois à la tomate',pv:50,pieces:[{ref:'BIJ-036'},{ref:'BIJ-003',version:'anchois'},{ref:'BIJ-033'}],mats:['FR002']},'BO-003':{nom:'Boucles d\'oreilles, croix et perle de culture',pv:21,pieces:[{ref:'BIJ-009'},{ref:'BIJ-051'}],mats:[]},'BIJ-017':{nom:'Bundle Mix & Match',pv:37,pieces:[{ref:'BIJ-003'},{ref:'COMP-007'},{mot:/lettre/,pref:/bona|nodi/,nom:'breloque lettres'},{mot:/cadre|\bc(oe| )ur\b/,pref:/cadre|photo/,nom:'breloque cœur cadre photo'}],mats:['FM001']}};
 // la fiche de l'app qui correspond à une pièce attendue ; « version » : l'arête assortie au poisson (par son nom)
 function pieceProposee(d){
   const t=b=>cleNom(b.nom+' '+(b.variante||''));
@@ -8917,6 +8966,13 @@ function ecartsBoutique(){
   return out;
 }
 const lienVariante = x => `https://admin.shopify.com/store/h5gypf-w1/products/${String(x.v.pid||'').split('/').pop()}/variants/${String(x.v.id).split('/').pop()}`;
+// liens 3D (page Références) qui pointent encore vers une autre fiche que celle vendue
+const LIENS_A_SUIVRE=[['#AG-ex01',/argile.*citron/],['#AG-ex02',/argile.*tomate/],['#AG-ex03',/argile.*myrtille/],['#CM-ex01',/chainmail croix/],['forme:croix',/chainmail croix/]];
+let LIENS_LUS=false;
+async function lireLiens3D(){ const {data,error}=await SB.from('config').select('value').eq('key','configurateur_liens').maybeSingle(); if(error) throw error; let v=data?.value; if(typeof v==='string') v=JSON.parse(v); return v&&typeof v==='object'?v:{}; }
+function ecartsLiens3D(){ if(!LIENS_LUS) return []; const A=articlesBoutique().filter(a=>a.variante&&!/bundle|boucle/.test(cleNom(a.titre))); return LIENS_A_SUIVRE.map(([k,re])=>{ const a=A.find(x=>re.test(cleNom(x.titre))), b=a&&ficheArticle(a), act=LIENS_3D[k]; return b?.ref&&act&&cleSkuB(act)!==cleSkuB(b.ref)?{k,act,ref:b.ref,titre:a.titre}:null; }).filter(Boolean); }
+async function corrigerLiens3D(){ try{ const l=ecartsLiens3D(), li=await lireLiens3D(); l.forEach(x=>li[x.k]=x.ref); if(await sbUpsertConfig('configurateur_liens',li)===false) return; LIENS_3D=li; toast('Liens 3D corrigés ✓','ok'); renderBoutique(); }catch(e){ toast('Liens non corrigés : '+e.message,'err'); } }
+function carteLiens3D(){ const l=ecartsLiens3D(); return l.length?`<div class="card"><div class="card-hd"><h2>🧊 Liens 3D à mettre à jour</h2></div><div class="card-bd">${l.map(x=>`<div class="ec-l"><div><b>${escA(x.titre)}</b><span class="dim">La 3D utilise ${escA(x.act)}, ta fiche vendue est ${escA(x.ref)}</span></div></div>`).join('')}<div style="text-align:right;margin-top:10px"><button class="btn btn-p" onclick="corrigerLiens3D()">Relier la 3D aux bonnes fiches</button></div></div></div>`:''; }
 function carteEcarts(){ const l=ecartsBoutique(), dif=new Set(l.filter(x=>x.b).map(x=>x.b.id)); validerSynchro(BIJS.filter(b=>b.shopify_variant_id&&!dif.has(b.id)&&SHOPIFY.produits)); const a=l.filter(x=>!vuEcart(x)), rep=l.filter(x=>vuEcart(x)?.choix==='app'&&['prix','sku'].includes(x.champ)), f=(x,v)=>x.euro?eur(v):escA(String(typeof v==='number'?n(v):v)); if(!SHOPIFY.etat?.configure) return '';
   return `<div class="card"><div class="card-hd"><h2>⚖️ Différences entre l'app et Shopify</h2></div><div class="card-bd"><p class="dim" style="font-size:12.5px;margin:0 0 8px">${a.length?`<b>${n(a.length)}</b> à valider. Choisis ce qui prime pour chaque ligne : rien ne change avant.`:'✅ Aucune différence à valider.'}</p>
     ${a.map(x=>`<div class="ec-l"><div><b>${escA(x.a.titre)}</b><span class="dim">${escA(x.lib)}${x.b&&x.champ!=='lien'?' · fiche '+escA(nomBij(x.b)):''}</span></div>${x.seul?`<div class="ec-c"><span>${escA(x.champ==='lien'?'Cet article n\'existe plus dans Shopify':'Aucune fiche de ton app ne correspond ('+x.shop+')')}</span>${x.champ==='lien'?`<button type="button" class="btn btn-xs btn-p" onclick="lierShopify('${x.b.id}','')">Détacher la fiche</button>`:`<button type="button" class="btn btn-xs btn-p" onclick="choisirPourSku('${escA(x.a.sku)}')">Choisir la fiche</button>`}</div>`
@@ -9037,9 +9093,9 @@ async function renderBoutique(force){
   const barre=`<div class="bt-barre"><span class="bt-ok">●</span><span>Reliée à <b>${escA(SHOPIFY.etat.boutique)}</b></span><span style="flex:1"></span>
       <button class="btn btn-sm ${nbAEnvoyer?'btn-p':'btn-ghost'}" onclick="envoyerToutStock()">${nbAEnvoyer?`Envoyer le stock (${nbAEnvoyer})`:'Stock à jour ✓'}</button>
       <button class="btn btn-sm btn-ghost" onclick="renderBoutique(true)" title="Relire les produits Shopify">↻ Actualiser</button></div>`;
-  if(vue==='valider'){ el.innerHTML=barre+carteEcarts()+carteVerifBoutique(); return; }
+  if(vue==='valider'){ el.innerHTML=barre+carteEcarts()+carteLiens3D()+carteVerifBoutique(); if(!LIENS_LUS) lireLiens3D().then(l=>{ LIENS_3D=l; LIENS_LUS=true; if(vueBt()==='valider'&&voletVisible('boutique')) renderBoutique(); }).catch(()=>{}); return; }
   const q=cleNom(BT_Q), prods=produitsBoutique(crea).filter(pr=>!q||cleNom(pr.nom+' '+pr.fiches.map(x=>(x.variante||'')+' '+(x.ref||'')).join(' ')).includes(q));
-  el.innerHTML=barre+`<div class="card"><div class="card-bd"><div class="bt-outils"><input id="bt-q" type="search" placeholder="🔍 Article, variante, référence…" value="${escA(BT_Q)}" oninput="BT_Q=this.value;clearTimeout(renderBoutique.t);renderBoutique.t=setTimeout(()=>renderBoutique(),200)"><span class="dim">${relies.length} reliée${relies.length>1?'s':''} sur ${crea.length}</span></div>
+  el.innerHTML=barre+`<div class="card"><div class="card-bd"><div class="bt-outils"><input id="bt-q" type="search" placeholder="🔍 Article, variante, référence…" value="${escA(BT_Q)}" oninput="BT_Q=this.value;clearTimeout(renderBoutique.t);renderBoutique.t=setTimeout(()=>renderBoutique(),200)"><span class="dim">${relies.length} reliée${relies.length>1?'s':''} sur ${crea.length}</span><button class="btn btn-sm btn-ghost" onclick="ouvrirTableau()">▦ Tableau</button></div>
     <details class="bt-aide" data-k="bt-aide"><summary>Comment ça marche</summary><p><b>📦 Pièces prêtes</b> : la quantité en ligne vient des pièces notées « Boutique en ligne » dans Productions, et la vente s'arrête à 0.<br><b>🔨 À la commande</b> et <b>🎨 Sur mesure</b> : toujours achetables, chaque commande crée une production « en cours » qui réserve les matériaux.<br>Une fois le stock d'un article validé dans « À valider », il part tout seul à chaque mise en vente, vente ou suppression.</p></details>
     ${prods.map(pr=>pr.fiches.length===1?ligneB(pr.fiches[0],b0=>b0.nom+(b0.variante?' · '+b0.variante:''),true):enteteGroupeB(pr)+pr.fiches.map(x=>ligneB(x,x0=>pr.o.valeurs(x0).join(' · '),false)).join('')+'</div>').join('')||`<div class="empty"><p>${q?'Aucun article ne correspond.':'Aucune création à vendre.'}</p></div>`}</div></div>`;
   const champ=document.getElementById('bt-q'); if(champ&&BT_Q&&document.activeElement===document.body){ champ.focus(); champ.setSelectionRange(BT_Q.length,BT_Q.length); }
