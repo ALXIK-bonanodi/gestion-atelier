@@ -184,6 +184,13 @@ aside.panneau, .contenu, #facile { grid-template-columns: minmax(0, 1fr); }
 .f-zr { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; } .f-zr select { min-height: 42px; } .f-nz { margin-top: 8px; flex-wrap: nowrap; } .f-nz input { flex: 1; min-width: 0; min-height: 42px; }
 .f-nom { display: flex; gap: 6px; } .f-nom input { flex: 1; min-width: 0; min-height: 40px; font-weight: 700; } .f-nom .btn { min-width: 42px; }
 .f-zl { display: flex; gap: 10px; align-items: center; } .f-zl i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); } .f-zl span { flex: 1; } .f-zl small { display: block; color: var(--muted); }
+body.facile .outils { max-width: calc(100% - 24px); }
+.f-choixz { display: flex; flex-wrap: wrap; gap: 6px; } .f-choixz button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.f-choixz button[aria-pressed=true] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); } .f-choixz i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0,0,0,.3); }
+.f-perles { display: flex; gap: 2px; overflow-x: auto; padding: 10px 6px 4px; margin-top: 8px; background: var(--sunk); border-radius: 12px; align-items: stretch; } .f-perles.repos { opacity: .75; }
+.f-pr { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; } .f-pr > span { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.f-pr span button { width: 28px; height: 28px; border-radius: 9px; border: 1px solid rgba(0,0,0,.3); padding: 0; cursor: pointer; } .f-pr span button.p { box-shadow: inset 0 0 0 2px #fff, 0 0 0 1.5px var(--accent); } .f-pr i.oeil { width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle, #d6d8dd 0 28%, #1c1a1f 32%); }
+.f-pt { width: 28px; min-height: 30px; border: 0; background: none; color: var(--muted); font: 700 12px var(--f-mono); cursor: pointer; text-decoration: underline; }
 .f-recap { margin: 12px 0; padding-left: 18px; font-size: 14px; } .f-recap .att { color: var(--danger); }
 .f-nav { display: flex; justify-content: space-between; gap: 8px; }
 .departs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -628,7 +635,7 @@ import {
   FERMOIRS_DEMO, chargerFermoirsBoutique, prixConfiguration,
   genArete, PATRON_TETE_ARETE, estAccroche, modeleAreteDemo, modeleLettresDemo, modeleArgileDemo, modeleChainmailDemo, modelePerleCultureDemo, modeleChaineSacDemo, chargerModeleBoutique, listerModelesBoutique, enregistrerModeleBoutique,
 } from './bead-core.js?v=36669937';
-import { installerAssistant } from './assistant-perles.js?v=193a88da';
+import { installerAssistant } from './assistant-perles.js?v=b2ffa9d2';
 const raisonConnexion = e => /invalid login/i.test(e.message) ? 'e-mail ou mot de passe incorrect'
   : /not confirmed/i.test(e.message) ? 'adresse e-mail pas encore confirmée (Supabase › Authentication › Users)'
   : e.message;
@@ -746,6 +753,7 @@ let peint = false, depart = null;
 function appliquer(idx) {
   const e = scene.plates[idx]; if (!e || e.gi < 0) return false;
   const b = e.b;
+  if (document.body.classList.contains('facile')) return assistant.peindrePerle(modele.groupes[e.gi], b);
   switch (outil) {
     case 'zone':
       if (!zoneActive) { toast('Crée d\'abord une zone'); return false; }
@@ -795,7 +803,7 @@ vue.addEventListener('pointermove', e => {
   } else $('#survol').textContent = 'Survole une perle';
 });
 vue.addEventListener('pointerup', e => {
-  if (peint) { peint = false; enregistrer({ geometrie: true }); afficherZones(); afficherGroupes(); return; }
+  if (peint) { peint = false; enregistrer({ geometrie: true }); afficherZones(); afficherGroupes(); if (document.body.classList.contains('facile')) assistant.perlesPeintes(); return; }
   if (outil === 'orbite' && depart && Math.hypot(e.clientX - depart.x, e.clientY - depart.y) < 5) {
     const idx = scene.pointer(e.clientX, e.clientY);
     if (idx >= 0) activerGroupe(scene.plates[idx].gi, true);
@@ -1585,7 +1593,7 @@ function panneau(p) { $$('[data-panneau]').forEach(x => x.hidden = x.dataset.pan
 const memoMode = v => ecrire('bn-perles-mode', v);
 function modeSimple() { if (!document.body.classList.contains('facile')) { choisirOutil('orbite'); if (scene.vueZones) $('#btVueZones').click(); } document.body.classList.add('facile'); memoMode('simple'); $('#btModeSimple').hidden = true; $('#btModeAvance').hidden = false; panneau('facile'); }
 function modeAvance(o) { document.body.classList.remove('facile'); memoMode('avance'); $('#btModeSimple').hidden = false; $('#btModeAvance').hidden = true; allerOnglet(o || 'groupes'); }
-const assistant = installerAssistant({ $, esc, modele: () => modele, catalogue: () => catalogue, fermoirs: () => fermoirs, fond: fondEchantillon, memoriser, nommer, slugLibre, toast,
+const assistant = installerAssistant({ $, esc, peindre: (on, z) => { if (!document.body.classList.contains('facile')) return; if (z) zoneActive = z; choisirOutil(on ? 'zone' : 'orbite'); }, modele: () => modele, catalogue: () => catalogue, fermoirs: () => fermoirs, fond: fondEchantillon, memoriser, nommer, slugLibre, toast,
   enregistrer: o => { enregistrer(o); afficherGroupes(); afficherZones(); majPastilles(); }, changerModele: chargerModele, simple: modeSimple, avance: modeAvance, session: () => !!sbSession,
   publier: pub => $(pub ? '#btHautPublier' : '#btHautBrouillon').click() });
 $('[data-accueil-f]').addEventListener('click', () => panneau('accueil'));
