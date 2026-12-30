@@ -1266,9 +1266,14 @@ $('#btTelecharger').addEventListener('click', () => {
   a.download = slug(modele.nom || 'modele') + '.json'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
+// un nouveau modèle remplacé avant d'être enregistré reste sur cet appareil : « Tes modèles » le propose
+const CLE_GARDES = 'bn-perles-gardes', gardes = () => { const l = lire(CLE_GARDES, []); return Array.isArray(l) ? l : []; };
+function garderNonEnregistre() { if (!NOUVEAU || !modele?.groupes?.length) return; const l = [{ nom: modele.nom || 'Sans nom', le: Date.now(), modele }, ...gardes().filter(x => x.nom !== modele.nom)].slice(0, 6); try { localStorage.setItem(CLE_GARDES, JSON.stringify(l)); } catch {} }
+const htmlGardes = () => { const l = [...(NOUVEAU && modele?.groupes?.length ? [{ nom: modele.nom || 'Sans nom', le: 0 }] : []), ...gardes()]; return l.length ? '<p class="note">Pas encore enregistrés, gardés sur cet appareil :</p>' + l.map((x, i) => `<div class="carte-m"><span><b>${esc(x.nom)}</b><small>⚠ pas enregistré${x.le ? ' · ' + new Date(x.le).toLocaleDateString('fr-FR') : ' · ouvert en ce moment'}</small></span><button class="btn prim" data-garde="${x.le}">Reprendre</button></div>`).join('') : ''; };
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-garde]'); if (!b) return; const le = +b.dataset.garde; if (le) { const x = gardes().find(y => y.le === le); if (!x) return; ecrire(CLE_GARDES, gardes().filter(y => y.le !== le)); chargerModele(x.modele, { nouveau: true }); } modeSimple(); assistant.aller(3); });
 function chargerModele(m, { nouveau = false } = {}) {
   if (!m || !Array.isArray(m.groupes) || !Array.isArray(m.zones)) return toast('Ce fichier n\'est pas un modèle de perles');
-  memoriser(); modele = m; gActif = 0; zoneActive = m.zones[0]?.id || null;
+  garderNonEnregistre(); memoriser(); modele = m; gActif = 0; zoneActive = m.zones[0]?.id || null;
   scene.definirModele(modele, { cadrer: true }); ecrire(CLE_MODELE, modele); toutAfficher(); toast('Modèle chargé');
   // l'identifiant de publication suit le modèle chargé (sinon on écraserait le modèle précédent)
   const champSlug = document.querySelector('#sbSlug');
@@ -1509,7 +1514,7 @@ async function enregistrerBoutique(publie) {
   try {
     await enregistrerModeleBoutique(sb, { slug: sl, modele, publie, bij_id: $('#sbBijou').value.trim() || null });
     NOUVEAU = false; try { localStorage.setItem('bn-perles-nouveau', ''); } catch {} ecrire(CLE_MODELE, modele);
-    toast(publie ? 'En ligne ✓' : 'Brouillon enregistré ✓'); listerBoutique(); listerAccueil();
+    ecrire(CLE_GARDES, gardes().filter(x => x.nom !== modele.nom)); toast(publie ? 'En ligne ✓' : 'Brouillon enregistré ✓ Tu le retrouves dans « Tes modèles »'); listerBoutique(); listerAccueil();
     if (window.parent !== window) window.parent.postMessage({ type: 'bona-nodi:modele', slug: sl, publie }, location.origin);   // l'app relit ses listes et son aperçu
     return true;
   } catch (e) {
@@ -1574,10 +1579,10 @@ async function ouvrirSlug(sl, copie = false) {
   catch (e) { toast('Ouverture impossible : ' + e.message); }
 }
 async function listerAccueil() {
-  if (!sb || !sbSession) { $('#listeAccueil').innerHTML = `<p class="note">${sb ? 'Connecte-toi (étape Enregistrer) pour voir tes modèles.' : 'Boutique non reliée : le modèle est gardé sur cet appareil.'}</p>`; return; }
+  if (!sb || !sbSession) { $('#listeAccueil').innerHTML = htmlGardes() + `<p class="note">${sb ? 'Connecte-toi (étape Enregistrer) pour voir tes modèles.' : 'Boutique non reliée : le modèle est gardé sur cet appareil.'}</p>`; return; }
   try {
     modelesConnus = await listerModelesBoutique(sb);
-    $('#listeAccueil').innerHTML = modelesConnus.map(m => `<div class="carte-m" data-slug="${esc(m.slug)}"><span><b>${esc(m.nom)}</b><small>${m.publie ? '● en ligne' : '○ brouillon'}</small></span>
+    $('#listeAccueil').innerHTML = htmlGardes() + [...modelesConnus].sort((a, b) => !!a.publie - !!b.publie).map(m => `<div class="carte-m" data-slug="${esc(m.slug)}"><span><b>${esc(m.nom)}</b><small>${m.publie ? '● en ligne' : '○ brouillon'}</small></span>
       <button class="btn" data-copier-acc>Copier</button><button class="btn prim" data-ouvrir-acc>Modifier</button></div>`).join('') || '<p class="note">Aucun modèle enregistré pour l\'instant.</p>';
     $$('#listeAccueil [data-ouvrir-acc], #listeAccueil [data-copier-acc]').forEach(b => b.addEventListener('click', () => ouvrirSlug(b.closest('[data-slug]').dataset.slug, 'copierAcc' in b.dataset)));
     majEtatModele();
