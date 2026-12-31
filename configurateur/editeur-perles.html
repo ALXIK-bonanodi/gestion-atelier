@@ -201,6 +201,26 @@ body.facile .outils { max-width: calc(100% - 24px); }
 .carte-m { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
 .carte-m b { display: block; } .carte-m small { color: var(--muted); font-size: 12.5px; }
 
+/* éditeur simple : le patron a de la place, la 3D reste à côté */
+@media (min-width: 821px) { body.facile main { grid-template-columns: minmax(0, 1fr) clamp(400px, 48%, 620px); } }
+.sous-t { font: 700 13px var(--f-body); color: var(--muted); margin: 14px 0 6px; } .departs.trois { grid-template-columns: repeat(3, 1fr); } #nvNom { min-height: 42px; }
+.f-choixz { margin-top: 10px; } .blocs { display: flex; gap: 6px; flex-wrap: wrap; } #facile { gap: 14px; } .contenu > #facile { align-content: start; }
+.blocs button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 700; cursor: pointer; } .blocs [aria-selected=true] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.seg { display: flex; padding: 3px; gap: 3px; background: var(--sunk); border-radius: 12px; } .seg button { flex: 1; min-height: 42px; border: 0; border-radius: 9px; background: none; font-weight: 700; cursor: pointer; color: var(--muted); } .seg [aria-pressed=true] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px #0002; }
+.seg.petit { margin: 10px 0; } .seg.petit button { min-height: 36px; font-size: 13px; } #facile .note { margin: 8px 0; }
+.pt { display: flex; overflow-x: auto; padding: 8px 6px 4px; background: var(--sunk); border-radius: 12px; gap: 1px; } .pt::before, .pt::after { content: ''; margin: auto; }
+.pt-c { flex: none; display: grid; grid-template-rows: 1fr auto 1fr auto; justify-items: center; gap: 2px; padding: 3px 1px; border-radius: 9px; } .pt-c.on { background: var(--surface); box-shadow: 0 0 0 2px var(--accent); }
+.pt-c span { display: flex; flex-direction: column; align-items: center; gap: 2px; } .pt-c .h { justify-content: flex-end; } .pt-c .m { justify-content: center; min-height: var(--p); }
+.pt-c span button, .pt-c span i { width: var(--p); height: var(--p); border-radius: 32%; border: 1px solid rgba(0,0,0,.28); padding: 0; cursor: pointer; flex: none; } .pt-c.b i { cursor: default; }
+.pt-c span button.x { border: 1.5px dashed var(--muted); background: none; color: var(--muted); font: 700 14px/1 var(--f-body); opacity: .55; } .pt-c span button.x:hover, .pt-c.on button.x { opacity: 1; }
+.pt:not(.peint) .pt-c span button:not(.x):not(.oeil):hover { outline: 2px solid var(--danger); } .pt.peint button { touch-action: pan-x; } .pt.peint span button:hover { outline: 2px solid var(--accent); } .pt { user-select: none; }
+.pt-c span button.p { box-shadow: inset 0 0 0 2px #fff, 0 0 0 1.5px var(--accent); } .pt-c span button.oeil { border-radius: 50%; background: radial-gradient(circle, #d6d8dd 0 28%, #1c1a1f 32%); }
+.pt-c .nr { width: 100%; min-height: 30px; border: 0; background: none; font: 700 12px var(--f-mono); color: var(--muted); cursor: pointer; padding: 0; } .pt-c.on .nr { color: var(--fg); } .pt-c small { font: 10.5px var(--f-mono); color: var(--muted); align-self: center; }
+.rang-a { display: flex; flex-wrap: wrap; gap: 6px; } .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; } .f-pas.mini { flex-wrap: wrap; } .f-pas.mini > span { flex: 1 1 100%; font-size: 13px; color: var(--muted); }
+.zn { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; } .zn button { display: flex; gap: 9px; align-items: center; min-height: 48px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); text-align: left; cursor: pointer; } .zn [aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.zn i { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); flex: none; } .zn small { display: block; color: var(--muted); font-size: 12px; }
+.pal { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; } .pal button { display: grid; justify-items: center; gap: 4px; padding: 6px 2px; border: 1px solid transparent; border-radius: 10px; background: none; cursor: pointer; } .pal i { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); } .pal small { font-size: 11.5px; line-height: 1.2; color: var(--muted); text-align: center; } .pal [aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); } .pal [aria-pressed=true] small { color: var(--fg); font-weight: 700; }
+.fp { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); text-align: left; cursor: pointer; } .fp.ok { cursor: default; background: var(--accent-soft); flex-wrap: wrap; } .fp span { flex: 1; min-width: 0; } .fp small { display: block; color: var(--muted); } .fp em { font-style: normal; font-weight: 700; color: var(--accent); } #fCherche { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 0 12px; }
 @media (max-width: 820px) {
   main { grid-template-columns: 1fr; grid-template-rows: 52vh auto; overflow: auto; }
   .app { height: auto; min-height: 100%; }
@@ -246,6 +266,7 @@ body.facile .outils { max-width: calc(100% - 24px); }
         <button class="puce" id="btVueZones" aria-pressed="false">Vue zones</button>
         <button class="puce" id="btAnnuler">Annuler</button>
         <button class="puce" id="btCadrer">Recadrer</button>
+        <button class="puce" id="btNouveau" type="button">＋ Nouveau modèle</button>
       </div>
       <div class="info-bas"><span id="survol">Survole une perle</span><span id="aideOutil">Glisse pour tourner · pince pour zoomer</span></div>
     </div>
@@ -271,16 +292,22 @@ body.facile .outils { max-width: calc(100% - 24px); }
         <!-- ACCUEIL : ouvrir un modèle, en commencer un, composer une chaîne -->
         <div data-panneau="accueil" class="pile" style="gap:22px">
           <section id="secNouveau">
-            <h2>＋ Nouveau modèle<span class="aide">Un modèle complet, déjà réglé : tu n'as plus qu'à changer son patron et ses couleurs.</span></h2>
+            <h2>＋ Nouveau modèle<span class="aide">Rien n'est remplacé : le modèle ouvert en ce moment reste gardé.</span></h2>
+            <input type="text" id="nvNom" placeholder="Nom du nouveau modèle (facultatif)" aria-label="Nom du nouveau modèle">
+            <h3 class="sous-t">Partir d'un modèle vierge</h3>
             <div class="departs">
-              <button class="carte-acc" type="button" data-nouveau="poisson"><b>🐟 Un poisson</b><span>Flancs doublés, yeux, queue</span></button>
-              <button class="carte-acc" type="button" data-nouveau="grand"><b>🐋 Un grand poisson</b><span>Zone tête, milieu à 2 perles</span></button>
-              <button class="carte-acc" type="button" data-nouveau="arete"><b>🦴 Une arête</b><span>Tête, arêtes, queue</span></button>
+              <button class="carte-acc" type="button" data-nouveau="vierge-poisson"><b>🐟 Poisson vierge</b><span>Petit, tout blanc, à construire</span></button>
+              <button class="carte-acc" type="button" data-nouveau="vierge-arete"><b>🦴 Arête vierge</b><span>Petite tête, tout blanc</span></button>
             </div>
-            <p class="note" style="margin:8px 0 0">Ou touche « Copier » sur un de tes modèles pour en faire une variante.</p>
+            <h3 class="sous-t">Ou d'un modèle déjà réglé</h3>
+            <div class="departs trois">
+              <button class="carte-acc" type="button" data-nouveau="poisson"><b>Petit poisson</b></button>
+              <button class="carte-acc" type="button" data-nouveau="grand"><b>Grand poisson</b></button>
+              <button class="carte-acc" type="button" data-nouveau="arete"><b>Arête</b></button>
+            </div>
           </section>
           <section id="secMesModeles">
-            <h2>Tes modèles</h2>
+            <h2>Tes modèles<span class="aide">« Modifier » change ce modèle. « Copier » en crée un autre.</span></h2>
             <div class="liste" id="listeAccueil"><p class="note">Connexion…</p></div>
           </section>
           <details class="avance"><summary>Autres départs et mode avancé</summary>
@@ -637,9 +664,9 @@ import {
   genPoisson, lireRangsPoisson, ecrireRangsPoisson, zonerPoisson, METAUX, TYPES_ACCESSOIRES,
   couleursProposees, chargerCatalogueBoutique, affinerCouleursDepuisPhotos, resoudreDefauts, TAILLES_MOUSQUETON,
   FERMOIRS_DEMO, chargerFermoirsBoutique, prixConfiguration,
-  genArete, PATRON_TETE_ARETE, estAccroche, modeleAreteDemo, modeleLettresDemo, modeleArgileDemo, modeleChainmailDemo, modelePerleCultureDemo, modeleChaineSacDemo, chargerModeleBoutique, listerModelesBoutique, enregistrerModeleBoutique,
+  genArete, PATRON_TETE_ARETE, estAccroche, modeleAreteDemo, modeleLettresDemo, modeleArgileDemo, modeleChainmailDemo, modelePerleCultureDemo, modeleChaineSacDemo, chargerModeleBoutique, listerModelesBoutique, enregistrerModeleBoutique, chargerLiens, enregistrerLiens
 } from './bead-core.js?v=88c475d8';
-import { installerAssistant } from './assistant-perles.js?v=5f13e388';
+import { installerAssistant } from './assistant-perles.js?v=941ca75c';
 const raisonConnexion = e => /invalid login/i.test(e.message) ? 'e-mail ou mot de passe incorrect'
   : /not confirmed/i.test(e.message) ? 'adresse e-mail pas encore confirmée (Supabase › Authentication › Users)'
   : e.message;
@@ -687,7 +714,7 @@ function majCompteur() {
 }
 function fondEchantillon(c) {
   if (!c) return '#bbb';
-  if (c.texture || c.swatch) return `center/cover url("${c.texture || c.swatch}")`;
+  if (c.texture || c.swatch) return `center/cover url('${String(c.texture || c.swatch).replace(/['"()\\\s]/g, x => "%" + x.charCodeAt(0).toString(16))}') ${c.hex || "#ccc"}`;
   switch (c.finition) {
     case 'metallique': return `linear-gradient(135deg, #fff8 0%, ${c.hex} 35%, ${c.hex} 60%, #0004 100%)`;
     case 'irise': return `conic-gradient(from 40deg, ${c.hex}, #7fd6c9, ${c.hex}, #d68fd0, ${c.hex})`;
@@ -1273,7 +1300,7 @@ const CLE_GARDES = 'bn-perles-gardes', gardes = () => { const l = lire(CLE_GARDE
 function garderNonEnregistre() { if (!NOUVEAU || !modele?.groupes?.length) return; const l = [{ nom: modele.nom || 'Sans nom', le: Date.now(), modele }, ...gardes().filter(x => x.nom !== modele.nom)].slice(0, 6); try { localStorage.setItem(CLE_GARDES, JSON.stringify(l)); } catch {} }
 const htmlGardes = () => { const l = [...(NOUVEAU && modele?.groupes?.length ? [{ nom: modele.nom || 'Sans nom', le: 0 }] : []), ...gardes()]; return l.length ? '<p class="note">Pas encore enregistrés, gardés sur cet appareil :</p>' + l.map((x, i) => `<div class="carte-m"><span><b>${esc(x.nom)}</b><small>⚠ pas enregistré${x.le ? ' · ' + new Date(x.le).toLocaleDateString('fr-FR') : ' · ouvert en ce moment'}</small></span><button class="btn prim" data-garde="${x.le}">Reprendre</button></div>`).join('') : ''; };
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-garde]'); if (!b) return; const le = +b.dataset.garde; if (le) { const x = gardes().find(y => y.le === le); if (!x) return; ecrire(CLE_GARDES, gardes().filter(y => y.le !== le)); chargerModele(x.modele, { nouveau: true }); } modeSimple(); assistant.aller(3); });
-function chargerModele(m, { nouveau = false } = {}) {
+function chargerModele(m, { nouveau = false } = {}) { lienTouche = false;
   if (!m || !Array.isArray(m.groupes) || !Array.isArray(m.zones)) return toast('Ce fichier n\'est pas un modèle de perles');
   garderNonEnregistre(); memoriser(); modele = m; gActif = 0; zoneActive = m.zones[0]?.id || null;
   scene.definirModele(modele, { cadrer: true }); ecrire(CLE_MODELE, modele); toutAfficher(); toast('Modèle chargé');
@@ -1491,7 +1518,7 @@ async function majBoutique() {
   $('#blocPublier').hidden = !sbSession;
   $('#etatBoutique').textContent = sbSession ? 'Connectée : ' + sbSession.user.email : 'Connecte-toi avec ton compte administrateur pour enregistrer ou publier.';
   if (!$('#sbSlug').value) $('#sbSlug').value = modele.slug || slug(modele.nom || 'modele');
-  if (sbSession) listerBoutique();
+  if (sbSession) { listerBoutique(); lireFiches(); }
 }
 async function listerBoutique() {
   try {
@@ -1517,6 +1544,7 @@ async function enregistrerBoutique(publie) {
     await enregistrerModeleBoutique(sb, { slug: sl, modele, publie, bij_id: $('#sbBijou').value.trim() || null });
     NOUVEAU = false; try { localStorage.setItem('bn-perles-nouveau', ''); } catch {} ecrire(CLE_MODELE, modele);
     ecrire(CLE_GARDES, gardes().filter(x => x.nom !== modele.nom)); toast(publie ? 'En ligne ✓' : 'Brouillon enregistré ✓ Tu le retrouves dans « Tes modèles »'); listerBoutique(); listerAccueil();
+    if (lienTouche) try { await ecrireLien(); lienTouche = false; } catch (e) { toast('Modèle enregistré, mais la fiche n\'est pas reliée : ' + e.message); }
     if (window.parent !== window) window.parent.postMessage({ type: 'bona-nodi:modele', slug: sl, publie }, location.origin);   // l'app relit ses listes et son aperçu
     return true;
   } catch (e) {
@@ -1560,7 +1588,7 @@ $$('[data-aller]').forEach(b => b.addEventListener('click', () => document.getEl
 for (const id of ['btExemple', 'btExempleArete', 'btExempleLettres', 'btExempleArgile', 'btExempleCroix', 'btExempleCulture', 'btExempleChaine', 'btVide']) {
   const o = document.getElementById(id); if (!o) continue;
   const c = document.createElement('button'); c.className = 'btn'; c.type = 'button'; c.textContent = o.textContent.replace(/^Exemple /, '');
-  c.addEventListener('click', () => { if (!confirm(`Remplacer le modèle affiché par « ${c.textContent} » ?`)) return; modeAvance('groupes'); o.click(); majEtatModele(); });
+  c.addEventListener('click', () => { garderNonEnregistre(); modeAvance('groupes'); o.click(); majEtatModele(); });
   $('#exemplesAccueil').appendChild(c);
 }
 // sections avancées repliées (on les ouvre seulement quand on en a besoin)
@@ -1602,13 +1630,29 @@ function panneau(p) { $$('[data-panneau]').forEach(x => x.hidden = x.dataset.pan
 const memoMode = v => ecrire('bn-perles-mode', v);
 function modeSimple() { if (!document.body.classList.contains('facile')) { choisirOutil('orbite'); if (scene.vueZones) $('#btVueZones').click(); } document.body.classList.add('facile'); memoMode('simple'); $('#btModeSimple').hidden = true; $('#btModeAvance').hidden = false; panneau('facile'); }
 function modeAvance(o) { document.body.classList.remove('facile'); memoMode('avance'); $('#btModeSimple').hidden = false; $('#btModeAvance').hidden = true; allerOnglet(o || 'groupes'); }
+/* fiches produit (lecture seule) et liens modèle ↔ fiche */
+let FICHES = [], LIENS = {};
+async function lireFiches() {
+  if (!sb || !sbSession) return;
+  try { const [a, l] = await Promise.all([sb.from('bijoux').select('id,ref,nom,variante,parent_id,pv').order('nom'), chargerLiens(sb)]); if (a.error) throw a.error; FICHES = (a.data || []).filter(f => f.ref); LIENS = l; assistant.rendre(); } catch (e) { console.warn('Fiches indisponibles', e); }
+}
+// relit les liens avant d'écrire : les autres ne bougent pas
+async function ecrireLien() { if (NOUVEAU || !sbSession) return; const l = await chargerLiens(sb), k = 'modele:' + modele.slug; if ((l[k] || '') === (modele.bij_ref || '')) { LIENS = l; return; } if (modele.bij_ref) l[k] = modele.bij_ref; else delete l[k]; await enregistrerLiens(sb, l); LIENS = l;
+  if (window.parent !== window) window.parent.postMessage({ type: 'bona-nodi:liens-maj' }, location.origin); }
+async function relier(ref) {
+  modele.bij_ref = ref; delete modele.bijNom; ecrire(CLE_MODELE, modele); lienTouche = true;
+  try { if (!NOUVEAU) { await ecrireLien(); lienTouche = false; toast(ref ? 'Fiche reliée ✓' : 'Fiche déliée ✓'); } else toast(ref ? 'Fiche choisie : elle sera reliée quand tu enregistres' : 'Aucune fiche'); } catch (e) { toast('Lien non enregistré : ' + e.message); }
+  assistant.rendre();
+}
+let lienTouche = false;
 const assistant = installerAssistant({ $, esc, peindre: (on, z) => { if (!document.body.classList.contains('facile')) return; if (z) zoneActive = z; choisirOutil(on ? 'zone' : 'orbite'); }, modele: () => modele, catalogue: () => catalogue, fermoirs: () => fermoirs, fond: fondEchantillon, memoriser, nommer, slugLibre, toast, voirFace: f => { scene.deFace(f === 'gauche' ? -1 : 1); scene.cadrer(); },
-  enregistrer: o => { enregistrer(o); afficherGroupes(); afficherZones(); majPastilles(); }, changerModele: chargerModele, simple: modeSimple, avance: modeAvance, session: () => !!sbSession,
+  enregistrer: o => { enregistrer(o); afficherGroupes(); afficherZones(); majPastilles(); }, changerModele: chargerModele, simple: modeSimple, avance: modeAvance, session: () => !!sbSession, fiches: () => FICHES, lien: () => (NOUVEAU ? '' : LIENS['modele:' + modele.slug]) || modele.bij_ref || '', relier,
   publier: pub => $(pub ? '#btHautPublier' : '#btHautBrouillon').click() });
 $('[data-accueil-f]').addEventListener('click', () => panneau('accueil'));
+$('#btNouveau').addEventListener('click', () => { modeSimple(); listerAccueil(); panneau('accueil'); $('.contenu').scrollTop = 0; $('#secNouveau').scrollIntoView({ block: 'nearest' }); });
 $('#btModeAvance').addEventListener('click', () => modeAvance('groupes'));
 $('#btModeSimple').addEventListener('click', () => { modeSimple(); assistant.aller(1); });
-$$('[data-nouveau]').forEach(b => b.addEventListener('click', () => demander({ nouveau: b.dataset.nouveau })));
+$$('[data-nouveau]').forEach(b => b.addEventListener('click', () => { const nom = $('#nvNom').value.trim(); $('#nvNom').value = ''; demander({ nouveau: b.dataset.nouveau, ...(nom ? { nom } : {}) }); }));
 $('.etat-modele') && majEtatModele();
 if (lire('bn-perles-mode', 'simple') !== 'avance') { modeSimple(); assistant.aller(1); panneau('accueil'); } else modeAvance('accueil');
 

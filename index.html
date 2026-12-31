@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="V.49">
+<meta name="version" content="V.50">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -890,7 +890,7 @@ body.avec-tiroir:has(#p-bij.on .volets.duo) main{margin-right:0}
 @container volet (max-width:640px){.ec-l{grid-template-columns:1fr}}
 .inv-b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:4;margin-bottom:10px} .dec summary{cursor:pointer;font-size:12.5px;padding:4px 0} .dec table{width:100%;font-size:12.5px;margin-top:4px} .dec td,.dec th{padding:4px 6px}
 .dec-v{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px} .dec-v span{flex:1;min-width:140px} .dec-v img{width:40px;height:40px;object-fit:cover;border-radius:8px}
-.fc{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;margin:0 0 8px} .fc.fait{opacity:.75} .fc-t{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .fc-t input{width:20px;height:20px;margin:0} .fc-e{display:grid;gap:2px;margin:6px 0;font-size:13.5px} .fc summary{cursor:pointer;font-size:13px;padding:6px 0} .fc-z{display:grid;grid-template-columns:1fr minmax(0,1.4fr);gap:8px;align-items:center;margin:4px 0;font-size:13px} .fc-d{font-size:12.5px;line-height:1.5;margin:4px 0} .fc-n{width:100%;font-size:13px;margin:6px 0;border-collapse:collapse} .fc-n td{padding:3px 6px 3px 0;border-bottom:1px solid rgba(0,0,0,.07)} .fc-n td:nth-child(2){text-align:right;width:44px;padding-right:12px} </style>
+.fc{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;margin:0 0 8px} .fc.fait{opacity:.75} .fc table{width:100%!important;min-width:0!important;display:table;table-layout:auto} .fc td{white-space:normal!important} .fc td:last-child{overflow-wrap:anywhere} .fc-t{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .fc-t input{width:20px;height:20px;margin:0} .fc-e{display:grid;gap:2px;margin:6px 0;font-size:13.5px} .fc summary{cursor:pointer;font-size:13px;padding:6px 0} .fc-z{display:grid;grid-template-columns:1fr minmax(0,1.4fr);gap:8px;align-items:center;margin:4px 0;font-size:13px} .fc-d{font-size:12.5px;line-height:1.5;margin:4px 0} .fc-n{width:100%;font-size:13px;margin:6px 0;border-collapse:collapse} .fc-n td{padding:3px 6px 3px 0;border-bottom:1px solid rgba(0,0,0,.07)} .fc-n td:nth-child(2){text-align:right;width:44px;padding-right:12px} </style>
 </head>
 <body>
 
@@ -5743,9 +5743,9 @@ function renderAccueil3D(){
       ${/poisson/i.test(m.nom||'')&&m.slug!=='poisson-sardine'?(grandSien()===m?'<span class="dim" style="font-size:12px">🐋 C\'est ton grand poisson de départ.</span>':`<button class="btn btn-xs btn-ghost" style="justify-self:start" onclick="choisirGrand('${sl}')">🐋 En faire le grand poisson de départ</button>`):''}
       <div class="t"><span class="dim" style="font-size:12px">Dans le configurateur :</span>${c3Inter(vu(m,'breloque'),`basculerModele('${sl}','breloque')`,'seule')}${c3Inter(vu(m,'bundle'),`basculerModele('${sl}','bundle')`,'dans un bundle')}</div></div>`; };
   return `<div class="c3h"><div><h3>Créer</h3><div class="c3h-cartes">
-      <button type="button" onclick="ouvrirEditeur3D({nouveau:'poisson'})"><b>🐟 Un poisson</b><span>Patron rang par rang</span></button>
+      <button type="button" onclick="ouvrirEditeur3D({nouveau:'vierge-poisson'})"><b>🐟 Un poisson</b><span>Vierge, à construire perle par perle</span></button>
       <button type="button" onclick="ouvrirEditeur3D({nouveau:'grand'})"><b>🐋 Un grand poisson</b><span>${grandSien()?'À partir de ton modèle « '+escA(grandSien().nom||grandSien().slug)+' »':'Zone tête, milieu à 2 perles'}</span></button>
-      <button type="button" onclick="ouvrirEditeur3D({nouveau:'arete'})"><b>🦴 Une arête</b><span>Même technique</span></button>
+      <button type="button" onclick="ouvrirEditeur3D({nouveau:'vierge-arete'})"><b>🦴 Une arête</b><span>Vierge, même technique</span></button>
       <button type="button" onclick="ouvrirChainmail3D('breloque')"><b>⛓ Breloque chainmail</b><span>Croix, mini chain…</span></button>
       <button type="button" onclick="ouvrirChainmail3D('bo')"><b>✨ Boucles chainmail</b><span>Croix, byzantine…</span></button></div></div>
     <div><h3>À régler</h3>${A.join('')||'<div class="c3h-ok">✓ Tout est en ordre dans le configurateur.</div>'}</div>
@@ -5785,19 +5785,24 @@ function yeuxFiche(b){ const l=getMatsEffectifs(b).filter(x=>estOeil(getMat(x.re
 function comptesParRef(f){ const T={}; f.Z.forEach(z=>{ const k=f.a[z.id]; if(k) T[k]=(T[k]||0)+z.n; });
   if(f.slug==='arete'){ const t=f.Z.filter(z=>/^(dos|ventre|queue)$/.test(norm3(z.id))), k=f.a[t[0]?.id]; if(t.length===3&&k&&t.every(z=>f.a[z.id]===k)) T[k]+=TETE_CLASSIQUE-t.reduce((s,z)=>s+z.n,0); } return T; }
 const enPerles=(x,m)=>{ const u=qteMat({qty:1,qty_unite:'unite'},m); return u?qteMat(x,m)/u:0; };
+let MODELE_FC={};      // modèle choisi à la main pour compter une fiche
 let _fac=null;      // refait à chaque relecture des modèles et après chaque correction
 function fichesAuCompte(){ if(_fac) return _fac; const L=[], vus=new Set();
+  // une fiche se compte avec le modèle qui lui ressemble : poisson ou arête, petit ou grand (d'après son nom), jamais avec celui d'à côté sous la même fiche principale
+  const nomC=b=>norm3([getBij(b.parent_id)?.nom,b.nom,b.variante].join(' ')), sorte=t=>(/arete/.test(t)?'arete':'poisson')+(/grand/.test(t)?'+':''), sorteM=m=>((m.donnees?.groupes||[]).some(x=>x.technique==='arete')?'arete':'poisson')+(/grand/.test(norm3([m.nom,m.slug].join(' ')))?'+':'');
+  const directes=new Set(MODELES_3D.map(m=>ficheModele3D(m).b?.id).filter(Boolean));
   for(const m of MODELES_3D){ const C=comptesModele(m), b0=C&&ficheModele3D(m).b; if(!b0||!C.some(x=>x.main)) continue; const racine=b0.parent_id&&getBij(b0.parent_id)||b0;
     const Z=C.filter(x=>!/verre|heishi|acryl/.test(norm3(x.z.categorie||''))&&!/plate/.test(norm3(x.z.nom||''))).map(x=>({id:x.z.id,nom:x.z.groupe?x.z.groupe+' · '+(x.z.libelle||x.z.nom):x.z.nom,n:x.n,def:[x.z.defaut,LIENS_3D[x.z.defaut],MATS.find(y=>x.z.defautNom&&norm3(y.variante||'')===norm3(x.z.defautNom))?.ref].find(k=>getMat(k))}));
-    for(const b of [racine,...BIJS.filter(x=>x.parent_id===racine.id)]){ if(vus.has(b.id)||piecesDe(b).length) continue;
+    for(const b of [racine,...BIJS.filter(x=>x.parent_id===racine.id)]){ if(vus.has(b.id)||piecesDe(b).length) continue; if(MODELE_FC[b.id]?MODELE_FC[b.id]!==m.slug:b.id!==b0.id&&(directes.has(b.id)||sorte(nomC(b))!==sorteM(m))) continue;
       const q={}; getMatsEffectifs(b).forEach(x=>{ const mt=getMat(x.ref); if(estRocaille(mt)) q[x.ref]=(q[x.ref]||0)+enPerles(x,mt); }); const R=Object.keys(q).slice(0,6); if(!R.length) continue; vus.add(b.id);
-      const f={b,slug:m.slug,Z,q,a:{},yeux:yeuxFiche(b)}; let mieux=Infinity, meil=null; const N=Z.length, tot=Math.min(R.length**N,300000);
+      const f={b,slug:m.slug,modele:m.nom||m.slug,Z,q,a:{},yeux:yeuxFiche(b)}; let mieux=Infinity, meil=null; const N=Z.length, tot=Math.min(R.length**N,300000);
       for(let i=0;i<tot;i++){ let k=i, c=0; for(const z of Z){ const x=R[k%R.length]; k=Math.floor(k/R.length); f.a[z.id]=x; if(z.def&&x!==z.def&&R.includes(z.def)) c+=.6; } const T=comptesParRef(f); for(const x of R) c+=Math.abs((T[x]||0)-q[x])+(T[x]?0:20); if(c<mieux){ mieux=c; meil={...f.a}; } }
-      f.a=meil; L.push(f); } }
+      f.a=meil; { const T=comptesParRef(f); f.doute=R.reduce((t,x)=>t+Math.abs((T[x]||0)-q[x]),0)>25; } L.push(f); } }
   return _fac=L; }
 const ecartsFiche=f=>{ const T=comptesParRef(f); return [...new Set([...Object.keys(f.q),...Object.keys(T)])].map(k=>({ref:k,de:Math.round((f.q[k]||0)*10)/10,a:T[k]||0})).concat(f.yeux?[{ref:f.yeux.ref,de:f.yeux.de,a:2}]:[]).filter(x=>x.a&&x.de!==x.a); };
 let FC=null; const FC_OUVERTS=new Set();
-function ouvrirComptesFiches(){ _fac=null; FC=fichesAuCompte().map(f=>({...f,a:{...f.a},ok:true})); FC_OUVERTS.clear(); rendreComptesFiches(); }
+function changerModeleFC(id,slug){ MODELE_FC[id]=slug; ouvrirComptesFiches(); }
+function ouvrirComptesFiches(){ _fac=null; FC=fichesAuCompte().map(f=>({...f,a:{...f.a},ok:!f.doute})); FC_OUVERTS.clear(); FC.forEach(f=>{ if(f.doute) FC_OUVERTS.add(f.b.id); }); rendreComptesFiches(); }
 const nomPerle3=k=>{ const m=getMat(k); return [m?.variante,k].filter(Boolean).join(' · '); };
 function rendreComptesFiches(){ const roc=MATS.filter(estRocaille), A=FC.filter(f=>ecartsFiche(f).length), nb=A.filter(f=>f.ok).length;
   // par zone : les mêmes nombres pour toutes les variantes ; seule la couleur change
@@ -5806,7 +5811,7 @@ function rendreComptesFiches(){ const roc=MATS.filter(estRocaille), A=FC.filter(
     const L=[...(une?[['Tête',TETE_CLASSIQUE,v(f.a[Z.find(z=>norm3(z.id)==='dos').id])]]:[]),...autres.map(z=>[z.nom,z.n,v(f.a[z.id])]),['Yeux',2+oeil.reduce((t,z)=>t+z.n,0),[f.yeux?`2 ${v(f.yeux.ref)} (plats)`:'',...oeil.map(z=>`${n(z.n)} ${v(f.a[z.id])} (centre)`)].filter(Boolean).join(' + ')]];
     return `<table class="fc-n"><tbody>${L.map(x=>`<tr><td>${escA(x[0])}</td><td><b>${n(x[1])}</b></td><td>${x[2]}</td></tr>`).join('')}<tr><td>Total</td><td><b>${n(L.reduce((t,x)=>t+x[1],0))}</b></td><td></td></tr></tbody></table>${hors.length?`<div class="fc-d"><b style="color:var(--orange)">Dans aucune zone : ${hors.map(k=>escA(nomPerle3(k))+' ('+n(f.q[k])+')').join(', ')}</b></div>`:''}`; };
   const carte=(f,i)=>{ const e=ecartsFiche(f); return `<div class="fc ${e.length?'':'fait'}">${e.length?`<label class="fc-t"><input type="checkbox" ${f.ok?'checked':''} onchange="FC[${i}].ok=this.checked;rendreComptesFiches()"> <b>${escA(nomFiche3(f.b))}</b> <span class="dim">${escA(f.b.ref||'')}</span></label><div class="fc-e"><span class="dim">À changer dans la fiche, par couleur :</span>${e.map(x=>`<span>${escA(nomPerle3(x.ref))} : ${x.de?n(x.de):'absente'} → <b>${n(x.a)}</b></span>`).join('')}</div>`:`<div class="fc-t"><b>${escA(nomFiche3(f.b))}</b> <span class="dim">${escA(f.b.ref||'')} · déjà juste ✓</span></div>`}
-    ${detail(f)}<details ${FC_OUVERTS.has(f.b.id)?'open':''} ontoggle="FC_OUVERTS[this.open?'add':'delete']('${escA(f.b.id)}')"><summary>Vérifier la couleur de chaque zone</summary>${f.Z.map(z=>`<label class="fc-z"><span>${escA(z.nom)} <span class="dim">(${n(z.n)})</span></span><select onchange="FC[${i}].a['${escA(z.id)}']=this.value;rendreComptesFiches()">${Object.keys(f.q).map(k=>`<option value="${escA(k)}" ${f.a[z.id]===k?'selected':''}>${escA(nomPerle3(k))}</option>`).join('')}<optgroup label="Autres perles">${roc.filter(m=>!(m.ref in f.q)).map(m=>`<option value="${escA(m.ref)}" ${f.a[z.id]===m.ref?'selected':''}>${escA(nomPerle3(m.ref))}</option>`).join('')}</optgroup></select></label>`).join('')}</details></div>`; };
+    <label class="fc-z"><span>Compté comme</span><select onchange="changerModeleFC('${escA(f.b.id)}',this.value)">${MODELES_3D.filter(m=>comptesModele(m)?.some(x=>x.main)&&ficheModele3D(m).b).map(m=>`<option value="${escA(m.slug)}" ${m.slug===f.slug?'selected':''}>${escA(m.nom||m.slug)}</option>`).join('')}</select></label>${f.doute&&e.length?'<p class="fc-d" style="color:var(--orange);font-weight:700">Les nombres de cette fiche sont loin du compte réel : vérifie la couleur de chaque zone, puis coche la fiche.</p>':''}${detail(f)}<details ${FC_OUVERTS.has(f.b.id)?'open':''} ontoggle="FC_OUVERTS[this.open?'add':'delete']('${escA(f.b.id)}')"><summary>Vérifier la couleur de chaque zone</summary>${f.Z.map(z=>`<label class="fc-z"><span>${escA(z.nom)} <span class="dim">(${n(z.n)})</span></span><select onchange="FC[${i}].a['${escA(z.id)}']=this.value;rendreComptesFiches()">${Object.keys(f.q).map(k=>`<option value="${escA(k)}" ${f.a[z.id]===k?'selected':''}>${escA(nomPerle3(k))}</option>`).join('')}<optgroup label="Autres perles">${roc.filter(m=>!(m.ref in f.q)).map(m=>`<option value="${escA(m.ref)}" ${f.a[z.id]===m.ref?'selected':''}>${escA(nomPerle3(m.ref))}</option>`).join('')}</optgroup></select></label>`).join('')}</details></div>`; };
   modalVolante('m-comptes',`<div class="modal-title">🧮 Le compte réel dans tes fiches</div><p class="dim" style="margin:0 0 10px">Chaque variante a les mêmes nombres par zone, seule la couleur change. Une pièce toute faite compte 2 yeux noirs. À la personnalisation, les yeux choisis les remplacent (en heishi : 2 grandes et 2 petites blanches #PH001). Le stock de perles est recalculé avec ces nombres.</p>
     ${FC.length?FC.map(carte).join(''):'<p>Aucune fiche de poisson ou d\'arête avec des perles de rocaille.</p>'}
     <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-comptes')">Fermer</button>${A.length?`<button class="btn btn-p" ${nb?'':'disabled'} onclick="enregistrerComptesFiches(this)">Mettre à jour ${nb>1?nb+' fiches':nb+' fiche'}</button>`:''}</div>`); }

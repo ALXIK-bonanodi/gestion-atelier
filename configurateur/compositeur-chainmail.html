@@ -102,9 +102,18 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
 .seq-l .t small select { max-width: 100%; margin-top: 3px; }
 .comment { font-size: 13px; background: var(--accent-soft); border-radius: 12px; padding: 10px 14px; }
 .comment ol { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 3px; }
+.fil { scroll-margin-top: 36vh; display: flex; gap: 8px; overflow-x: auto; padding: 10px; background: var(--sunk, var(--accent-soft)); border-radius: 14px; }
+.fil-z { flex: none; display: grid; grid-template-rows: auto 1fr auto; gap: 6px; padding: 6px 8px; border-radius: 12px; border: 1.5px solid transparent; } .fil-z.on { background: var(--surface); border-color: var(--accent); }
+.fil-t { display: flex; justify-content: center; } .fil-t button { border: 0; background: none; font: 700 12.5px var(--f-body); color: var(--fg); min-height: 28px; cursor: pointer; }
+.fil-e { display: flex; gap: 4px; align-items: center; justify-content: center; } .fil-e button { width: 52px; height: 52px; padding: 3px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; } .fil-e img, .fil-e .ic { width: 100%; height: 100%; object-fit: contain; display: grid; place-items: center; font-size: 22px; }
+.fil-e button[aria-pressed=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); } .fil-e .plus { border-style: dashed; background: none; color: var(--muted); font: 700 20px var(--f-body); width: 40px; }
+.fil-n { display: flex; gap: 8px; align-items: center; justify-content: center; min-height: 34px; } .fil-n button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 700 17px var(--f-body); cursor: pointer; } .fil-n button:disabled { opacity: .4; } .fil-n small { color: var(--muted); font-size: 11.5px; }
+#choisiEl .seq-l { flex-wrap: wrap; background: var(--accent-soft); padding: 10px; } #choisiEl .seq-l > img { width: 48px; height: 48px; } #choisiEl .t { font-weight: 700; font-size: 14px; } #choisiEl .regl { margin-top: 6px; font-weight: 400; } #choisiEl .regl small { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .el-b { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; } .el-b .btn { min-height: 36px; padding: 0 12px; }
+.usages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 12px; background: var(--sunk, var(--accent-soft)); } .usages input { position: absolute; opacity: 0; } .usages span { display: grid; place-items: center; min-height: 40px; border-radius: 9px; font: 700 13px var(--f-body); color: var(--muted); cursor: pointer; text-align: center; } .usages input:checked + span { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px #0002; } .usages input:focus-visible + span { outline: 2px solid var(--accent); }
+.pli-c { display: grid; gap: 10px; padding-top: 4px; } #paletteFiches:has(> .aide:only-child) { display: block; }
 @media (max-width: 860px) {
   main { grid-template-columns: 1fr; }
-  .scene { min-height: 52vh; }
+  .scene { min-height: 0; height: 34vh; position: sticky; top: 0; z-index: 6; } .pas { position: static; } #btOrient, #btCadrer, #btAnnuler { min-height: 32px; }
   aside { border-left: 0; border-top: 1px solid var(--line); max-height: none; }
 }
 </style>
@@ -128,6 +137,7 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
     <div class="vue-outils">
       <button class="btn mini" id="btOrient" type="button">↔ Droite</button>
       <button class="btn mini" id="btCadrer" type="button">Recadrer</button>
+      <button class="btn mini" id="btAnnuler" type="button" disabled>↶ Annuler</button>
     </div>
     <div class="compte" id="compte"></div>
   </div>
@@ -148,7 +158,7 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
       <div class="sous">Ou modifier une fiche existante</div>
       <div class="ligne filtres" id="filtres">
         <button class="puce on" type="button" data-filtre="a">⚠ À modéliser</button><button class="puce" type="button" data-filtre="t">Toutes</button><button class="puce" type="button" data-filtre="c">🔎 Vérifier le classement</button>
-        <input type="search" id="rechF" placeholder="🔍 nom, réf." style="flex:1;min-width:120px">
+        <input type="search" id="rechF" placeholder="🔍 nom, réf." style="flex:1 1 100%;min-height:40px;font:14px var(--f-body);padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)">
       </div>
       <details><summary class="aide" style="cursor:pointer">Changer le rangement</summary><div class="ligne" style="margin:6px 0 0"><label class="aide" style="margin:0">Ranger par <select id="ranger">
         <option value="motif">motif (croix, fleur, double…)</option><option value="categorie">catégorie de création (collection)</option><option value="dossier">mes dossiers (je classe moi-même)</option>
@@ -160,10 +170,10 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
 
     <details class="etape" id="e2" open><summary><span class="n">2</span>Composer<span class="etat" id="etat2"></span></summary><div class="corps">
       <div id="compoFiche"></div>
-      <div class="ligne">
-        <label><input type="radio" name="usage" value="chaine"> Chaîne (sac, collier)</label>
-        <label><input type="radio" name="usage" value="breloque"> Breloque</label>
-        <label><input type="radio" name="usage" value="bo"> Boucle d'oreille</label>
+      <div class="usages" role="radiogroup" aria-label="Type de pièce">
+        <label><input type="radio" name="usage" value="chaine"><span>Chaîne</span></label>
+        <label><input type="radio" name="usage" value="breloque"><span>Breloque</span></label>
+        <label><input type="radio" name="usage" value="bo"><span>Boucles d'oreilles</span></label>
       </div>
       <div class="ligne" id="ligneBouts"><label>Bouts <select id="bouts">
         <option value="aucun">Aucun (la chaîne seule = composition)</option>
@@ -174,31 +184,21 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
         <label><input type="checkbox" id="boutsDeux"> aux deux bouts</label></div>
       <div class="ligne" id="ligneBO" hidden><label style="flex:1"><span id="libAttache">Attache</span> <select id="boAttache" style="width:100%"></select></label>
         <label id="lignePaire"><input type="checkbox" id="boPaire" checked> la paire (×2)</label></div>
-      <details class="pli" name="compo" data-pli="milieu" open><summary>Le motif<small>ce qui se répète</small></summary><div class="pli-c">
-      <div class="seq" id="seq"></div>
-      <div class="ligne">
-        <label>Répéter <input type="number" id="nb" min="1" max="60" step="1" value="3" style="width:70px"> fois</label>
-      </div>
-      <div id="parties"></div>
-      <div class="ligne"><button class="btn mini" type="button" id="btPartie">＋ Ajouter un motif au milieu</button>
-        <label><input type="checkbox" id="demi"> + un demi-motif (1 nœud) à la fin du milieu</label></div>
-      <div class="ligne" id="ligneLongueur"><label>Longueur visée <input type="number" id="longueur" min="0" step="0.5" style="width:80px"> cm</label><span class="aide" id="infoLongueur" style="margin:0"></span></div>
-      <div class="sous">Ajouter un élément <span class="ligne" id="cibles" style="display:inline-flex;margin:0 0 0 6px;gap:8px;font-weight:400;flex-wrap:wrap"></span></div>
+      <div class="fil" id="fil" aria-label="Ta pièce, du début à la fin"></div>
+      <div id="choisiEl"></div>
+      <div class="sous" id="titreAjout"></div>
       <div class="palette" id="paletteAnneaux"></div>
       <div class="palette" id="paletteMes"></div>
       <div class="palette" id="paletteFiches"></div>
       <details><summary class="aide" style="cursor:pointer">Éléments de base (sans fiche)</summary><div class="palette" id="palette" style="margin-top:8px"></div></details>
-      </div></details>
-      <details class="pli" name="compo" data-pli="debut" ><summary>Le début<small>avant le motif, facultatif</small></summary><div class="pli-c">
-<div id="debut" class="seq"></div>
-      </div></details>
-      <details class="pli" name="compo" data-pli="fin" ><summary>La fin<small>après le motif, facultatif</small></summary><div class="pli-c">
-<div id="fin" class="seq"></div>
-      <label><input type="checkbox" id="pampille"> + petit anneau 5 mm et pampille 4 mm (tout en bas)</label>
-      </div></details>
-      <details class="pli" name="compo" data-pli="outils" ><summary>Outils<small>profil, mise à jour des éléments</small></summary><div class="pli-c">
-      <div class="ligne" style="margin:4px 0"><button class="btn mini" type="button" id="btActualiserEl" title="Reprend le 3D actuel des fiches éléments de cette composition (si tu les as modifiées)">↻ Reprendre le 3D actuel des fiches éléments</button>
-        <button class="btn mini" type="button" id="btToutProfil" title="Chaque corps du motif tourne d'un quart de tour par rapport au précédent">⟲ Motif de profil (alterné)</button></div>
+      <details class="pli"><summary>Plus de réglages<small>longueur, fin, second motif</small></summary><div class="pli-c">
+        <div class="ligne" id="ligneLongueur"><label>Longueur visée <input type="number" id="longueur" min="0" step="0.5" style="width:80px"> cm</label><span class="aide" id="infoLongueur" style="margin:0"></span></div>
+        <label><input type="checkbox" id="demi"> + un demi-motif (1 nœud) à la fin du milieu</label>
+        <div id="fin"></div>
+        <label><input type="checkbox" id="pampille"> + petit anneau 5 mm et pampille 4 mm (tout en bas)</label>
+        <div class="ligne"><button class="btn mini" type="button" id="btPartie">＋ Un second motif au milieu</button>
+          <button class="btn mini" type="button" id="btToutProfil" title="Chaque corps du motif tourne d'un quart de tour par rapport au précédent">⟲ Motif de profil (alterné)</button>
+          <button class="btn mini" type="button" id="btActualiserEl" title="Reprend le 3D actuel des fiches éléments de cette composition (si tu les as modifiées)">↻ Reprendre le 3D actuel des fiches éléments</button></div>
       </div></details>
       <div class="pas-nav"><button class="btn" type="button" data-pas="1">‹ Choisir</button><button class="btn prim" type="button" data-pas="3">Enregistrer ›</button></div>
     </div></details>
@@ -476,18 +476,40 @@ function menuFiche(x, attr) {
   const o = f => `<option value="${esc(f.b.ref)}" ${f.b.ref === e.fiche ? 'selected' : ''}>${esc(nomFiche(f.b))} (${esc(f.b.ref)})</option>`;
   return `<select ${attr} title="La fiche composition de cet élément">${`<option value="">${ficheElement(e) && !e.fiche ? 'fiche : ' + esc(nomFiche(ficheElement(e))) + ' (auto)' : '— sans fiche —'}</option>`}${meme.length ? `<optgroup label="Même élément">${meme.map(o).join('')}</optgroup>` : ''}${parCategorie(autres.map(f => f), f => 'Autres · ' + (f.b.collection || 'sans collection'), o)}</select>`;
 }
-let REGL = null; document.addEventListener('toggle', e => { const d = e.target; if (!d.dataset?.regl) return; if (d.open) { REGL = d.dataset.regl; document.querySelectorAll('.regl[open]').forEach(y => { if (y !== d) y.open = false; }); } else if (REGL === d.dataset.regl) REGL = null; }, true);
 function ligneElement(x, i, zone) {
   const e = elementChainmail(x), b = e.fiche && ficheDe(e.fiche);
   const susp = zone === 'motif' && estCorpsChainmail(e) && (i > 0 || compo.debut.length) ? ` <label class="aide" style="display:inline-flex;gap:4px;margin:0" title="L'élément pend sous le connecteur juste au-dessus, au lieu de continuer la chaîne"><input type="checkbox" data-susp="${i}" ${e.suspendu ? 'checked' : ''}> en suspension</label>` : '';
   const prof = true ? ` <label class="aide" style="display:inline-flex;gap:4px;margin:0" title="Tourné d'un quart de tour par rapport à l'élément d'avant"><input type="checkbox" data-profil="${zone}:${i}" ${e.profil ? 'checked' : ''}> de profil</label>` : '';
   const n = zoneListe(zone).length, menuF = e.k === 'compo' || e.k === 'anneau05' ? '' : menuFiche(e, `data-fiche-el="${zone}:${i}"`);
-  return `<div class="seq-l">${vignette(e)}<span class="t">${esc(b ? nomFiche(b) : nomElementChainmail(e))}${e.suspendu ? ' <span class="badge">suspendu</span>' : ''}${e.profil ? ' <span class="badge">de profil</span>' : ''}<small>${b ? esc(nomElementChainmail(e)) + ' · ' : ''}${e.k === 'compo' ? '' : e.k === 'anneau05' ? `<span class="aide" style="margin:0">matériau : ${esc(R('petit').ref ? R('petit').ref + ' · ' + nomMat(R('petit').ref) : 'à choisir dans ⚙ Matériaux des pièces')}</span>` : ''}</small><details class="regl" data-regl="${zone}:${i}" ${REGL === zone + ':' + i ? 'open' : ''}><summary>Régler</summary><small>${menuF}${reglages(e, `data-reg-el="${zone}:${i}"`)}${susp}${prof}</small></details></span>
-    <button class="btn mini" type="button" data-haut="${zone}:${i}" ${i ? '' : 'disabled'} title="Monter">↑</button><button class="btn mini" type="button" data-bas="${zone}:${i}" ${i < n - 1 ? '' : 'disabled'} title="Descendre">↓</button><button class="btn mini" type="button" data-dup="${zone}:${i}" title="Dupliquer">⧉</button>
-    <button class="btn mini" type="button" data-suppr="${zone}:${i}" title="Retirer">✕</button></div>`;
+  return `<div class="seq-l">${vignette(e)}<span class="t">${esc(b ? nomFiche(b) : nomElementChainmail(e))}${e.suspendu ? ' <span class="badge">suspendu</span>' : ''}${e.profil ? ' <span class="badge">de profil</span>' : ''}<small>${b ? esc(nomElementChainmail(e)) + ' · ' : ''}${e.k === 'compo' ? '' : e.k === 'anneau05' ? `<span class="aide" style="margin:0">matériau : ${esc(R('petit').ref ? R('petit').ref + ' · ' + nomMat(R('petit').ref) : 'à choisir dans ⚙ Matériaux des pièces')}</span>` : ''}</small><div class="regl"><small>${menuF}${reglages(e, `data-reg-el="${zone}:${i}"`)}${susp}${prof}</small></div></span>
+    <div class="el-b"><button class="btn mini" type="button" data-haut="${zone}:${i}" ${i ? '' : 'disabled'}>← Avancer</button><button class="btn mini" type="button" data-bas="${zone}:${i}" ${i < n - 1 ? '' : 'disabled'}>Reculer →</button><button class="btn mini" type="button" data-dup="${zone}:${i}">⧉ Doubler</button>
+    <button class="btn mini" type="button" data-suppr="${zone}:${i}">✕ Retirer</button></div></div>`;
 }
 const elDe = (zone, i) => zoneListe(zone)[i];
 const setEl = (zone, i, v) => { zoneListe(zone)[i] = v; };
+/* la pièce entière sur une ligne : début, motif(s) répétés, fin. SEL = élément touché, CIBLE = partie où l'on ajoute */
+let SEL = null;
+const nomZoneC = z => ({ debut: 'Début', motif: compo.parties.length ? 'Motif 1' : 'Motif', finEl: 'Fin' })[z] || 'Motif ' + z.slice(1);
+const zonesFil = () => ['debut', 'motif', ...compo.parties.map((_, k) => 'm' + (k + 2)), 'finEl'];
+function rendreFil() {
+  if (!zonesFil().includes(CIBLE)) CIBLE = 'motif';
+  if (SEL) { const [z, i] = SEL.split(':'); if (!zoneListe(z)[+i]) SEL = null; else CIBLE = z; }
+  const fil = $('#fil'), x = fil.scrollLeft;
+  fil.innerHTML = zonesFil().map(z => { const L = zoneListe(z), rep = z === 'motif' ? compo.nb : z[0] === 'm' ? compo.parties[+z.slice(1) - 2].nb || 1 : 0;
+    return `<div class="fil-z ${CIBLE === z ? 'on' : ''}"><div class="fil-t"><button type="button" data-vers="${z}">${nomZoneC(z)}</button>${z[0] === 'm' && z !== 'motif' ? `<button type="button" class="x" data-suppr-partie="${+z.slice(1) - 2}" aria-label="Retirer ce motif">✕</button>` : ''}</div>
+      <div class="fil-e">${L.map((e, i) => `<button type="button" data-sel="${z}:${i}" aria-pressed="${SEL === z + ':' + i}" aria-label="${esc(nomElementChainmail(elementChainmail(e)))}">${vignette(e)}</button>`).join('')}<button type="button" class="plus" data-vers="${z}" aria-label="Ajouter ici : ${nomZoneC(z)}">+</button></div>
+      ${rep ? `<div class="fil-n"><button type="button" data-rep="${z}:-1" ${rep < 2 ? 'disabled' : ''} aria-label="Une répétition de moins">−</button><b>× ${rep}</b><button type="button" data-rep="${z}:1" aria-label="Une répétition de plus">+</button></div>` : '<div class="fil-n"><small>une fois</small></div>'}</div>`; }).join('');
+  fil.scrollLeft = x;
+  const [z, i] = SEL ? SEL.split(':') : [];
+  $('#choisiEl').innerHTML = SEL ? ligneElement(zoneListe(z)[+i], +i, z) : `<p class="aide" style="margin:0">${zonesFil().some(q => zoneListe(q).length) ? 'Touche un élément de la ligne pour le régler, le déplacer ou le retirer.' : 'Ta pièce est vide : touche un élément ci-dessous pour commencer (un double 4×4, puis son connecteur).'}</p>`;
+  $('#titreAjout').textContent = SEL ? 'Ajouter juste après cet élément' : 'Ajouter ' + ({ debut: 'au début', finEl: 'à la fin' }[CIBLE] || 'au ' + nomZoneC(CIBLE).toLowerCase());
+}
+// un élément ajouté se place après celui qui est choisi, sinon au bout de la partie, et devient l'élément choisi
+function ajouterEl(e) { const L = zoneListe(CIBLE), i = SEL ? +SEL.split(':')[1] + 1 : L.length; L.splice(i, 0, e); SEL = CIBLE + ':' + i; rendreTout(true); $('#fil [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+/* annuler : les états successifs de la composition, nouvelle pièce comprise */
+const PASSE = []; let DERNIER = null;
+function noterEtape() { const t = JSON.stringify(compo); if (t === DERNIER) return; if (DERNIER) { PASSE.push(DERNIER); if (PASSE.length > 60) PASSE.shift(); } DERNIER = t; $('#btAnnuler').disabled = !PASSE.length; }
+$('#btAnnuler').addEventListener('click', () => { const t = PASSE.pop(); if (!t) return; compo = JSON.parse(t); DERNIER = null; SEL = null; rendreTout(true); $('#btAnnuler').disabled = !PASSE.length; });
 function rendreTout(cadrer = false) {
   normer(compo);
   $('#nom').value = compo.nom || '';
@@ -505,24 +527,13 @@ function rendreTout(cadrer = false) {
     $('#boutsRef').innerHTML = '<option value="">— choisir le fermoir —</option>' + fer.map(m => `<option value="${esc(m.ref)}" ${m.ref === sel ? 'selected' : ''}>${esc(m.ref)} · ${esc([m.designation, m.variante].filter(Boolean).join(' · '))}</option>`).join('')
       + bijoux.filter(b => b.is_mat && /fermoir|mousqueton/.test(norm(b.nom))).map(b => `<option value="${esc(b.ref)}" ${b.ref === sel ? 'selected' : ''}>${esc(b.ref)} · ${esc(nomFiche(b))}</option>`).join('');
     $('#boutsDeux').checked = !!compo.boutsF?.deux; }
-  const vide = z => `<p class="aide" style="margin:0">rien — choisis « ${z === 'debut' ? 'au début' : 'à la fin'} » puis touche un élément ci-dessous</p>`;
-  const ajoutConn = z => `<div class="ligne" style="margin:2px 0"><button class="btn mini" type="button" data-ajout-bout="${z}">＋ un connecteur</button><button class="btn mini" type="button" data-ajout-petit="${z}">＋ un petit anneau 5 mm</button></div>`;
-  $('#debut').innerHTML = (compo.debut.map((x, i) => ligneElement(x, i, 'debut')).join('') || vide('debut')) + ajoutConn('debut');
-  $('#parties').innerHTML = compo.parties.map((P, k) => `<div class="sous">Milieu · motif ${k + 2} qui se répète <button class="btn mini" type="button" data-suppr-partie="${k}" title="Retirer ce motif">✕</button></div>
-    <div class="seq">${P.motif.map((x, i) => ligneElement(x, i, 'm' + (k + 2))).join('') || `<p class="aide" style="margin:0">vide — choisis « motif ${k + 2} » puis touche un élément ci-dessous</p>`}</div>
-    <div class="ligne"><label>Répéter <input type="number" min="1" max="60" step="1" value="${P.nb || 1}" data-nb-partie="${k}" style="width:70px"> fois</label></div>`).join('');
-  $('#btPartie').hidden = false;
-  const zonesC = [['debut', 'au début'], ['motif', 'au motif 1'], ...compo.parties.map((P, k) => ['m' + (k + 2), 'au motif ' + (k + 2)]), ['finEl', 'à la fin']];
-  if (!zonesC.some(([v]) => v === CIBLE)) CIBLE = 'motif';
-  $('#cibles').innerHTML = zonesC.map(([v, l]) => `<label><input type="radio" name="cible" value="${v}" ${CIBLE === v ? 'checked' : ''}> ${l}</label>`).join('');
-  $('#fin').innerHTML = `<div class="ligne"><select data-mode-fin><option value="motif" ${compo.fin !== 'aucune' ? 'selected' : ''}>Le motif finit sur son connecteur</option><option value="aucune" ${compo.fin === 'aucune' ? 'selected' : ''}>Le motif finit sur le corps (sans son dernier connecteur)</option></select></div>`
-    + (compo.finEl.map((x, i) => ligneElement(x, i, 'finEl')).join('') || vide('fin')) + ajoutConn('finEl');
+  $('#fin').innerHTML = `<div class="ligne"><select data-mode-fin><option value="motif" ${compo.fin !== 'aucune' ? 'selected' : ''}>Le motif finit sur son connecteur</option><option value="aucune" ${compo.fin === 'aucune' ? 'selected' : ''}>Le motif finit sur le corps (sans son dernier connecteur)</option></select></div>`;
+  rendreFil(); noterEtape();
   $('#longueur').value = compo.longueurCm || '';
   document.querySelectorAll('[name=statut]').forEach(r => r.checked = r.value === (compo.statut || (compo.id && mes.some(c => c.id === compo.id) ? 'valide' : 'brouillon')));
   $('#estElement').checked = !!compo.element;
   rendrePaletteMes();
-  $('#nb').value = compo.nb; $('#demi').checked = !!compo.demi; $('#pampille').checked = !!compo.pampille;
-  $('#seq').innerHTML = compo.motif.map((x, i) => ligneElement(x, i, 'motif')).join('') || '<p class="aide">Motif vide : touche un élément ci-dessous (un double 4×4, puis son connecteur).</p>';
+  $('#demi').checked = !!compo.demi; $('#pampille').checked = !!compo.pampille;
   $('#ficheCible').value = compo.fiche || '';
   const b = ficheDe(compo.fiche);
   compo.type ||= b ? (b.is_mat ? 'composition' : 'produit') : (compo.usage === 'chaine' && (compo.bouts || 'aucun') === 'aucun' ? 'composition' : 'produit');
@@ -546,20 +557,19 @@ $('#paletteAnneaux').innerHTML = '<div class="aide" style="grid-column:1/-1;marg
 $('#palette').innerHTML = BASE.map((e, i) => ficheElement(e) || ['anneau05', 'conn'].includes(e.k) ? '' : `<button class="el" type="button" data-el="${i}">${img(`composants/${imgDe(e)}.jpg`)}<span>${esc(nomElementChainmail(e))}</span></button>`).join('');
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.closest('#mesCompos') || t.closest('#fiches') || t.dataset.filtre) return;
-  const cible = () => CIBLE, mot = { debut: 'au début', motif: 'au motif 1', m2: 'au motif 2', m3: 'au motif 3', finEl: 'à la fin' };
-  if (t.dataset.ajoutBout) { const z = t.dataset.ajoutBout, ref = [...compo.motif, ...compo.parties.flatMap(p => p.motif)].find(x => !estCorpsChainmail(x) && elementChainmail(x).k === 'conn');
-    zoneListe(z)[z === 'debut' ? 'unshift' : 'push'](clone(elementChainmail(ref || C(2, 8)))); return rendreTout(true); }
-  if (t.dataset.ajoutPetit) { const z = t.dataset.ajoutPetit; zoneListe(z)[z === 'debut' ? 'unshift' : 'push']({ k: 'anneau05', nb: 1 }); return rendreTout(true); }
-  if (t.dataset.supprPartie) { compo.parties.splice(+t.dataset.supprPartie, 1); return rendreTout(true); }
-  if (t.id === 'btPartie') { compo.parties.push({ motif: [], nb: 1 }); CIBLE = 'm' + (compo.parties.length + 1); rendreTout(true); return toast('Motif ' + (compo.parties.length + 1) + ' ajouté au milieu : touche ses éléments ci-dessous'); }
+  if (t.dataset.sel) { SEL = SEL === t.dataset.sel ? null : t.dataset.sel; return rendreFil(); }
+  if (t.dataset.vers) { CIBLE = t.dataset.vers; SEL = null; return rendreFil(); }
+  if (t.dataset.rep) { const [z, d] = t.dataset.rep.split(':'), n = v => Math.max(1, Math.min(60, (v || 1) + +d)); if (z === 'motif') { compo.nb = n(compo.nb); compo.longueurCm = null; compo.longueurSrc = null; } else { const P = compo.parties[+z.slice(1) - 2]; P.nb = n(P.nb); } return rendreTout(true); }
+  if (t.dataset.supprPartie) { compo.parties.splice(+t.dataset.supprPartie, 1); SEL = null; return rendreTout(true); }
+  if (t.id === 'btPartie') { compo.parties.push({ motif: [], nb: 1 }); CIBLE = 'm' + (compo.parties.length + 1); SEL = null; rendreTout(true); $('#fil').scrollIntoView({ block: 'nearest' }); return toast('Motif ' + (compo.parties.length + 1) + ' ajouté : touche ses éléments'); }
   const zi = v => { const [z, i] = String(v).split(':'); return [z, +i, zoneListe(z)]; };
-  if (t.dataset.el) { zoneListe(cible()).push(clone(BASE[+t.dataset.el])); rendreTout(true); }
-  else if (t.dataset.elFiche) { const x = ELEMENTS_FICHES.find(y => y.b.ref === t.dataset.elFiche); zoneListe(cible()).push(elDeFiche(x)); rendreTout(true); toast('« ' + nomFiche(x.b) + ' » ajouté ' + mot[cible()]); }
-  else if (t.dataset.elCompo) { const c = mes.find(y => y.id === t.dataset.elCompo); zoneListe(cible()).push({ k: 'compo', id: c.id, ...(c.fiche ? { fiche: c.fiche } : {}) }); rendreTout(true); toast('« ' + c.nom + ' » ajouté ' + mot[cible()]); }
-  else if (t.dataset.haut) { const [, i, L] = zi(t.dataset.haut); [L[i - 1], L[i]] = [L[i], L[i - 1]]; rendreTout(); }
-  else if (t.dataset.bas) { const [, i, L] = zi(t.dataset.bas); [L[i + 1], L[i]] = [L[i], L[i + 1]]; rendreTout(); }
-  else if (t.dataset.dup) { const [, i, L] = zi(t.dataset.dup); L.splice(i + 1, 0, clone(elementChainmail(L[i]))); rendreTout(true); }
-  else if (t.dataset.suppr) { const [, i, L] = zi(t.dataset.suppr); L.splice(i, 1); rendreTout(true); }
+  if (t.dataset.el) ajouterEl(clone(BASE[+t.dataset.el]));
+  else if (t.dataset.elFiche) { const x = ELEMENTS_FICHES.find(y => y.b.ref === t.dataset.elFiche); ajouterEl(elDeFiche(x)); }
+  else if (t.dataset.elCompo) { const c = mes.find(y => y.id === t.dataset.elCompo); ajouterEl({ k: 'compo', id: c.id, ...(c.fiche ? { fiche: c.fiche } : {}) }); }
+  else if (t.dataset.haut) { const [z, i, L] = zi(t.dataset.haut); [L[i - 1], L[i]] = [L[i], L[i - 1]]; SEL = z + ':' + (i - 1); rendreTout(); }
+  else if (t.dataset.bas) { const [z, i, L] = zi(t.dataset.bas); [L[i + 1], L[i]] = [L[i], L[i + 1]]; SEL = z + ':' + (i + 1); rendreTout(); }
+  else if (t.dataset.dup) { const [, i, L] = zi(t.dataset.dup); L.splice(i + 1, 0, clone(elementChainmail(L[i]))); SEL = t.dataset.dup.split(':')[0] + ':' + (i + 1); rendreTout(true); }
+  else if (t.dataset.suppr) { const [, i, L] = zi(t.dataset.suppr); L.splice(i, 1); SEL = null; rendreTout(true); }
 });
 document.addEventListener('change', e => {
   const t = e.target;
@@ -570,8 +580,6 @@ document.addEventListener('change', e => {
     setEl(z, +i, x ? { ...elDeFiche(x), ...sp, ...pr } : { ...elementChainmail(elDe(z, +i)), fiche: undefined }); rendreTout(true); if (x) toast('Élément remplacé par le modèle 3D de « ' + nomFiche(x.b) + ' »'); }
   else if (t.dataset.profil) { const [z, i] = t.dataset.profil.split(':'), e2 = elementChainmail(elDe(z, +i)); if (t.checked) e2.profil = true; else delete e2.profil; setEl(z, +i, e2); rendreTout(true); }
   else if (t.name === 'statut') { compo.statut = t.value; }
-  else if (t.name === 'cible') { CIBLE = t.value; }
-  else if (t.dataset.nbPartie !== undefined) { compo.parties[+t.dataset.nbPartie].nb = Math.max(1, Math.min(60, +t.value || 1)); rendre(true); }
   else if (t.id === 'estElement') { compo.element = t.checked; }
   else if (t.dataset.susp !== undefined) { const i = +t.dataset.susp, e2 = elementChainmail(compo.motif[i]); if (t.checked) e2.suspendu = true; else delete e2.suspendu; compo.motif[i] = e2; rendreTout(true); }
   else if (t.dataset.modeFin !== undefined) { compo.fin = t.value; rendreTout(true); }
@@ -592,7 +600,6 @@ document.addEventListener('change', e => { if (e.target.name === 'typeFiche') { 
     rendreTout(true); } else if (e.target.id === 'varianteDe') compo.varianteDe = e.target.value || null; });
 $('#boutsDeux').addEventListener('change', () => { majBoutsF(); rendre(true); });
 $('#nom').addEventListener('input', e => { compo.nom = e.target.value; rendre(); });
-$('#nb').addEventListener('input', e => { compo.nb = Math.max(1, Math.min(60, +e.target.value || 1)); compo.longueurCm = null; compo.longueurSrc = null; rendreTout(true); });
 $('#demi').addEventListener('change', e => { compo.demi = e.target.checked; rendre(true); });
 $('#longueur').addEventListener('change', e => { const v = parseFloat(String(e.target.value).replace(',', '.')); compo.longueurCm = v > 0 ? v : null; compo.longueurSrc = v > 0 ? 'ta saisie' : null; rendreTout(true); });
 $('#btToutProfil').addEventListener('click', () => { compo.motif = compo.motif.map(x => { const e = elementChainmail(x); if (estCorpsChainmail(e)) e.profil = true; return e; }); rendreTout(true); toast('Chaque corps tourne d\'un quart de tour par rapport au précédent'); });
@@ -703,8 +710,9 @@ function choisirGenre(g) { GENRE = g; document.querySelectorAll('[data-genre]').
   d.innerHTML = '<span class="aide" style="width:100%;margin:0">Partir de :</span>' + (DEPARTS[g] || []).map(([n], i) => `<button class="btn" type="button" data-depart="${i}">${esc(n)}</button>`).join('') + '<button class="btn" type="button" data-depart="vierge">Zéro</button>'; }
 function demarrer(i) { const x = (DEPARTS[GENRE] || [])[+i], src = x && (typeof x[1] === 'function' ? x[1]() : depuisRecette(x[1]));
   compo = normer({ ...VIERGE(), ...(src ? clone(src) : {}), id: null, fiche: null, usage: GENRE, nom: x ? (GENRE === 'bo' ? 'Boucles ' + x[0].toLowerCase() : x[0]) + ' (nouvelle)' : 'Nouvelle composition' });
+  SEL = null; CIBLE = 'motif';
   if (GENRE === 'bo') { compo.attache = { type: 'creole', taille: 25 }; compo.paire = true; compo.type = 'produit'; compo.pampille = false; if (compo.motif.length && x?.[0] !== 'Croix') compo.nb = 1; }
-  rendreTout(true); allerPas(2); toast('Change les éléments, puis « Enregistrer »'); }
+  rendreTout(true); allerPas(2); toast('Nouvelle pièce ouverte. « Annuler » revient à la précédente'); }
 document.querySelectorAll('[data-genre]').forEach(b => b.addEventListener('click', () => choisirGenre(b.dataset.genre)));
 $('#departs').addEventListener('click', e => { const b = e.target.closest('[data-depart]'); if (b) demarrer(b.dataset.depart); });
 $('#btVierge').addEventListener('click', () => { compo = VIERGE(); rendreTout(true); allerPas(2); toast('Composition vierge : ajoute tes éléments, puis Enregistre (tu pourras la relier à une fiche ou en créer une)'); });
