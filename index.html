@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="V.53">
+<meta name="version" content="V.54">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -5783,7 +5783,7 @@ const lireOv=b=>Array.isArray(b.variante_overrides)?b.variante_overrides:[];
 const estOeil=m=>!!m&&!estRocaille(m)&&/heishi|rondelle|acryl/.test(norm3([m.mc,m.sc,m.designation].join(' ')))&&baseRef(m.ref)!=='#PH001';
 const oeilNoir=()=>[LIENS_3D['#PV-ex01'],'#PE011'].find(k=>getMat(k));
 // 2 yeux plats par pièce toute faite : ceux de la fiche, sinon les noirs
-function yeuxFiche(b){ const l=getMatsEffectifs(b).filter(x=>estOeil(getMat(x.ref))), ref=l[0]?.ref||oeilNoir(); return ref?{ref,de:l.length?Math.round(l.reduce((t,x)=>t+enPerles(x,getMat(x.ref)),0)*10)/10:0}:null; }
+function yeuxFiche(b){ const l=getMatsEffectifs(b).filter(x=>estOeil(getMat(x.ref))), ref=l[0]?.ref||oeilNoir(), nb=o=>Math.round(l.filter(x=>(x.ref===ref)===o).reduce((t,x)=>t+enPerles(x,getMat(x.ref)),0)*10)/10; return ref?{ref,de:nb(true),n:Math.max(0,2-nb(false))}:null; }
 function comptesParRef(f){ const T={}; f.Z.forEach(z=>{ const k=f.a[z.id]; if(k) T[k]=(T[k]||0)+z.n; });
   if(f.slug==='arete'&&!f.part){ const t=f.Z.filter(z=>/^(dos|ventre|queue)$/.test(norm3(z.id))), k=f.a[t[0]?.id]; if(t.length===3&&k&&t.every(z=>f.a[z.id]===k)) T[k]+=(f.tete??TETE_CLASSIQUE)-t.reduce((s,z)=>s+z.n,0); } return T; }
 const enPerles=(x,m)=>{ const u=qteMat({qty:1,qty_unite:'unite'},m); return u?qteMat(x,m)/u:0; };
@@ -5798,12 +5798,12 @@ function fichesAuCompte(){ if(_fac) return _fac; const L=[], vus=new Set();
   const L0=[], vu0=new Set(); for(const x of M){ const racine=x.b0.parent_id&&getBij(x.b0.parent_id)||x.b0; for(const b of [racine,...BIJS.filter(y=>y.parent_id===racine.id)]) if(!vu0.has(b.id)){ vu0.add(b.id); L0.push(b); } }
   { for(const b of L0){ if(vus.has(b.id)||piecesDe(b).length) continue; const {m,C}=pour(b), p0=ch[b.id]||{};
       const Z=C.filter(x=>!/verre|heishi|acryl/.test(norm3(x.z.categorie||''))&&!/plate/.test(norm3(x.z.nom||''))).map(x=>({id:x.z.id,nom:x.z.groupe?x.z.groupe+' · '+(x.z.libelle||x.z.nom):x.z.nom,n:p0.modele===m.slug&&p0.zones?.[x.z.id]!=null?+p0.zones[x.z.id]:x.n,def:[x.z.defaut,LIENS_3D[x.z.defaut],MATS.find(y=>x.z.defautNom&&norm3(y.variante||'')===norm3(x.z.defautNom))?.ref].find(k=>getMat(k))}));
-      const q={}; getMatsEffectifs(b).forEach(x=>{ const mt=getMat(x.ref); if(estRocaille(mt)) q[x.ref]=(q[x.ref]||0)+enPerles(x,mt); }); const R=Object.keys(q).slice(0,6); if(!R.length) continue; vus.add(b.id);
+      const q={}; getMatsEffectifs(b).forEach(x=>{ const mt=getMat(x.ref); if(estRocaille(mt)) q[x.ref]=(q[x.ref]||0)+enPerles(x,mt); }); const R=Object.keys(q).slice(0,6); if(!R.length) continue; vus.add(b.id); const gc=p0.modele===m.slug&&p0.couleurs&&Z.every(z=>p0.couleurs[z.id] in q)?p0.couleurs:null;
       const f={b,slug:m.slug,modele:m.nom||m.slug,Z,q,a:{},yeux:yeuxFiche(b),...(p0.modele===m.slug?{tete:p0.tete??undefined,part:!!p0.part}:{})}; let mieux=Infinity, meil=null; const N=Z.length, tot=Math.min(R.length**N,300000);
-      for(let i=0;i<tot;i++){ let k=i, c=0; for(const z of Z){ const x=R[k%R.length]; k=Math.floor(k/R.length); f.a[z.id]=x; if(z.def&&x!==z.def&&R.includes(z.def)) c+=.6; } const T=comptesParRef(f); for(const x of R) c+=Math.abs((T[x]||0)-q[x])+(T[x]?0:20); if(c<mieux){ mieux=c; meil={...f.a}; } }
-      f.a=meil; { const T=comptesParRef(f); f.doute=R.reduce((t,x)=>t+Math.abs((T[x]||0)-q[x]),0)>25; } L.push(f); } }
+      for(let i=0;i<(gc?0:tot);i++){ let k=i, c=0; for(const z of Z){ const x=R[k%R.length]; k=Math.floor(k/R.length); f.a[z.id]=x; if(z.def&&x!==z.def&&R.includes(z.def)) c+=.6; } const T=comptesParRef(f); for(const x of R) c+=Math.abs((T[x]||0)-q[x])+(T[x]?0:20); if(c<mieux){ mieux=c; meil={...f.a}; } }
+      if(gc) f.a=Object.fromEntries(Z.map(z=>[z.id,gc[z.id]])); else f.a=meil; if(!gc){ const T=comptesParRef(f); f.doute=R.reduce((t,x)=>t+Math.abs((T[x]||0)-q[x]),0)>25; } L.push(f); } }
   return _fac=L; }
-const ecartsFiche=f=>{ const T=comptesParRef(f); return [...new Set([...Object.keys(f.q),...Object.keys(T)])].map(k=>({ref:k,de:Math.round((f.q[k]||0)*10)/10,a:T[k]||0})).concat(f.yeux?[{ref:f.yeux.ref,de:f.yeux.de,a:2}]:[]).filter(x=>x.a&&x.de!==x.a); };
+const ecartsFiche=f=>{ const T=comptesParRef(f); return [...new Set([...Object.keys(f.q),...Object.keys(T)])].map(k=>({ref:k,de:Math.round((f.q[k]||0)*10)/10,a:T[k]||0})).concat(f.yeux?[{ref:f.yeux.ref,de:f.yeux.de,a:f.yeux.n}]:[]).filter(x=>x.a&&Math.abs(x.de-x.a)>=.5); };
 let FC=null; const FC_OUVERTS=null;
 const copieFC=f=>({...f,Z:f.Z.map(z=>({...z})),a:{...f.a},ok:!f.doute});
 // changer de modèle : seule cette fiche est recomptée, les autres réglages restent
@@ -5813,7 +5813,7 @@ function ouvrirComptesFiches(){ _fac=null; FC=fichesAuCompte().map(copieFC); con
 function nombreFC(i,cle,v){ const x=Math.round(+v), f=FC[i]; if(v===''||!(x>=0)) return refaireCarteFC(i); if(cle==='__tete') f.tete=x; else f.Z.find(z=>z.id===cle).n=x; f.touche=f.ok=true; majFC(i); }
 function couleurFC(i,cle,v){ const f=FC[i]; if(cle==='__tete') f.Z.filter(z=>/^(dos|ventre|queue)$/.test(norm3(z.id))).forEach(z=>{ f.a[z.id]=v; }); else f.a[cle]=v; f.ok=true; majFC(i); }
 async function garderComptesFC(l){ if(!l.length) return true; const {data,error}=await SB.from('config').select('value').eq('key','configurateur_offres').maybeSingle(); if(error){ toast('Non enregistré : '+error.message,'err'); return false; } let o=data?.value; if(typeof o==='string') o=JSON.parse(o); o=o&&typeof o==='object'?o:{};
-  const c={...(o.comptes_fiches||{})}; l.forEach(f=>{ c[f.b.id]={modele:f.slug,zones:Object.fromEntries(f.Z.map(z=>[z.id,z.n])),...(f.tete!=null?{tete:f.tete}:{}),...(f.part?{part:true}:{})}; });
+  const c={...(o.comptes_fiches||{})}; l.forEach(f=>{ c[f.b.id]={modele:f.slug,couleurs:{...f.a},zones:Object.fromEntries(f.Z.map(z=>[z.id,z.n])),...(f.tete!=null?{tete:f.tete}:{}),...(f.part?{part:true}:{})}; });
   const cfg={...o,comptes_fiches:c}; if(await sbUpsertConfig('configurateur_offres',cfg)===false) return false; OFFRES_CFG=cfg; return true; }
 const nomPerle3=k=>{ const m=getMat(k); return [m?.variante,k].filter(Boolean).join(' · '); };
 // après un changement : seuls le résumé de la fiche, son total et le bouton du bas bougent ; la page et le champ en cours restent en place
@@ -5842,32 +5842,36 @@ function rendreComptesFiches(){ const roc=MATS.filter(estRocaille);
 // composition d'une variante, même calcul que getMatsEffectifs, sur des données pas encore enregistrées
 const matsVariante=(pm,ov,mats)=>{ const L=pm.map(x=>({...x})); ov.filter(o=>o&&o.ref_parent).forEach(o=>{ const i=L.findIndex(x=>x.ref===o.ref_parent); if(i>=0) L[i]={...L[i],ref:o.ref_variante,qty:o.qty||L[i].qty}; else L.push({ref:o.ref_variante,qty:o.qty}); }); mats.forEach(x=>{ if(!L.find(y=>y.ref===x.ref)) L.push(x); }); return L; };
 function fichesCorrigees(f,maj){ const par=f.b.parent_id&&!aCompoPropre(f.b)?getBij(f.b.parent_id):null; if(!par) return corrigerFiche(f,maj);
-  const pm=maj.get(par.id)?.mats||par.mats||[], T={...comptesParRef(f),...(f.yeux?{[f.yeux.ref]:2}:{})}, juste=p=>{ const q={}; matsVariante(pm,p.variante_overrides,p.mats).forEach(x=>{ if(x.ref in T) q[x.ref]=(q[x.ref]||0)+enPerles(x,getMat(x.ref)); }); return Object.entries(T).every(([k,v])=>Math.abs((q[k]||0)-v)<.5); };
+  const pm=maj.get(par.id)?.mats||par.mats||[], T={...comptesParRef(f),...(f.yeux?{[f.yeux.ref]:f.yeux.n}:{})}, juste=p=>{ const q={}; matsVariante(pm,p.variante_overrides,p.mats).forEach(x=>{ if(x.ref in T) q[x.ref]=(q[x.ref]||0)+enPerles(x,getMat(x.ref)); }); return Object.entries(T).every(([k,v])=>Math.abs((q[k]||0)-v)<.5); };
   // un remplacement dont la perle n'existe plus dans la fiche principale s'ajoutait en trop à chaque calcul : il est retiré
   const vus=new Set(), ov=lireOv(f.b).filter(o=>o&&(!o.ref_parent||(pm.some(x=>x.ref===o.ref_parent)&&!vus.has(o.ref_parent)&&vus.add(o.ref_parent))));
   const p=corrigerFiche({...f,b:{...f.b,variante_overrides:ov}},maj); if(juste(p)) return p;
   // remplacements qui se croisent : réécrits un par un depuis la fiche principale
   const D=matsVariante(pm,ov,f.b.mats||[]).filter(x=>!(x.ref in T)), voulu=new Map([...Object.entries(T).map(([k,q])=>[k,{ref:k,qty:q,qty_unite:'unite'}]),...D.map(x=>[x.ref,x])]), o2=[], parRefs=pm.map(x=>x.ref), pris=new Set();
-  const poser=(x,k,q)=>{ const m=getMat(k), u=!(k in T)?0:qteMat({qty:1,qty_unite:x.qty_unite||'native'},m)/(qteMat({qty:1,qty_unite:'unite'},m)||1); o2.push({ref_parent:x.ref,ref_variante:k,qty:k in T&&u?Math.round(q/u*1e4)/1e4:q,sc:m?.sc||''}); };
+  const poser=(x,k,q)=>{ const m=getMat(k), u=!(k in T)?0:qteMat({qty:1,qty_unite:x.qty_unite||'native'},m)/(qteMat({qty:1,qty_unite:'unite'},m)||1); o2.push({ref_parent:x.ref,ref_variante:k,qty:k in T&&u?Math.round(q/u*1e7)/1e7:q,sc:m?.sc||''}); };
   const libres=[]; for(const x of pm){ if(pris.has(x.ref)) continue; pris.add(x.ref); if(voulu.has(x.ref)){ if(x.ref in T) poser(x,x.ref,T[x.ref]); voulu.delete(x.ref); } else libres.push(x); }
   for(const x of libres){ const a=ov.find(o=>o.ref_parent===x.ref)?.ref_variante, k=voulu.has(a)?a:[...voulu.keys()].find(y=>!parRefs.includes(y)); if(k){ poser(x,k,voulu.get(k).qty); voulu.delete(k); } else { const g=o2.filter(o=>o.ref_variante in T&&+o.qty>1).sort((m,n)=>n.qty-m.qty)[0]; if(g){ const h=Math.floor(g.qty/2); g.qty=Math.round((g.qty-h)*1e4)/1e4; o2.push({ref_parent:x.ref,ref_variante:g.ref_variante,qty:h,sc:g.sc}); } } }
   o2.sort((m,n)=>(n.ref_parent===n.ref_variante?1:0)-(m.ref_parent===m.ref_variante?1:0));
   return {mats:[...voulu.values()].map(x=>({...x,sc:x.sc||getMat(x.ref)?.sc||''})),variante_overrides:o2}; }
-function corrigerFiche(f,maj){ const b=f.b, T={...comptesParRef(f),...(f.yeux?{[f.yeux.ref]:2}:{})}, par=b.parent_id&&!aCompoPropre(b)?getBij(b.parent_id):null, mats=(b.mats||[]).map(x=>({...x})), ov=lireOv(b).map(x=>({...x})), pm=par?(maj.get(par.id)?.mats||par.mats||[]):[];
-  const conv=(q,x)=>{ const m=getMat(x.ref), u1=qteMat({qty:1,qty_unite:x.qty_unite||'native'},m); return u1?Math.round(q*qteMat({qty:1,qty_unite:'unite'},m)/u1*1e4)/1e4:q; };
+function corrigerFiche(f,maj){ const b=f.b, T={...comptesParRef(f),...(f.yeux?{[f.yeux.ref]:f.yeux.n}:{})}, par=b.parent_id&&!aCompoPropre(b)?getBij(b.parent_id):null, mats=(b.mats||[]).map(x=>({...x})), ov=lireOv(b).map(x=>({...x})), pm=par?(maj.get(par.id)?.mats||par.mats||[]):[];
+  const conv=(q,x)=>{ const m=getMat(x.ref), u1=qteMat({qty:1,qty_unite:x.qty_unite||'native'},m); return u1?Math.round(q*qteMat({qty:1,qty_unite:'unite'},m)/u1*1e7)/1e7:q; };
   const lignes=par?[...pm.map(x=>{ const o=ov.find(y=>y.ref_parent===x.ref); return {t:o?'ov':'par',x,o,ref:o?o.ref_variante:x.ref,unite:x.qty_unite}; }),...mats.filter(x=>!pm.some(y=>(ov.find(o=>o.ref_parent===y.ref)?.ref_variante||y.ref)===x.ref)).map(x=>({t:'mat',x,ref:x.ref,unite:x.qty_unite}))]:mats.map(x=>({t:'mat',x,ref:x.ref,unite:x.qty_unite}));
   for(const [ref,q] of Object.entries(T)){ const l=lignes.filter(y=>y.ref===ref); if(!l.length){ mats.push({ref,qty:q,qty_unite:'unite',sc:getMat(ref)?.sc||''}); continue; }
     const v=l.map(y=>enPerles({ref,qty:y.t==='ov'?(+y.o.qty||+y.x.qty):+y.x.qty,qty_unite:y.unite},getMat(ref))), s=v.reduce((t,y)=>t+y,0); let reste=q;
     l.forEach((y,i)=>{ const part=i===l.length-1?reste:Math.min(reste,Math.round(s?q*v[i]/s:q/l.length)); reste-=part; if(Math.abs(part-v[i])<.05&&y.t!=='ov') return; const c=conv(part,{ref,qty_unite:y.unite});
       if(y.t==='mat') y.x.qty=c; else if(y.t==='ov') y.o.qty=c; else ov.push({ref_parent:ref,ref_variante:ref,qty:c,sc:getMat(ref)?.sc||''}); }); }
   return par?{mats,variante_overrides:ov}:{mats}; }
+// contrôle avec le calcul de composition de l'app elle-même ; si un remplacement de variante empêche de tomber juste, la variante reçoit sa composition complète
+const viséFC=f=>({...comptesParRef(f),...(f.yeux?.n?{[f.yeux.ref]:f.yeux.n}:{})});
+function compteJuste(f,p){ const T=viséFC(f), q={}; getMatsEffectifs({...f.b,...p}).forEach(x=>{ if(x.ref in T) q[x.ref]=(q[x.ref]||0)+enPerles(x,getMat(x.ref)); }); return Object.entries(T).every(([k,v])=>!v||Math.abs((q[k]||0)-v)<.5); }
+function compoEntiere(f){ const T=viséFC(f), mats=getMatsEffectifs(f.b).filter(x=>!(x.ref in T)).map(x=>({...x})); for(const [ref,qty] of Object.entries(T)) if(qty) mats.push({ref,qty,qty_unite:'unite',sc:getMat(ref)?.sc||''}); return f.b.parent_id?{mats,variante_overrides:COMPO_PROPRE.map(x=>({...x}))}:{mats}; }
 async function enregistrerComptesFiches(bt){ bt.disabled=true; const l=FC.filter(f=>f.ok).sort((a,b)=>(a.b.parent_id?1:0)-(b.b.parent_id?1:0)), maj=new Map(); let k=0;
   // les variantes suivent leur fiche parente : celles qui ne sont pas cochées gardent leurs nombres d'avant
   const racines=new Set(l.filter(f=>!f.b.parent_id).map(f=>f.b.id)), figees=FC.filter(f=>!f.ok&&racines.has(f.b.parent_id)); if(figees.length&&!confirm(`${figees.map(f=>nomFiche3(f.b)).join(', ')} : ces variantes reprennent les nombres de leur fiche principale, elles changeront aussi. Continuer ?`)){ bt.disabled=false; return; }
-  if(!await garderComptesFC(l.filter(f=>f.touche||MODELE_FC[f.b.id]))){ bt.disabled=false; return; }
-  for(const f of l){ const p=fichesCorrigees(f,maj); if(JSON.stringify(p.mats)===JSON.stringify(f.b.mats||[])&&(!p.variante_overrides||JSON.stringify(p.variante_overrides)===JSON.stringify(lireOv(f.b)))) { continue; }
+  if(!await garderComptesFC(l)){ bt.disabled=false; return; }
+  for(const f of l){ let p=fichesCorrigees(f,maj); if(!compteJuste(f,p)) p=compoEntiere(f); if(JSON.stringify(p.mats)===JSON.stringify(f.b.mats||[])&&(!p.variante_overrides||JSON.stringify(p.variante_overrides)===JSON.stringify(lireOv(f.b)))) { continue; }
     if(!await sbUpdate('bijoux',f.b.id,p)) break; maj.set(f.b.id,p); Object.assign(f.b,p); k++; }
-  _fac=null; _repart=null; _mdp=null; _cpt=null; planifierFichesCfg(); renderMat(); renderStock(); renderBij(); renderModelesProposes(); ouvrirComptesFiches(); { const r=FC.filter(f=>l.some(x=>x.b.id===f.b.id)&&ecartsFiche(f).length); toast(r.length?`${r.map(f=>nomFiche3(f.b)).join(', ')} : encore un écart après l'enregistrement`:`${k} fiche${k>1?'s':''} au compte réel ✓`,r.length?'err':'ok'); } }
+  _fac=null; _repart=null; _mdp=null; _cpt=null; planifierFichesCfg(); renderMat(); renderStock(); renderBij(); renderModelesProposes(); ouvrirComptesFiches(); { const r=FC.filter(f=>l.some(x=>x.b.id===f.b.id)&&ecartsFiche(f).length); toast(r.length?r.map(f=>`${nomFiche3(f.b)} : ${ecartsFiche(f).map(x=>`${nomPerle3(x.ref)} à ${n(x.de)} au lieu de ${n(x.a)}`).join(', ')}`).join(' · '):`${k} fiche${k>1?'s':''} au compte réel ✓`,r.length?'err':'ok'); } }
 /* breloque lettre : 1 mot 2 €, 2 mots 2,50 € (étoile comprise) */
 const PRIX_LETTRES=[[/lettre.*\b(1|un) mot\b/,2],[/lettre.*\b(2|deux) mots\b/,2.5]];
 const lettresAuPrix=()=>BIJS.flatMap(b=>{ const t=norm3([getBij(b.parent_id)?.nom,b.nom,b.variante].join(' ')), p=PRIX_LETTRES.find(x=>x[0].test(t)); return p&&+b.pv!==p[1]?[{b,pv:p[1]}]:[]; });
@@ -9606,6 +9610,10 @@ let DERNIERES_FICHES_CFG='';
 const ALTERNATIVES_DEPART=[{id:'rose-violet',nom:'Rose & violet',modele:'poisson-sardine',couleurs:{dos:'rose 2',ventre:'violet 1',queue:'violet 4',bouche:'rose 1'},finitions:['métal pétrole']}];
 let ALTERNATIVES=[];
 const sauverAlternatives=async()=>{ await sbUpsertConfig('configurateur_alternatives',ALTERNATIVES); await publierFichesConfigurateur(); };
+// pampille d'une fiche : dite dans son titre, ou présente dans ses matériaux (boule 3 ou 4 mm, composition « pampille ») ; donne sa taille, 0 s'il n'y en a pas
+function pampilleFiche(b,prof=0){ const t=norm3([getBij(b.parent_id)?.nom,b.nom,b.variante].filter(Boolean).join(' ')); if(/sans pampille/.test(t)) return 0; let p=0;
+  for(const x of getMatsEffectifs(b)){ const m=getMat(x.ref), c=!m&&BIJS.find(y=>y.ref===x.ref&&y.id!==b.id); if(m){ const u=norm3([m.designation,m.variante].filter(Boolean).join(' ')), z=/\b([34])(?:[.,]0)? ?mm/.exec(u); if(/\b(ronde|rond|boule|bille|pampille)s?\b/.test(u)&&!/etoile|anneau|fermoir|creole|mousqueton|ressort/.test(u)&&(z||/pampille/.test(u))) return z?+z[1]:4; } else if(c&&prof<3&&!p) p=pampilleFiche(c,prof+1); }
+  return p||(/pampille/.test(t)?/\b3 ?mm/.test(t)||/mini ?fleur/.test(t)?3:4:0); }
 async function publierFichesConfigurateur(){
   // alternatives : toujours la version enregistrée (elles peuvent avoir été créées depuis le configurateur)
   try{ const a=await SB.from('config').select('value').eq('key','configurateur_alternatives').maybeSingle(); let w=a.data?.value; if(typeof w==='string'){ try{ w=JSON.parse(w); }catch(e){ w=null; } } if(Array.isArray(w)) ALTERNATIVES=w; }catch(e){}
@@ -9616,7 +9624,7 @@ async function publierFichesConfigurateur(){
     const itemsLot=(LOTS[b.id]||[]).length?LOTS[b.id]:(b.parent_id?(LOTS[b.parent_id]||[]).map(i=>{ const r=getBij(i.bij_id)?.ref, ov=(b.variante_overrides||[]).find(o=>o&&o.ref_parent===r), nb=ov&&BIJS.find(x=>x.ref===ov.ref_variante); return nb?{...i,bij_id:nb.id,qty:ov.qty||i.qty}:i; }):[]);
     const pieces=[...itemsLot.map(i=>({bij_id:i.bij_id,qty:+i.qty||1})),
       ...mats.map(m=>{ if(getMat(m.ref)) return null; const c=BIJS.find(x=>x.ref===m.ref); return c?{bij_id:c.id,qty:+m.qty||1}:null; }).filter(Boolean)];
-    if(refs.length||pieces.length) fiches[b.id]=pieces.length?{refs,pieces}:{refs}; });
+    const pam=/chain|croix|fleur|pampille|byzant/i.test([getBij(b.parent_id)?.nom,b.nom,b.variante].join(' '))?pampilleFiche(b):0; if(refs.length||pieces.length) fiches[b.id]={refs,...(pieces.length?{pieces}:{}),...(pam?{pampille:pam}:{})}; });
   const v=JSON.stringify({fiches,alternatives:ALTERNATIVES}); if(v===DERNIERES_FICHES_CFG) return;
   DERNIERES_FICHES_CFG=v; await sbUpsertConfig('configurateur_fiches',{maj:new Date().toISOString(),fiches,alternatives:ALTERNATIVES});
 }

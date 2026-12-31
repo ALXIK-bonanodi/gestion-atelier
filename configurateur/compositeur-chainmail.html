@@ -117,6 +117,17 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
   .scene { min-height: 0; height: 34vh; position: sticky; top: 0; z-index: 6; } .pas { position: static; } #btOrient, #btCadrer, #btAnnuler { min-height: 32px; }
   aside { border-left: 0; border-top: 1px solid var(--line); max-height: none; }
 }
+aside, html { overflow-anchor: none; } .usages label { position: relative; } .usages.deux { grid-template-columns: 1fr 1fr; }
+.ong { display: flex; gap: 4px; border-bottom: 1px solid var(--line); } .ong button { flex: 1; min-height: 44px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: 700 13.5px var(--f-body); cursor: pointer; } .ong button[aria-selected=true] { color: var(--fg); border-color: var(--accent); } .ong small { margin-left: 5px; font-weight: 400; }
+.vue1 { display: grid; gap: 12px; min-width: 0; } .vue1[hidden], [data-pal][hidden] { display: none; } #palettes { min-height: 260px; }
+.champ { display: grid; gap: 6px; font: 700 13.5px var(--f-body); } .champ select { width: 100%; min-height: 44px; font-weight: 400; }
+.lu { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 13px; } .lu[hidden] { display: none; } .lu .btn { justify-self: start; margin-top: 6px; }
+.lien { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.pas-nav { position: sticky; bottom: 0; z-index: 4; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 0; margin: 0; } .pas-nav .btn { min-height: 44px; } .pas-nav .prim { flex: 1; }
+.etape > .corps > .ligne select { min-height: 40px; } aside { padding-bottom: 0; } .toast { bottom: 84px; } .ph-i { display: block; aspect-ratio: 1; background: #fff; border-radius: 8px; } .ph-l { color: var(--muted); font-size: 11.5px; }
+
+.ph1 > *, .ligne > label { min-width: 0; max-width: 100%; } .ph1 .btn { white-space: normal; }
+@media (max-width: 860px) { aside { overflow: visible; min-width: 0; } header h1 { display: none; } .toast { max-width: 92vw; width: max-content; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script type="importmap">
@@ -145,25 +156,16 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
   <aside>
     <nav class="pas" id="pas" aria-label="Étapes">
       <button type="button" data-pas="1"><span class="n">1</span>Choisir<small id="pas1"></small></button>
-      <button type="button" data-pas="2"><span class="n">2</span>Composer<small id="pas2"></small></button>
+      <button type="button" data-pas="2"><span class="n">2</span>Monter<small id="pas2"></small></button>
       <button type="button" data-pas="3"><span class="n">3</span>Enregistrer<small id="pas3"></small></button>
     </nav>
 
-    <details class="etape" id="e1" open><summary><span class="n">1</span>Choisir<span class="etat" id="etat1"></span></summary><div class="corps">
-      <div class="sous" style="margin-top:0">＋ Nouvelle pièce</div>
-      <div class="genres" id="genres" role="group" aria-label="Type de pièce">
-        <button type="button" data-genre="breloque">🧸<b>Breloque</b></button><button type="button" data-genre="bo">✨<b>Boucles d'oreilles</b></button><button type="button" data-genre="chaine">⛓<b>Chaîne, collier</b></button></div>
-      <div id="departs" class="departs" hidden></div>
-      <div class="ligne"><label class="aide" style="margin:0">Ou copier <select id="depuisCompo"><option value="">une de mes compositions…</option></select></label>
-        <span hidden><button type="button" id="btVierge"></button><select id="depuisModele"><option value=""></option></select></span></div>
-      <details class="pli" id="photosM"><summary>📸 Photos depuis la 3D<small id="nbPhotos"></small></summary><div class="pli-c">
-        <p class="aide" style="margin:0">Tes fiches chainmail sans photo, d'après leur 3D validée. Avec fermoir s'il est dans la composition de la fiche, sinon le motif seul. Les photos déjà faites depuis la 3D peuvent être refaites (cochées quand leur rendu a changé). Tes vraies photos ne changent pas.</p>
-        <div class="phg" id="phListe"></div>
-        <div class="ligne"><button class="btn" type="button" id="phEnreg">Mettre ces photos dans mes fiches</button><button class="btn mini" type="button" id="phTel">⬇ Télécharger les images</button></div></div></details>
-      <div class="sous">Ou modifier une fiche existante</div>
+    <details class="etape" id="e1" open><summary><span class="etat" id="etat1"></span></summary><div class="corps">
+      <div class="ong" id="ongVue" role="tablist" aria-label="Que veux-tu faire ?"><button type="button" role="tab" data-voir="fiches">Mes fiches</button><button type="button" role="tab" data-voir="nouvelle">Nouvelle pièce</button><button type="button" role="tab" data-voir="photos">Photos<small id="nbPhotos"></small></button></div>
+      <div class="vue1" data-vue="fiches" id="vueFiches">
+      <input type="search" id="rechF" placeholder="Chercher une fiche : nom ou réf." style="flex:1 1 100%;min-height:40px;font:14px var(--f-body);padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)">
       <div class="ligne filtres" id="filtres">
-        <button class="puce on" type="button" data-filtre="a">⚠ À modéliser</button><button class="puce" type="button" data-filtre="t">Toutes</button><button class="puce" type="button" data-filtre="c">🔎 Vérifier le classement</button>
-        <input type="search" id="rechF" placeholder="🔍 nom, réf." style="flex:1 1 100%;min-height:40px;font:14px var(--f-body);padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)">
+        <button class="puce on" type="button" data-filtre="a">À modéliser</button><button class="puce" type="button" data-filtre="t">Toutes</button><button class="puce" type="button" data-filtre="c">Vérifier le classement</button>
       </div>
       <details><summary class="aide" style="cursor:pointer">Changer le rangement</summary><div class="ligne" style="margin:6px 0 0"><label class="aide" style="margin:0">Ranger par <select id="ranger">
         <option value="motif">motif (croix, fleur, double…)</option><option value="categorie">catégorie de création (collection)</option><option value="dossier">mes dossiers (je classe moi-même)</option>
@@ -171,63 +173,76 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
         <option value="nom">nom A → Z</option><option value="ref">réf.</option></select></label>
         <span class="aide" id="aideRanger" style="margin:0"></span></div></details>
       <div class="liste-c" id="fiches"><p class="aide">Chargement…</p></div>
+      <details class="pli"><summary>Mes compositions enregistrées</summary><div class="pli-c"><div class="liste-c" id="mesCompos"></div></div></details>
+      </div>
+      <div class="vue1" data-vue="nouvelle" id="vueNouvelle" hidden>
+      <div class="genres" id="genres" role="group" aria-label="Type de pièce">
+        <button type="button" data-genre="breloque">🧸<b>Breloque</b></button><button type="button" data-genre="bo">✨<b>Boucles d'oreilles</b></button><button type="button" data-genre="chaine">⛓<b>Chaîne, collier</b></button></div>
+      <div id="departs" class="departs" hidden></div>
+      <label class="champ">Ou partir d'une copie <select id="depuisCompo"><option value="">une de mes compositions…</option></select></label>
+      <span hidden><button type="button" id="btVierge"></button><select id="depuisModele"><option value=""></option></select></span>
+      </div>
+      <div class="vue1" data-vue="photos" id="vuePhotos" hidden><div id="photosM">
+        <p class="aide" style="margin:0 0 10px">Les fiches chainmail sans photo, ou dont le rendu a changé. Tes vraies photos ne changent pas.</p>
+        <div class="phg" id="phListe"></div>
+        <button class="btn" type="button" id="phAutres" hidden></button></div>
+        <div class="pas-nav"><button class="btn" type="button" id="phTel">Télécharger</button><button class="btn prim" type="button" id="phEnreg">Mettre ces photos dans mes fiches</button></div>
+      </div>
     </div></details>
 
-    <details class="etape" id="e2" open><summary><span class="n">2</span>Composer<span class="etat" id="etat2"></span></summary><div class="corps">
-      <div id="compoFiche"></div>
+    <details class="etape" id="e2" open><summary><span class="etat" id="etat2"></span></summary><div class="corps">
+      <div class="lu" id="luFiche" hidden></div>
       <div class="usages" role="radiogroup" aria-label="Type de pièce">
         <label><input type="radio" name="usage" value="chaine"><span>Chaîne</span></label>
         <label><input type="radio" name="usage" value="breloque"><span>Breloque</span></label>
         <label><input type="radio" name="usage" value="bo"><span>Boucles d'oreilles</span></label>
       </div>
-      <div class="ligne" id="ligneBouts"><label>Bouts <select id="bouts">
-        <option value="aucun">Aucun (la chaîne seule = composition)</option>
-        <option value="mousquetons">Mousquetons aux deux bouts (chaîne de sac)</option>
-        <option value="fermoir-10">Fermoir 10 mm + rallonge (collier, choker)</option>
-        <option value="autre">Autre fermoir (une réf. de ta base)…</option></select></label></div>
+      <div class="ligne" id="ligneBouts"><label>Fermoir <select id="bouts">
+        <option value="aucun">Sans fermoir (la chaîne seule)</option>
+        <option value="mousquetons">Chaîne de sac : mousquetons aux deux bouts</option>
+        <option value="fermoir-10">Collier : fermoir 10 mm et rallonge</option>
+        <option value="autre">Un autre fermoir de ma base…</option></select></label></div>
       <div class="ligne" id="ligneBoutsAutre" hidden><label style="flex:1">Fermoir <select id="boutsRef" style="width:100%"></select></label>
         <label><input type="checkbox" id="boutsDeux"> aux deux bouts</label></div>
       <div class="ligne" id="ligneBO" hidden><label style="flex:1"><span id="libAttache">Attache</span> <select id="boAttache" style="width:100%"></select></label>
         <label id="lignePaire"><input type="checkbox" id="boPaire" checked> la paire (×2)</label></div>
+      <div class="ligne" id="lignePamp" hidden><label>Pampille <select id="pampille"><option value="0">sans</option><option value="3">boule 3 mm</option><option value="4">boule 4 mm</option></select></label></div>
       <div class="fil" id="fil" aria-label="Ta pièce, du début à la fin"></div>
       <div id="choisiEl"></div>
       <div class="sous" id="titreAjout"></div>
-      <div class="palette" id="paletteAnneaux"></div>
-      <div class="palette" id="paletteMes"></div>
-      <div class="palette" id="paletteFiches"></div>
-      <details><summary class="aide" style="cursor:pointer">Éléments de base (sans fiche)</summary><div class="palette" id="palette" style="margin-top:8px"></div></details>
+      <div class="ong" id="ongPal" role="tablist" aria-label="Famille d'éléments"><button type="button" role="tab" data-ong-pal="motifs">Motifs</button><button type="button" role="tab" data-ong-pal="anneaux">Anneaux</button><button type="button" role="tab" data-ong-pal="mes">Mes éléments</button></div>
+      <div id="palettes"><div data-pal="motifs"><div class="palette" id="paletteFiches"></div><div class="palette" id="palette" style="margin-top:8px"></div></div>
+      <div data-pal="anneaux" hidden><div class="palette" id="paletteAnneaux"></div></div>
+      <div data-pal="mes" hidden><div class="palette" id="paletteMes"></div></div></div>
       <details class="pli"><summary>Plus de réglages<small>longueur, fin, second motif</small></summary><div class="pli-c">
         <div class="ligne" id="ligneLongueur"><label>Longueur visée <input type="number" id="longueur" min="0" step="0.5" style="width:80px"> cm</label><span class="aide" id="infoLongueur" style="margin:0"></span></div>
         <label><input type="checkbox" id="demi"> + un demi-motif (1 nœud) à la fin du milieu</label>
         <div id="fin"></div>
-        <label>Pampille, tout en bas <select id="pampille"><option value="0">aucune</option><option value="4">petit anneau et boule 4 mm</option><option value="3">petit anneau et boule 3 mm</option></select></label>
         <div class="ligne"><button class="btn mini" type="button" id="btPartie">＋ Un second motif au milieu</button>
           <button class="btn mini" type="button" id="btToutProfil" title="Chaque corps du motif tourne d'un quart de tour par rapport au précédent">⟲ Motif de profil (alterné)</button>
           <button class="btn mini" type="button" id="btActualiserEl" title="Reprend le 3D actuel des fiches éléments de cette composition (si tu les as modifiées)">↻ Reprendre le 3D actuel des fiches éléments</button></div>
       </div></details>
+      <div id="compoFiche"></div>
       <div class="pas-nav"><button class="btn" type="button" data-pas="1">‹ Choisir</button><button class="btn prim" type="button" data-pas="3">Enregistrer ›</button></div>
     </div></details>
 
-    <details class="etape" id="e3" open><summary><span class="n">3</span>Enregistrer<span class="etat" id="etat3"></span></summary><div class="corps">
-      <p class="resume" id="resume"></p>
+    <details class="etape" id="e3" open><summary><span class="etat" id="etat3"></span></summary><div class="corps">
+      <label class="champ">Cette 3D illustre la fiche <select id="ficheCible"></select></label>
+      <p class="aide" style="margin:0">La fiche reçoit seulement ce visuel 3D : ses matériaux ne changent pas.</p>
+      <div class="usages deux" role="radiogroup" aria-label="Où la montrer"><label><input type="radio" name="statut" value="brouillon"><span>Brouillon</span></label><label><input type="radio" name="statut" value="valide"><span>Visible au configurateur</span></label></div>
+      <p class="aide" id="etatSb" style="margin:0"></p>
+      <details class="pli"><summary>Pièces à préparer<small>anneaux, éléments, fermoir</small></summary><div class="pli-c"><p class="resume" id="resume" style="margin:0"></p>
       <table class="p" id="pieces"></table>
-      <details><summary class="aide" style="cursor:pointer">⚙ Matériaux des pièces sans fiche (anneaux, bouts, attache)</summary><div class="pile" id="reglages" style="display:grid;gap:6px;margin-top:8px"></div></details>
+      <details><summary class="aide" style="cursor:pointer">⚙ Matériaux des pièces sans fiche (anneaux, bouts, attache)</summary><div class="pile" id="reglages" style="display:grid;gap:6px;margin-top:8px"></div></details></div></details>
       <div class="sous">C'est…</div>
       <div class="pile" style="display:grid;gap:4px">
         <label><input type="radio" name="typeFiche" value="composition"> <b>une composition</b> pour construire (réf. COMP-…, non vendue seule) : seulement le corps, sans fermoir</label>
         <label><input type="radio" name="typeFiche" value="produit"> <b>un produit complet</b> (réf. BIJ-…) : la composition + ses bouts / son fermoir / son attache</label>
       </div>
-      <div class="ligne"><label><input type="radio" name="statut" value="brouillon"> 📝 Brouillon (pas encore dans le configurateur)</label><label><input type="radio" name="statut" value="valide"> ✅ Validé</label></div>
       <details class="pli"><summary>Plus d'options<small>type de fiche, variante, élément réutilisable</small></summary><div class="pli-c" id="plusOpt"></div></details>
       <label class="aide" style="margin:0 0 6px"><input type="checkbox" id="estElement"> Utilisable comme <b>élément</b> dans tes autres compositions (palette « Mes éléments »)</label>
-      <div class="ligne"><label style="flex:1">Fiche reliée <select id="ficheCible" style="width:100%"></select></label></div>
-      <p class="aide" style="margin:0">Relier une fiche lui attribue seulement ce visuel 3D : <b>sa composition n'est jamais modifiée ici</b> (tu la changes toi-même dans ✨ Création).</p>
       <div class="ligne" id="ligneVariante"><label style="flex:1">Variante de <select id="varianteDe" style="width:100%"></select></label><label>nom <input type="text" id="varianteNom" placeholder="ex. chaîne de sac" style="width:140px"></label></div>
-      <div class="ligne">
-        <button class="btn prim" id="btSauver" type="button">💾 Enregistrer et relier</button>
-        <button class="btn" id="btCreerFiche" type="button">＋ Créer la fiche</button>
-      </div>
-      <details><summary class="aide" style="cursor:pointer">🖼 Images, copie et dépannage</summary><div class="ligne" style="margin-top:6px">
+      <details><summary class="aide" style="cursor:pointer">Images, copie et dépannage</summary><div class="ligne" style="margin-top:6px">
         <button class="btn mini" id="btImage" type="button">🖼 Miniature</button>
         <button class="btn mini" id="btImageDetail" type="button">🖼 Détail</button>
         <button class="btn mini" id="btPhoto" type="button">📸 Photo de la fiche</button>
@@ -235,9 +250,7 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
         <button class="btn mini" id="btCopier" type="button">📋 Copier la liste</button>
         <button class="btn mini" id="btDiag" type="button" title="Copie cette composition (et les éléments qu'elle utilise) pour me l'envoyer si le 3D ne colle pas">🩺 Copier pour Claude</button>
       </div></details>
-      <p class="aide" id="etatSb"></p>
-      <details><summary class="sous" style="cursor:pointer">Tes compositions enregistrées</summary><div class="liste-c" id="mesCompos" style="margin-top:6px"></div></details>
-      <div class="pas-nav"><button class="btn" type="button" data-pas="2">‹ Composer</button></div>
+      <div class="pas-nav"><button class="btn" type="button" data-pas="2">‹ Monter</button><button class="btn" id="btCreerFiche" type="button">＋ Créer la fiche</button><button class="btn prim" id="btSauver" type="button">Enregistrer</button></div>
     </div></details>
   </aside>
 </main>
@@ -246,7 +259,7 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
 <script type="module">
 import { ScenePerles, cleFixe, fermoirDepuisMateriau, assemblerComposition, decompteComposition, definirCompositions, elementChainmail, nomElementChainmail, estCorpsChainmail, sequenceComposition,
   elementDepuisNom, piecesComposition, connecteurEntre, modeleChaineSacDemo, modeleChainmailDemo, catalogueChaineDepuisBijoux, catalogueChainmailDepuisBijoux,
-  definirLiensFormes, NOMS_CHAINE, FORMES_CHAINMAIL, CATALOGUE_DEMO, formeChaine, estBrouillon, pampilleIntegree, completerPampille } from './bead-core.js?v=840caf46';
+  definirLiensFormes, NOMS_CHAINE, FORMES_CHAINMAIL, CATALOGUE_DEMO, formeChaine, estBrouillon, pampilleIntegree, completerPampille, pampilleDuBout } from './bead-core.js?v=af2fe668';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigure } from './perles-config.js?v=b2c9a685';
 
 const $ = s => document.querySelector(s);
@@ -497,7 +510,14 @@ const setEl = (zone, i, v) => { zoneListe(zone)[i] = v; };
 let SEL = null;
 const nomZoneC = z => ({ debut: 'Début', motif: compo.parties.length ? 'Motif 1' : 'Motif', finEl: 'Fin' })[z] || 'Motif ' + z.slice(1);
 const zonesFil = () => ['debut', 'motif', ...compo.parties.map((_, k) => 'm' + (k + 2)), 'finEl'];
-function rendreFil() {
+/* rien ne saute : l'endroit que tu viens de toucher reste à la même hauteur quand le reste se met à jour */
+let TOUCHE = null;
+const defileur = () => { const a = document.querySelector('aside'); return getComputedStyle(a).maxHeight === 'none' ? document.scrollingElement : a; };
+for (const ev of ['pointerdown', 'focusin', 'keydown']) document.addEventListener(ev, e => { if (e.isTrusted) TOUCHE = e.target.closest?.('aside [id]:not(.etape)') || null; }, true);
+function garderPlace(f) { const el = TOUCHE, la = () => el && el.isConnected && el.getClientRects().length, avant = la() ? el.getBoundingClientRect().top : null; f(); if (avant != null && la()) { const d = el.getBoundingClientRect().top - avant; if (Math.abs(d) > .5) defileur().scrollTop += d; } }
+const montrerChoisi = () => { const f = $('#fil'), b = f.querySelector('[aria-pressed=true]'); if (!b) return; const x = b.getBoundingClientRect(), y = f.getBoundingClientRect(); if (x.right > y.right - 8) f.scrollLeft += x.right - y.right + 60; else if (x.left < y.left + 8) f.scrollLeft -= y.left - x.left + 60; };
+const rendreFil = () => garderPlace(dessinerFil);
+function dessinerFil() {
   if (!zonesFil().includes(CIBLE)) CIBLE = 'motif';
   if (SEL) { const [z, i] = SEL.split(':'); if (!zoneListe(z)[+i]) SEL = null; else CIBLE = z; }
   const fil = $('#fil'), x = fil.scrollLeft;
@@ -511,18 +531,19 @@ function rendreFil() {
   $('#titreAjout').textContent = SEL ? 'Ajouter juste après cet élément' : 'Ajouter ' + ({ debut: 'au début', finEl: 'à la fin' }[CIBLE] || 'au ' + nomZoneC(CIBLE).toLowerCase());
 }
 // un élément ajouté se place après celui qui est choisi, sinon au bout de la partie, et devient l'élément choisi
-function ajouterEl(e) { const L = zoneListe(CIBLE), i = SEL ? +SEL.split(':')[1] + 1 : L.length; L.splice(i, 0, e); SEL = CIBLE + ':' + i; rendreTout(true); $('#fil [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+function ajouterEl(e) { const L = zoneListe(CIBLE), i = SEL ? +SEL.split(':')[1] + 1 : L.length; L.splice(i, 0, e); SEL = CIBLE + ':' + i; rendreTout(true); montrerChoisi(); }
 /* annuler : les états successifs de la composition, nouvelle pièce comprise */
 const PASSE = []; let DERNIER = null;
 function noterEtape() { const t = JSON.stringify(compo); if (t === DERNIER) return; if (DERNIER) { PASSE.push(DERNIER); if (PASSE.length > 60) PASSE.shift(); } DERNIER = t; $('#btAnnuler').disabled = !PASSE.length; }
 $('#btAnnuler').addEventListener('click', () => { const t = PASSE.pop(); if (!t) return; compo = JSON.parse(t); DERNIER = null; SEL = null; rendreTout(true); $('#btAnnuler').disabled = !PASSE.length; });
-function rendreTout(cadrer = false) {
+function rendreTout(cadrer = false) { garderPlace(() => dessinerTout(cadrer)); }
+function dessinerTout(cadrer) {
   normer(compo);
   $('#nom').value = compo.nom || '';
   document.querySelectorAll('[name=usage]').forEach(r => r.checked = r.value === (compo.usage || 'chaine'));
   $('#ligneBouts').hidden = estBreloque(); $('#bouts').value = compo.bouts || 'aucun';
   $('#ligneBoutsAutre').hidden = estBreloque() || compo.bouts !== 'autre';
-  $('#ligneBO').hidden = !estBreloque(); $('#lignePaire').hidden = compo.usage !== 'bo'; $('#libAttache').textContent = compo.usage === 'bo' ? 'Attache' : 'Fermoir / attache';
+  $('#ligneBO').hidden = !estBreloque(); $('#lignePamp').hidden = !estBreloque(); $('#lignePaire').hidden = compo.usage !== 'bo'; $('#libAttache').textContent = compo.usage === 'bo' ? 'Attache' : 'Fermoir / attache';
   { const a = compo.attache || attacheDefaut(), bo = compo.usage === 'bo', types = bo ? ATTACHES_BO : ATTACHES_BRELOQUE;
     const autres = mats.filter(m => bo ? /creole|oreille|huggie/.test(txtMat(m)) : /fermoir|mousqueton|ressort|\brond\b/.test(txtMat(m)) && !/oreille/.test(txtMat(m)));
     $('#boAttache').innerHTML = (bo ? '' : `<option value="" ${!compo.attache ? 'selected' : ''}>celui du configurateur (petit fermoir, au choix de la cliente)</option><option value="aucun" ${compo.attache?.type === 'aucun' ? 'selected' : ''}>sans fermoir (composition, pampille…)</option>`)
@@ -557,9 +578,9 @@ $('#paletteFiches').innerHTML = ELEMENTS_FICHES.filter(x => !['pampille', 'fermo
   || `<p class="aide">${sb ? 'Aucune fiche composition reconnue (nom attendu : « Nœud 4x4 10mm », « Double 4x4 + connecteur (2) 8mm », « Connecteur (3) 8mm », « Anneau solo 10mm »…).' : 'Ouvre le compositeur depuis l\'app pour utiliser tes fiches.'}</p>`;
 function rendrePaletteMes() {
   const L = mes.filter(c => c.element && c.id !== compo.id);
-  $('#paletteMes').innerHTML = L.length ? '<div class="aide" style="grid-column:1/-1;margin:0">Mes éléments</div>' + L.map(c => `<button class="el" type="button" data-el-compo="${esc(c.id)}">${vignette((c.motif || []).find(estCorpsChainmail) || c.motif?.[0] || {})}<span>${esc(c.nom)}</span><small>${estBrouillon(c) ? '📝 brouillon' : '✅'}</small></button>`).join('') : '';
+  $('#paletteMes').innerHTML = L.length ? L.map(c => `<button class="el" type="button" data-el-compo="${esc(c.id)}">${vignette((c.motif || []).find(estCorpsChainmail) || c.motif?.[0] || {})}<span>${esc(c.nom)}</span><small>${estBrouillon(c) ? 'brouillon' : ''}</small></button>`).join('') : '<p class="aide" style="grid-column:1/-1">Aucun pour l\'instant. Pour en ajouter un : enregistre une pièce avec « Utilisable comme élément » (Enregistrer, Plus d\'options).</p>';
 }
-$('#paletteAnneaux').innerHTML = '<div class="aide" style="grid-column:1/-1;margin:0">Anneaux et connecteurs</div>' + BASE.map((e, i) => ['anneau05', 'conn'].includes(e.k) ? `<button class="el" type="button" data-el="${i}">${img(`composants/${imgDe(e)}.jpg`)}<span>${esc(nomElementChainmail(e))}</span></button>` : '').join('');
+$('#paletteAnneaux').innerHTML = BASE.map((e, i) => ['anneau05', 'conn'].includes(e.k) ? `<button class="el" type="button" data-el="${i}">${img(`composants/${imgDe(e)}.jpg`)}<span>${esc(nomElementChainmail(e))}</span></button>` : '').join('');
 $('#palette').innerHTML = BASE.map((e, i) => ficheElement(e) || ['anneau05', 'conn'].includes(e.k) ? '' : `<button class="el" type="button" data-el="${i}">${img(`composants/${imgDe(e)}.jpg`)}<span>${esc(nomElementChainmail(e))}</span></button>`).join('');
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || t.closest('#mesCompos') || t.closest('#fiches') || t.dataset.filtre) return;
@@ -567,7 +588,7 @@ document.addEventListener('click', e => {
   if (t.dataset.vers) { CIBLE = t.dataset.vers; SEL = null; return rendreFil(); }
   if (t.dataset.rep) { const [z, d] = t.dataset.rep.split(':'), n = v => Math.max(1, Math.min(60, (v || 1) + +d)); if (z === 'motif') { compo.nb = n(compo.nb); compo.longueurCm = null; compo.longueurSrc = null; } else { const P = compo.parties[+z.slice(1) - 2]; P.nb = n(P.nb); } return rendreTout(true); }
   if (t.dataset.supprPartie) { compo.parties.splice(+t.dataset.supprPartie, 1); SEL = null; return rendreTout(true); }
-  if (t.id === 'btPartie') { compo.parties.push({ motif: [], nb: 1 }); CIBLE = 'm' + (compo.parties.length + 1); SEL = null; rendreTout(true); $('#fil').scrollIntoView({ block: 'nearest' }); return toast('Motif ' + (compo.parties.length + 1) + ' ajouté : touche ses éléments'); }
+  if (t.id === 'btPartie') { compo.parties.push({ motif: [], nb: 1 }); CIBLE = 'm' + (compo.parties.length + 1); SEL = null; rendreTout(true); const fil = $('#fil'); fil.scrollLeft = fil.scrollWidth; if (fil.getBoundingClientRect().bottom < 0) fil.scrollIntoView({ block: 'center' }); return toast('Motif ' + (compo.parties.length + 1) + ' ajouté : touche ses éléments'); }
   const zi = v => { const [z, i] = String(v).split(':'); return [z, +i, zoneListe(z)]; };
   if (t.dataset.el) ajouterEl(clone(BASE[+t.dataset.el]));
   else if (t.dataset.elFiche) { const x = ELEMENTS_FICHES.find(y => y.b.ref === t.dataset.elFiche); ajouterEl(elDeFiche(x)); }
@@ -628,7 +649,41 @@ $('#btCopier').addEventListener('click', async () => {
 });
 
 /* ---------- étape 1 : la composition de la fiche reliée, pièce par pièce (modélisée ou non) ---------- */
-function lignesFiche(b) { return ((b.parent_id && !(b.mats || []).length ? parent(b.parent_id)?.mats : b.mats) || []).filter(l => l.ref !== b.ref).map(l => {
+// une variante reprend les matériaux de sa fiche principale, avec ses remplacements (même calcul que l'app)
+function matsEff(b) { const p = b.parent_id && parent(b.parent_id); let ov = b.variante_overrides; if (typeof ov === 'string') { try { ov = JSON.parse(ov); } catch { ov = []; } } ov = (Array.isArray(ov) ? ov : []).filter(Boolean);
+  if (!p || ov.some(o => o.compo_complete)) return b.mats || [];
+  const L = (p.mats || []).map(x => ({ ...x })); ov.filter(o => o.ref_parent).forEach(o => { const i = L.findIndex(x => x.ref === o.ref_parent); if (i >= 0) L[i] = { ...L[i], ref: o.ref_variante, qty: o.qty || L[i].qty }; else L.push({ ref: o.ref_variante, qty: o.qty }); });
+  (b.mats || []).forEach(x => { if (!L.some(y => y.ref === x.ref)) L.push(x); }); return L; }
+const nomPiece = ref => { const m = mats.find(x => x.ref === ref), c = !m && bijoux.find(x => x.ref === ref); return { m, c, t: norm(m ? [m.designation, m.variante].filter(Boolean).join(' ') : c ? texteFiche(c) : '') }; };
+// un fermoir : d'après le nom de la pièce ; sa catégorie seule ne suffit pas pour un anneau rangé dans « Fermoirs et anneaux »
+const estFermoirRef = ref => { const { m, c, t } = nomPiece(ref); if (c && !c.is_mat) return false;
+  return /fermoir|mousqueton|creole|crochet|oreille|huggie|ressort|manille/.test(t) || (!!m && /fermoir|mousqueton/.test(norm(m.sc)) && !/anneau|perle|ronde|boule|clou|tige|fil\b/.test(t)); };
+// pampille : dite dans le titre, ou présente dans les matériaux (boule de 3 ou 4 mm, ou composition « pampille »)
+function pampilleFiche(b, prof = 0) { const t = norm(texteFiche(b)); if (/sans pampille/.test(t)) return 0; let p = 0;
+  for (const x of matsEff(b)) { const { m, c, t: u } = nomPiece(x.ref), z = /\b([34])(?:[.,]0)? ?mm/.exec(u); if (m) { if (/\b(ronde|rond|boule|bille|pampille)s?\b/.test(u) && !/etoile|anneau|fermoir|creole|mousqueton|ressort/.test(u) && (z || /pampille/.test(u))) return z ? +z[1] : 4; } else if (c && c !== b && prof < 3 && !p) p = pampilleFiche(c, prof + 1); }
+  return p || (/pampille/.test(t) ? (/\b3 ?mm/.test(t) || /mini ?fleur/.test(t) ? 3 : 4) : 0); }
+// le type de pièce : d'abord la variante, puis le nom, puis la fiche principale (« Chaîne byzantine · collier » est un collier)
+function genreFiche(b) { const p = parent(b.parent_id), T = [b.variante, b.nom, p?.nom, b.collection, p?.collection].map(norm);
+  if (T.slice(0, 3).some(t => /\bbo\b|boucle|oreille/.test(t))) return 'bo';
+  for (const t of T) { if (/breloque|mini ?cha|porte.?cl|pampille/.test(t)) return 'breloque'; if (/collier|cho[c]?ker|ras (de|du) cou|sautoir/.test(t)) return 'collier'; if (/\bsacs?\b|bandouliere|\banse/.test(t)) return 'sac'; if (/bracelet/.test(t)) return 'bracelet'; }
+  if (matsEff(b).some(x => /creole|huggie|oreille/.test(nomPiece(x.ref).t))) return 'bo';
+  return T.slice(0, 3).some(t => /chaine|gourmette/.test(t)) ? 'chaine' : 'breloque'; }
+const NOMS_GENRE = { bo: 'boucles d\'oreilles', breloque: 'breloque', collier: 'collier', sac: 'chaîne de sac', bracelet: 'bracelet', chaine: 'chaîne' };
+/* tout ce que la fiche dit de la pièce : type, fermoir (lequel, un ou deux), pampille */
+function lireFiche(b, role = x => estFermoirRef(x.ref) ? 'fermoir' : '') {
+  const genre = genreFiche(b), usage = genre === 'bo' || genre === 'breloque' ? genre : 'chaine', L = matsEff(b).filter(x => /fermoir|attache|bouts/.test(role(x))), F = L.map(x => { const p = nomPiece(x.ref), f = p.m ? fermoirDepuisMateriau(p.m) : fermoirDepuisMateriau({ ref: x.ref, designation: p.c ? nomFiche(p.c) : '' }); return { ref: x.ref, qte: +x.qty || 1, t: p.t, nom: p.m ? [p.m.designation, p.m.variante].filter(Boolean).join(' ') : p.c ? nomFiche(p.c) : x.ref, f }; });
+  const R = { genre, usage, fermoirs: F, attache: null, bouts: 'aucun', boutsF: null, paire: true, pampille: usage === 'chaine' ? 0 : pampilleFiche(b) }, typ = f => f.type === 'anneau' ? 'mousqueton' : f.type;
+  if (F.length && usage !== 'chaine') { const x = (usage === 'bo' && F.find(y => /creole|huggie|oreille/.test(y.t))) || F[0]; R.attache = { ref: x.ref, type: typ(x.f), taille: x.f.taille }; if (usage === 'bo') R.paire = x.qte >= 2 || !/unite|seule|solo/.test(norm(texteFiche(b))); }
+  else if (F.length) { const x = F[0], n = F.reduce((t, y) => t + y.qte, 0), mousq = /mousqueton/.test(x.t), grand = !x.f.tailleLue || x.f.taille >= 20;
+    R.bouts = /fermoir/.test(x.t) && /\b10 ?mm/.test(x.t) && !mousq ? 'fermoir-10' : mousq && (genre === 'sac' || (n >= 2 && grand && genre !== 'collier' && genre !== 'bracelet')) ? 'mousquetons' : 'autre';
+    if (R.bouts === 'autre') R.boutsF = { ref: x.ref, type: typ(x.f), taille: x.f.taille || 16, metal: x.f.metal || 'argent', deux: genre === 'sac' || (n >= 2 && genre !== 'collier' && genre !== 'bracelet') }; }
+  return R; }
+const phraseFiche = (b, R = lireFiche(b)) => [b.is_mat ? 'composition' : NOMS_GENRE[R.genre], R.fermoirs.length ? R.fermoirs.map(x => (x.qte > 1 ? x.qte + ' × ' : '') + x.nom).join(' + ') : b.is_mat ? '' : 'pas de fermoir dans la fiche', R.usage !== 'chaine' && R.pampille ? 'pampille ' + R.pampille + ' mm' : ''].filter(Boolean).join(' · ');
+// ce que la 3D ouverte n'a pas encore, d'après la fiche : son fermoir, sa pampille (le motif ne bouge pas)
+function ecartLu(b, lu = lireFiche(b)) { if (b.is_mat) return ''; const ch = compo.usage === 'chaine', fer = lu.fermoirs.length && (ch ? lu.usage === 'chaine' && (compo.bouts || 'aucun') !== lu.bouts : compo.usage === lu.usage && !!compo.attache && compo.attache.type !== lu.attache?.type), pam = !ch && lu.pampille && !compo.pampille && !pampilleIntegree(compo);
+  return [fer ? 'son fermoir' : '', pam ? 'sa pampille' : ''].filter(Boolean).join(' et '); }
+function mettreLu(b) { const lu = lireFiche(b), e = ecartLu(b, lu); if (/fermoir/.test(e)) { if (compo.usage === 'chaine') { compo.bouts = lu.bouts; compo.boutsF = lu.boutsF; } else compo.attache = lu.attache; } if (/pampille/.test(e)) { compo.pampille = true; compo.pampilleT = lu.pampille; } rendreTout(true); }
+function lignesFiche(b) { return matsEff(b).filter(l => l.ref !== b.ref).map(l => {
   const m = mats.find(x => x.ref === l.ref), c = bijoux.find(x => x.ref === l.ref), el = c ? elementDepuisNom(texteFiche(c)) : null;
   const nom = m ? [m.designation, m.variante].filter(Boolean).join(' · ') : c ? nomFiche(c) : l.ref;
   const etat = el ? ['ok', '✓ élément 3D : ' + nomElementChainmail(el)] : m ? (ignoreMat(m) ? ['', 'pas dans le 3D (emballage, fil…)'] : matModelise(m) ? ['ok', '✓ connu du 3D'] : ['a', '✗ pas modélisé'])
@@ -636,48 +691,43 @@ function lignesFiche(b) { return ((b.parent_id && !(b.mats || []).length ? paren
   return { ref: l.ref, qte: +l.qty || 0, nom, el: el ? { ...el, fiche: c.ref } : null, etat }; }); }
 /* ce que chaque ligne de la fiche devient dans le 3D (tu peux le changer) */
 const ROLES = { motif: 'élément du motif', attache: 'fermoir / attache (en haut)', bouts: 'bouts de la chaîne', pampille: 'pampille', corps: 'anneaux du corps', aucun: 'pas dans le 3D' };
-function roleDefaut(x) {
+function roleDefaut(x, b) {
   const m = mats.find(y => y.ref === x.ref), c = ficheDe(x.ref);
-  if (c) { if (x.el || ELEMENTS_FICHES.some(y => y.b === c)) return 'motif'; return /fermoir|mousqueton/.test(norm(c.nom)) ? 'attache' : 'aucun'; }
+  if (c) { if (x.el || ELEMENTS_FICHES.some(y => y.b === c)) return 'motif'; return estFermoirRef(x.ref) ? (b && lireFiche(b).usage === 'chaine' ? 'bouts' : 'attache') : 'aucun'; }
   if (!m) return 'aucun';
   const t = txtMat(m);
-  if (/oreille|creole|huggie/.test(t) && !/crochet|clou|puce/.test(t)) return 'attache';
-  if (/mousqueton|fermoir|ressort|\brond\b/.test(t)) return x.qte >= 2 && !compo.paire ? 'bouts' : 'attache';
-  if (/ronde|boule|pampille/.test(t) && /\b[34] ?mm/.test(t)) return 'pampille';
+  if (estFermoirRef(x.ref)) return b && lireFiche(b).usage === 'chaine' ? 'bouts' : 'attache';
+  if (/ronde|boule|bille|pampille/.test(t) && !/etoile/.test(t) && (/\b[34] ?mm/.test(t) || /pampille/.test(t))) return 'pampille';
   if (/anneau/.test(t) && /0[,.]5/.test(t)) return 'pampille';
   if (/anneau/.test(t)) return 'corps';
   return 'aucun';
 }
 function rendreCompoFiche(b) {
-  if (!b) { $('#compoFiche').innerHTML = ''; return; }
+  $('#luFiche').innerHTML = b ? `<b>${esc(nomFiche(b))}</b><span>${esc(phraseFiche(b))}</span><div class="ligne">${ecartLu(b) ? '<button class="btn prim" type="button" id="btLu">Mettre ' + ecartLu(b) + '</button>' : ''}<button class="btn" type="button" id="btAppliquer2">Tout refaire d'après la fiche</button></div>` : ''; $('#luFiche').hidden = !b; $('#btAppliquer2')?.addEventListener('click', () => appliquerFiche(b)); $('#btLu')?.addEventListener('click', () => mettreLu(b));
+  const ouvert = !!$('#compoFiche details')?.open; if (!b) { $('#compoFiche').innerHTML = ''; return; }
   const L = lignesFiche(b), roles = compo.roles || {};
-  const opts = x => { const c = ficheDe(x.ref), possibles = c ? ['motif', 'attache', 'aucun'] : ['attache', 'bouts', 'pampille', 'corps', 'aucun'], r = roles[x.ref] || roleDefaut(x);
+  const opts = x => { const c = ficheDe(x.ref), possibles = c ? ['motif', 'attache', 'bouts', 'aucun'] : ['attache', 'bouts', 'pampille', 'corps', 'aucun'], r = roles[x.ref] || roleDefaut(x, b);
     return `<select data-role="${esc(x.ref)}">${possibles.map(k => `<option value="${k}" ${k === r ? 'selected' : ''}>${ROLES[k]}</option>`).join('')}</select>`; };
-  $('#compoFiche').innerHTML = `<details class="fin" open><summary class="aide" style="cursor:pointer"><b>📋 Contenu de la fiche ${esc(b.ref)}</b> · ${L.length} ligne(s) : dis ce que chacune devient dans le 3D</summary>`
+  $('#compoFiche').innerHTML = `<details class="pli" ${ouvert ? 'open' : ''}><summary>Matériaux de la fiche<small>${L.length} ligne${L.length > 1 ? 's' : ''}, à corriger si la 3D les lit mal</small></summary><div class="pli-c">`
     + (L.length ? `<table class="p">${L.map(x => `<tr><td class="n">${x.qte} ×</td><td>${esc(x.nom)} <span class="badge">${esc(x.ref)}</span> <span class="badge ${x.etat[0]}">${esc(x.etat[1])}</span><br>${opts(x)}</td></tr>`).join('')}</table>
-      <div class="ligne" style="margin-top:6px"><button class="btn mini prim" type="button" id="btAppliquer">↻ Mettre le visuel d'après la fiche</button><span class="aide" style="margin:0">l'ordre des éléments est à vérifier (↑ ↓)</span></div>`
-      : '<p class="aide">Fiche sans composition.</p>') + '</details>';
+      <div class="ligne" style="margin-top:6px"><button class="btn mini prim" type="button" id="btAppliquer">↻ Mettre le visuel d'après la fiche</button><span class="aide" style="margin:0">vérifie ensuite l'ordre des éléments</span></div>`
+      : '<p class="aide">Fiche sans composition.</p>') + '</div></details>';
   $('#compoFiche').querySelectorAll('[data-role]').forEach(s => s.addEventListener('change', () => { compo.roles = { ...(compo.roles || {}), [s.dataset.role]: s.value }; }));
   $('#btAppliquer')?.addEventListener('click', () => appliquerFiche(b));
 }
 /* le visuel d'après la fiche : ses éléments (motif), son fermoir / attache, ses bouts, sa pampille */
 function appliquerFiche(b) {
-  const L = lignesFiche(b), roles = compo.roles || {}, role = x => roles[x.ref] || roleDefaut(x), t = norm(texteFiche(b));
+  const L = lignesFiche(b), roles = compo.roles || {}, role = x => roles[x.ref] || roleDefaut(x, b), lu = lireFiche(b, role);
   const elts = L.filter(x => role(x) === 'motif').map(x => { const c = ficheDe(x.ref), f = ELEMENTS_FICHES.find(y => y.b === c); return f ? { ...x, el: { ...f.e, fiche: c.ref } } : x.el ? x : null; }).filter(Boolean);
-  const att = L.find(x => role(x) === 'attache'), bts = L.find(x => role(x) === 'bouts'), pam = L.some(x => role(x) === 'pampille');
-  const mAtt = att && mats.find(m => m.ref === att.ref), mB = bts && mats.find(m => m.ref === bts.ref);
-  const bo = /\bbo\b|boucle|oreille/.test(t) || (mAtt && /oreille|creole|huggie/.test(txtMat(mAtt)));
   const garde = { id: compo.fiche === b.ref ? compo.id : null, fiche: b.ref, ficheCompo: compo.ficheCompo, nom: nomFiche(b), type: b.is_mat ? 'composition' : 'produit', roles: compo.roles };
   if (elts.length === 1 && (elts[0].el.k === 'forme' || elts[0].qte <= 2)) compo = { ...VIERGE(), ...garde, motif: [clone(elts[0].el)], nb: 1 };
-  else if (elts.length) { const prov = { ...b, mats: elts.map(x => ({ ref: x.ref, qty: x.qte })) }; construireDepuisFiche(prov, true); Object.assign(compo, garde); }
+  else if (elts.length) { const prov = { ...b, variante_overrides: [{ compo_complete: true }], mats: elts.map(x => ({ ref: x.ref, qty: x.qte })) }; construireDepuisFiche(prov, true); Object.assign(compo, garde); }
   else compo = { ...VIERGE(), ...garde, motif: compo.motif, nb: compo.nb, debut: compo.debut };
-  compo.usage = bo ? 'bo' : (bts || /chaine|collier|choker|sac/.test(t)) && !/mini|breloque/.test(t) ? 'chaine' : 'breloque';
-  compo.pampille = compo.usage !== 'chaine' && pam;
-  compo.attache = mAtt ? attacheDeMat(mAtt) : bo ? { type: 'creole', taille: 25 } : null;
-  if (bo) compo.paire = (att?.qte || 2) >= 2;
-  compo.bouts = !mB ? (compo.usage === 'chaine' ? 'aucun' : compo.bouts) : /mousqueton/.test(txtMat(mB)) && bts.qte >= 2 ? 'mousquetons' : /fermoir/.test(txtMat(mB)) && /10 ?mm/.test(txtMat(mB)) ? 'fermoir-10' : 'autre';
-  compo.boutsF = compo.bouts === 'autre' && mB ? { ...attacheDeMat(mB), deux: bts.qte >= 2 } : null;
-  rendreTout(true); allerPas(2); toast('Visuel d\'après la fiche : ' + [elts.length ? elts.length + ' élément(s)' : '', mAtt ? 'fermoir ' + mAtt.ref : '', mB ? 'bouts ' + mB.ref : '', pam ? 'pampille' : ''].filter(Boolean).join(' · '));
+  const manuel = L.some(x => roles[x.ref] === 'pampille'), retiree = L.some(x => roles[x.ref] && roles[x.ref] !== 'pampille' && roleDefaut(x, b) === 'pampille'), pam = retiree && !manuel ? 0 : lu.pampille || (manuel ? 4 : 0);
+  compo.usage = lu.usage; compo.pampille = lu.usage !== 'chaine' && pam > 0 && !pampilleIntegree(compo); compo.pampilleT = compo.pampille ? pam : undefined;
+  compo.attache = lu.attache || (lu.usage === 'bo' ? { type: 'creole', taille: 25 } : null); if (lu.usage === 'bo') compo.paire = lu.paire;
+  compo.bouts = lu.bouts; compo.boutsF = lu.boutsF;
+  rendreTout(true); allerPas(2); toast('Lu dans la fiche : ' + phraseFiche(b, { ...lu, pampille: pam }));
 }
 /* les éléments chainmail de la fiche, dans l'ordre de sa composition : le nombre de corps donne les répétitions,
    un connecteur en plus (n + 1) devient le début de la chaîne */
@@ -698,7 +748,7 @@ function construireDepuisFiche(b, interne = false) {
   const t = norm(texteFiche(b)), breloque = /mini|breloque/.test(t);
   compo = { ...VIERGE(), id: compo.fiche === b.ref ? compo.id : null, nom: nomFiche(b), fiche: b.ref, usage: breloque ? 'breloque' : 'chaine',
     bouts: b.is_mat ? 'aucun' : /collier|choker|chocker|ras du cou/.test(t) ? 'fermoir-10' : 'mousquetons', debut: debut ? clone(debut.el) : null, motif, nb,
-    pampille: breloque && lignesFiche(b).some(x => x.el?.k === 'pampille' || /pampille/.test(norm(x.nom)) || (/ronde|boule/.test(norm(x.nom)) && /\b4 ?mm/.test(norm(x.nom)))), fin: 'motif' };
+    pampille: breloque && pampilleFiche(b) > 0, fin: 'motif' };
   compo.type = b.is_mat ? 'composition' : 'produit'; if (interne) return; rendreTout(true); allerPas(2); toast(`Proposition d'après ta fiche : ${motif.length} élément(s) × ${nb}. L'ordre n'étant pas dans ta fiche, vérifie-le (↑ ↓).`);
 }
 
@@ -724,13 +774,13 @@ $('#departs').addEventListener('click', e => { const b = e.target.closest('[data
 $('#btVierge').addEventListener('click', () => { compo = VIERGE(); rendreTout(true); allerPas(2); toast('Composition vierge : ajoute tes éléments, puis Enregistre (tu pourras la relier à une fiche ou en créer une)'); });
 $('#depuisCompo').addEventListener('change', e => { const c = mes.find(x => x.id === e.target.value); if (c) { compo = normer(clone(c)); rendreTout(true); allerPas(2); } e.target.value = ''; });
 $('#ficheCible').addEventListener('change', e => { compo.fiche = e.target.value || null; const b = ficheDe(compo.fiche); if (b && /^(ma chaine|nouvelle composition)$/i.test(norm(compo.nom))) compo.nom = nomFiche(b); rendreTout(); });
-let FILTRE = 'a', MONTRER_CONFIG = false;
+let FILTRE = 'a', FILTRE_AUTO = true, MONTRER_CONFIG = false;
 // rangement à toi (dossiers, ordre) : config « compositeur_rangement » — tes fiches ne sont jamais modifiées pour ça
 let RANGER = (() => { try { return localStorage.getItem('bn-compo-ranger') || 'motif'; } catch { return 'motif'; } })(), RANGEMENT = { dossiers: {}, ordre: [] };
 const dossierDe = ref => RANGEMENT.dossiers?.[ref] || '';
 const rangOrdre = ref => { const i = (RANGEMENT.ordre || []).indexOf(ref); return i < 0 ? 1e6 : i; };
 async function sauverRangement() { try { sb ? await ecrireCfg('compositeur_rangement', RANGEMENT) : localStorage.setItem('bn-compo-rangement', JSON.stringify(RANGEMENT)); } catch (x) { toast('Rangement non enregistré : ' + (x.message || x)); } }
-document.addEventListener('click', e => { const b = e.target.closest('[data-filtre]'); if (!b) return; FILTRE = b.dataset.filtre;
+document.addEventListener('click', e => { const b = e.target.closest('[data-filtre]'); if (!b) return; FILTRE_AUTO = false; FILTRE = b.dataset.filtre;
   document.querySelectorAll('[data-filtre]').forEach(x => x.classList.toggle('on', x === b)); rendreFiches(); });
 $('#rechF').addEventListener('input', () => rendreFiches());
 const chainmailish = b => /chain|byzant|maille|croix|collier|choker|chocker|mini|noeud|nœud|connecteur|anneau solo|pampille|fermoir 10/.test(norm(texteFiche(b)));
@@ -813,6 +863,7 @@ function rendreFiches() {
   const S = new Map(tous.map(b => [b.id, etatFiche(b, auto)]));
   const nbA = tous.filter(b => !S.get(b.id).ok && !S.get(b.id).cat).length;
   $('#etat1').textContent = (ficheDe(compo.fiche) ? nomFiche(ficheDe(compo.fiche)) + ' · ' : '') + (nbA ? nbA + ' à modéliser' : 'tout est modélisé');
+  if (FILTRE_AUTO) { FILTRE = nbA ? 'a' : 't'; document.querySelectorAll('[data-filtre]').forEach(x => x.classList.toggle('on', x.dataset.filtre === FILTRE)); }
   if (FILTRE === 'c') return rendreClassement(tous);
   // déjà faites par le configurateur (lots / mix and match, chaînes de sac et leurs variantes collier, breloques reliées à leur modèle) : pas à refaire ici
   const parConfig = b => { const p = parent(b.parent_id), x = norm(texteFiche(b)); if (b.is_mat) return '';          // les compositions restent (c'est la fiche modélisée)
@@ -821,7 +872,7 @@ function rendreFiches() {
     if (!b.is_mat && Object.entries(liens).some(([k, v]) => /^(forme|modele):/.test(k) && !k.startsWith('forme:compo-') && (v === b.ref || v === p?.ref))) return 'relié à son modèle 3D';
     return ''; };
   const masques = tous.filter(b => parConfig(b) && !mes.some(c => c.fiche === b.ref));
-  const voit = b => (MONTRER_CONFIG || !masques.includes(b)) && (!q || norm([texteFiche(b), b.ref].join(' ')).includes(q)) && (FILTRE !== 'a' || !S.get(b.id).ok || enfants(b).some(v => !S.get(v.id)?.ok));
+  const voit = b => (q || MONTRER_CONFIG || !masques.includes(b)) && (!q || norm([texteFiche(b), b.ref].join(' ')).includes(q)) && (q || FILTRE !== 'a' || !S.get(b.id).ok || enfants(b).some(v => !S.get(v.id)?.ok));
   // rangées par motif : la composition sans fermoir d'abord, puis breloques, boucles d'oreilles, chaînes (chacune avec ses variantes)
   const ordre = b => { const x = norm(texteFiche(b)); return b.is_mat ? 0 : /\bbo\b|boucle|oreille/.test(x) ? 2 : /breloque|mini/.test(x) ? 1 : /chaine|collier|choker|chocker|sac/.test(x) ? 3 : 4; };
   // une fiche « catégorie » vide (ex. breloque mini chain) : chacune de ses variantes va dans le groupe de son motif
@@ -831,7 +882,7 @@ function rendreFiches() {
   const ORDRE_M = ['Croix', 'Fleur', 'Double byzantine 8 mm', 'Chunky byzantine 10 mm', 'Byzantine alternative', 'Autres', 'Éléments de base'];
   const groupe = (titre, liste) => { const L = liste.filter(b => voit(b) || enfants(b).some(voit)); if (!L.length) return '';
     return `<div class="grp-t">Motif · ${titre}</div>` + L.sort((a, b) => (ordre(a) - ordre(b)) || nomFiche(a).localeCompare(nomFiche(b), 'fr')).map(b => ligneFiche(b, S.get(b.id), S.get(b.id).cat ? 'cat' : '', true)
-      + (estCat(b) ? [] : enfants(b)).filter(v => voit(v) || FILTRE !== 'a').map(v => ligneFiche(v, S.get(v.id) || etatFiche(v, auto), 'var')).join('')).join(''); };
+      + (estCat(b) ? [] : enfants(b)).filter(v => voit(v) || (!q && FILTRE !== 'a')).map(v => ligneFiche(v, S.get(v.id) || etatFiche(v, auto), 'var')).join('')).join(''); };
   // autres rangements : par mes dossiers (ordre à la main), type, état 3D, nom, réf.
   const etat3d = b => { const c = mes.find(x => x.fiche === b.ref || x.ficheCompo === b.ref) || S.get(b.id)?.compo; const st = S.get(b.id);
     return !st?.ok ? (st?.partiel ? '◐ En partie modélisées' : '⚠ À modéliser') : c && estBrouillon(c) ? '📝 Brouillons' : '✅ Validées'; };
@@ -845,11 +896,11 @@ function rendreFiches() {
     const ks = [...G.keys()].sort((a, b) => ordreG ? ordreG.indexOf(a) - ordreG.indexOf(b) : RANGER === 'dossier' ? ((a === 'Sans dossier') - (b === 'Sans dossier')) || a.localeCompare(b, 'fr') : a.localeCompare(b, 'fr', { numeric: true }));
     $('#fiches').innerHTML = ks.map(k => { const L = G.get(k).filter(b => voit(b) || enfants(b).some(voit)); if (!L.length) return '';
       return `<div class="grp-t">${esc(k)} <span class="aide" style="margin:0">· ${L.length}</span></div>` + L.sort(tri).map(b => ligneFiche(b, S.get(b.id), S.get(b.id).cat ? 'cat' : '', true)
-        + (estCat(b) ? [] : enfants(b)).filter(v => voit(v) || FILTRE !== 'a').map(v => ligneFiche(v, S.get(v.id) || etatFiche(v, auto), 'var')).join('')).join(''); }).join('')
-      || `<p class="aide">${FILTRE === 'a' ? '✓ Toutes tes fiches chainmail ont un visuel 3D.' : 'Aucune fiche.'}</p>`;
+        + (estCat(b) ? [] : enfants(b)).filter(v => voit(v) || (!q && FILTRE !== 'a')).map(v => ligneFiche(v, S.get(v.id) || etatFiche(v, auto), 'var')).join('')).join(''); }).join('')
+      || `<p class="aide">${q ? 'Aucune fiche à ce nom.' : FILTRE === 'a' ? '✓ Toutes tes fiches chainmail ont un visuel 3D.' : 'Aucune fiche.'}</p>`;
   } else
   $('#fiches').innerHTML = [...parMotif].sort((a, b) => ORDRE_M.indexOf(a[0]) - ORDRE_M.indexOf(b[0])).map(([m, l]) => groupe(m, l)).join('')
-    || `<p class="aide">${FILTRE === 'a' ? '✓ Toutes tes fiches chainmail ont un visuel 3D.' : 'Aucune fiche.'}</p>`;
+    || `<p class="aide">${q ? 'Aucune fiche à ce nom.' : FILTRE === 'a' ? '✓ Toutes tes fiches chainmail ont un visuel 3D.' : 'Aucune fiche.'}</p>`;
   $('#fiches').querySelectorAll('[data-dossier]').forEach(sel => sel.addEventListener('change', async () => {
     let v = sel.value; if (v === '__nouveau') { v = (prompt('Nom du dossier :') || '').trim(); if (!v) return rendreFiches(); }
     RANGEMENT.dossiers = { ...(RANGEMENT.dossiers || {}), [sel.dataset.dossier]: v }; if (!v) delete RANGEMENT.dossiers[sel.dataset.dossier];
@@ -858,7 +909,7 @@ function rendreFiches() {
     const ref = bt.dataset.rang, d = dossierDe(ref), L = racines.filter(b => dossierDe(b.ref) === d).sort(tri).map(b => b.ref), i = L.indexOf(ref), j = i + +bt.dataset.sens;
     if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]];
     RANGEMENT.ordre = [...(RANGEMENT.ordre || []).filter(r => !L.includes(r)), ...L]; await sauverRangement(); rendreFiches(); }));
-  if (masques.length) $('#fiches').insertAdjacentHTML('beforeend', `<p class="aide" style="margin-top:8px">${masques.length} fiche(s) déjà reproduite(s) par le configurateur (lots, chaînes de sac et leurs variantes, breloques reliées à leur modèle) ${MONTRER_CONFIG ? 'affichées' : 'masquées'} · <a href="#" id="voirConfig">${MONTRER_CONFIG ? 'les masquer' : 'les voir'}</a></p>`);
+  if (masques.length) $('#fiches').insertAdjacentHTML('beforeend', `<p class="aide" style="margin-top:8px">${masques.length} fiche(s) déjà reproduite(s) par le configurateur (lots, chaînes de sac et leurs variantes, breloques reliées à leur modèle) ${MONTRER_CONFIG ? 'affichées' : 'masquées'} · <button type="button" class="lien" id="voirConfig">${MONTRER_CONFIG ? 'les masquer' : 'les voir'}</button></p>`);
   $('#voirConfig')?.addEventListener('click', e => { e.preventDefault(); MONTRER_CONFIG = !MONTRER_CONFIG; rendreFiches(); });
   $('#fiches').querySelectorAll('[data-ouvrir-f]').forEach(bt => bt.addEventListener('click', () => ouvrirFiche(ficheDe(bt.dataset.ouvrirF))));
 }
@@ -871,14 +922,12 @@ function ouvrirFiche(b) {
     if (v.paire != null && compo.usage === 'bo') compo.paire = v.paire;
     rendreTout(true); allerPas(2); if (msg) toast(msg); };
   if (deja) { compo = normer(clone(deja)); return fin(); }
-  if (!(b.mats || []).length && enfants(b).length) { FILTRE = 't'; document.querySelectorAll('[data-filtre]').forEach(x => x.classList.toggle('on', x.dataset.filtre === 't')); $('#rechF').value = b.nom || ''; rendreFiches();
+  if (!(b.mats || []).length && enfants(b).length) { FILTRE_AUTO = false; FILTRE = 't'; document.querySelectorAll('[data-filtre]').forEach(x => x.classList.toggle('on', x.dataset.filtre === 't')); $('#rechF').value = b.nom || ''; rendreFiches();
     return toast('« ' + nomFiche(b) + ' » est une catégorie : ouvre une de ses variantes'); }
   // produit / variante fait d'une composition déjà enregistrée : on reprend la composition, avec les bouts de cette fiche
   const L = lignesFiche(b), comp = L.map(x => ficheDe(x.ref)).find(c => c && c.is_mat && mes.some(m => m.fiche === c.ref || m.ficheCompo === c.ref));
-  if (comp && !b.is_mat) { const base = mes.find(m => m.ficheCompo === comp.ref) || mes.find(m => m.fiche === comp.ref), fer = L.map(x => mats.find(m => m.ref === x.ref)).filter(m => m && /fermoir|mousqueton|creole/.test(txtMat(m)));
-    compo = { ...normer(clone(base)), id: null, statut: undefined, fiche: b.ref, ficheCompo: comp.ref, nom: nomFiche(b), type: 'produit',
-      bouts: fer.some(m => /mousqueton/.test(txtMat(m))) ? 'mousquetons' : fer.some(m => /fermoir/.test(txtMat(m)) && /10 ?mm/.test(txtMat(m))) ? 'fermoir-10' : fer.length ? 'autre' : 'aucun',
-      boutsF: fer.length && !fer.some(m => /mousqueton/.test(txtMat(m))) ? { ref: fer[0].ref, ...fermoirDepuisMateriau(fer[0]), deux: false } : null };
+  if (comp && !b.is_mat) { const base = mes.find(m => m.ficheCompo === comp.ref) || mes.find(m => m.fiche === comp.ref), lu = lireFiche(b);
+    compo = completerPampille({ ...normer(clone(base)), id: null, statut: undefined, fiche: b.ref, ficheCompo: comp.ref, nom: nomFiche(b), type: 'produit', usage: lu.usage, bouts: lu.bouts, boutsF: lu.boutsF, attache: lu.attache || (lu.usage === 'bo' ? { type: 'creole', taille: 25 } : null), paire: lu.paire }, texteFiche(b), lu.pampille);
     return fin('Produit = composition « ' + nomFiche(comp) + ' » + ses bouts'); }
   // un élément (« Mini fleur », « Pampille mini fleur », « Nœud 4x4 10mm »…) : un seul motif, pas une chaîne
   const el = elementDepuisNom(texteFiche(b));
@@ -1025,7 +1074,7 @@ $('#btImage').addEventListener('click', () => telecharger(image(false), nomFichi
 $('#btImageDetail').addEventListener('click', () => telecharger(image(true), nomFichier('-detail.png')));
 async function envoyerPhoto(b, cv) {
     const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9));
-    const path = `bijoux/${String(b.ref || b.id).replace(/[^A-Za-z0-9_-]/g, '')}/compo-v2-${Date.now()}.jpg`;
+    const path = `bijoux/${String(b.ref || b.id).replace(/[^A-Za-z0-9_-]/g, '')}/compo-v3-${Date.now()}.jpg`;
     const up = await sb.storage.from('materiaux-images').upload(path, blob, { upsert: false, contentType: 'image/jpeg' }); if (up.error) throw up.error;
     const url = sb.storage.from('materiaux-images').getPublicUrl(path).data.publicUrl;
     const { error } = await sb.from('bijoux').update({ photo: url }).eq('id', b.id); if (error) throw error;
@@ -1044,24 +1093,28 @@ let PH = null;
 const formeOrigine = b => { const k = AUTO?.get(b.ref) || Object.keys(liens).find(x => x.startsWith('forme:') && liens[x] === b.ref)?.slice(6); return k && !k.startsWith('compo-') && FORMES_CHAINMAIL[k] ? k : null; };
 const lotDe = b => (FICHES_CFG[b.id]?.pieces || []).filter(p => !bijoux.find(y => y.id === p.bij_id)?.is_mat).length >= 2 || /mix.?n.?match|porte.?cl|bundle/.test(norm(texteFiche(b)));
 const fichesSansPhoto = () => bijoux.filter(b => (!b.photo || photo3DAncienne(b)) && (chainmailish(b) || chainmailish(parent(b.parent_id) || { nom: '' })) && !lotDe(b) && !((b.mats || []).length === 0 && enfants(b).length)).filter(b => { const e = etatFiche(b, AUTO || new Map()); return e.ok && !e.cat && (e.compo || formeOrigine(b) || lignesFiche(b).some(x => x.el)); });
-const fermoirDansFiche = b => !b.is_mat && lignesFiche(b).some(x => { const m = mats.find(y => y.ref === x.ref), c = !m && ficheDe(x.ref), t = m ? norm([m.designation, m.variante].join(' ')) : c ? norm(texteFiche(c)) : '';
-  // le nom de la pièce compte, pas sa catégorie : un anneau rangé dans « Fermoirs et anneaux » n'est pas un fermoir
-  return /fermoir|mousqueton|creole|crochet|oreille|huggie|ressort/.test(t) || (!!m && /fermoir|mousqueton/.test(norm(m.sc)) && !/anneau|perle|ronde|boule|clou|tige|fil\b/.test(t)); });
-// une boucle d'oreille garde toujours son attache
-const estBO = b => !b.is_mat && /\bbo\b|boucle|oreille/.test(norm(texteFiche(b)));
-const enPaire = b => { const t = norm(texteFiche(b)); return compo.usage === 'bo' && !/unite|seule|solo/.test(t) && (/paire/.test(t) || compo.paire !== false); };
-// photos déjà faites depuis la 3D avant la V.53 (nom « compo-<date> ») : proposées à refaire, cochées quand le rendu a changé
-const photo3DAncienne = b => /\/compo-\d+\.jpg/.test(b.photo || '');
-const rendufChange = b => { const t = norm(texteFiche(b)); return /\bbo\b|boucle|oreille/.test(t) || (/mini ?cha/.test(t) && (!fermoirDansFiche(b) || /mini ?fleur/.test(t.replace(/mini ?cha\w*/g, ' ')))); };
+const fermoirDansFiche = b => !b.is_mat && matsEff(b).some(x => estFermoirRef(x.ref));
+// boucle d'oreille vendue : elle garde son attache, et se montre par paire. Une composition (COMP-…) ou une pampille n'est jamais une paire
+const estBO = b => !b.is_mat && genreFiche(b) === 'bo';
+const enPaire = b => { const t = norm(texteFiche(b)); return estBO(b) && !/unite|seule|solo/.test(t) && (/paire/.test(t) || compo.paire !== false); };
+// photos déjà faites depuis la 3D : à refaire seulement si leur rendu a changé depuis
+const photo3DAncienne = b => /\/compo-(v2-)?\d+\.jpg/.test(b.photo || '');
+const rendufChange = b => { const v2 = /compo-v2-/.test(b.photo || ''), t = norm(texteFiche(b)), c = etatFiche(b, AUTO || new Map()).compo; if (b.is_mat) return v2 && c?.usage === 'bo';
+  const boule = pampilleFiche(b) || /mini ?fleur/.test(t.replace(/mini ?cha\w*/g, ' ')), lu = lireFiche(b); if (lu.usage !== 'chaine' && boule && !(c && pampilleIntegree(c)) && !formeOrigine(b)) return true;
+  if (lu.usage === 'chaine' && lu.fermoirs.length && c && (c.bouts || 'aucun') !== lu.bouts) return true;
+  return !v2 && (estBO(b) || (/mini ?cha/.test(t) && !fermoirDansFiche(b))); };
 let PAIRE = false;
 function preparerPhoto(b, ferm) {       // règle « compo » sur la fiche, avec ou sans son fermoir
   const e = etatFiche(b, AUTO), f = formeOrigine(b);
   if (e.compo) compo = normer(clone(e.compo));
   else if (f) compo = normer({ ...VIERGE(), nom: nomFiche(b), usage: FORMES_CHAINMAIL[f].chaine ? 'chaine' : 'breloque', motif: [{ k: 'forme', f }], nb: 1 });
   else { compo = { ...VIERGE(), roles: {} }; appliquerFiche(b); }
+  const lu = lireFiche(b); if (e.compo && !b.is_mat) { if (e.compo.fiche !== b.ref) compo.usage = lu.usage;      // le fermoir de la fiche prime sur celui de la composition
+    if (lu.fermoirs.length) { if (lu.usage === 'chaine') { compo.bouts = lu.bouts; compo.boutsF = lu.boutsF; } else if (estBreloque()) compo.attache = lu.attache; } }
+  compo = completerPampille(compo, texteFiche(b), lu.pampille);
   if (!ferm) { compo.bouts = 'aucun'; compo.boutsF = null; if (estBreloque()) compo.attache = { type: 'aucun' }; }
   else if (estBreloque()) { if (compo.attache?.type === 'aucun') compo.attache = null; }
-  else if ((compo.bouts || 'aucun') === 'aucun') compo.bouts = 'mousquetons';
+  else if ((compo.bouts || 'aucun') === 'aucun') compo.bouts = lu.genre === 'collier' || lu.genre === 'bracelet' ? 'fermoir-10' : 'mousquetons';
   if (!ferm && !estBreloque()) { compo.longueurCm = null; compo.nb = Math.min(compo.nb || 1, 3); (compo.parties || []).forEach(p => { p.nb = Math.min(p.nb || 1, 2); }); }      // le motif seul : quelques répétitions, assez grandes pour être lues
   compo = corrigerBO(compo, b); if (!ferm) compo.longueurSrc = null; PAIRE = enPaire(b);
   suspendue = ferm; rendre(true);
@@ -1072,22 +1125,26 @@ function poserPaire(g, vue) { const c = vue(1200), t = document.createElement('c
   if (b <= a) { a = 0; b = 1200; h = 0; l = 1200; } const w = b - a + 4, H = l - h + 4, k = Math.min(1080 / H, 460 / w, 2), W = w * k, y0 = (1200 - H * k) / 2, ecart = Math.min(300, W / 2 + 130), pose = () => g.drawImage(t, a - 2, h - 2, w, H, 600 - ecart - W / 2, y0, W, H * k);
   pose(); g.save(); g.translate(1200, 0); g.scale(-1, 1); pose(); g.restore(); }
 function photoCanvas() { const vue = l => scene.rendreVue({ largeur: l, hauteur: 1200, deFace: true, marge: 1.1 }), o = document.createElement('canvas'); o.width = o.height = 1200; const g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1200, 1200); if (PAIRE) poserPaire(g, vue); else g.drawImage(vue(1200), 0, 0); return o; }
-const enCoulisse = async f => { const g = clone(compo), s = suspendue, p = PAS; MUET = true; try { await f(); } finally { compo = g; suspendue = s; MUET = false; rendreTout(true); allerPas(p); } };
+const enCoulisse = async f => { const g = clone(compo), s = suspendue, p = PAS; MUET = true; try { await f(); } finally { compo = g; suspendue = s; MUET = false; rendreTout(true); if (PAS !== p) allerPas(p); } };
 const petit = c => { const o = document.createElement('canvas'); o.width = o.height = 300; o.getContext('2d').drawImage(c, 0, 0, 300, 300); return o.toDataURL('image/jpeg', .85); };
-function rendrePhotos() { $('#phListe').innerHTML = (PH || []).map((x, i) => `<div class="ph1">${x.img ? `<img src="${x.img}" alt="">` : ''}<label><input type="checkbox" data-ph="${i}" ${x.ok ? 'checked' : ''}> <span>${esc(nomFiche(x.b))}<br><small>${esc(x.b.ref || '')} · ${x.ferm ? 'avec fermoir' : 'motif seul'}${x.refaire ? ' · à refaire' : ''}</small></span></label><button class="btn mini" type="button" data-ph-ferm="${i}">${x.ferm ? 'Sans fermoir' : 'Avec fermoir'}</button></div>`).join('') || '<p class="aide">✓ Toutes tes fiches chainmail modélisées ont une photo.</p>';
-  const n = (PH || []).filter(x => x.ok).length; $('#phEnreg').disabled = $('#phTel').disabled = !n; $('#phEnreg').textContent = n ? `Mettre ${n > 1 ? 'ces ' + n + ' photos dans mes fiches' : 'cette photo dans sa fiche'}` : 'Mettre ces photos dans mes fiches'; }
+const cartePhoto = (x, i) => `<div class="ph1" data-ph1="${i}"><span class="ph-i">${x.img ? `<img src="${x.img}" alt="">` : ''}</span><label><input type="checkbox" data-ph="${i}" ${x.ok ? 'checked' : ''}> <span>${esc(nomFiche(x.b))}<br><small>${esc(x.b.ref || '')} · ${x.neuf ? 'nouvelle' : x.change ? 'à refaire' : 'déjà en place'}</small></span></label><small class="ph-l">${esc(phraseFiche(x.b, { ...lireFiche(x.b), ...(x.pam != null ? { pampille: x.pam } : {}) }))}</small><button class="btn mini" type="button" data-ph-ferm="${i}">${x.ferm ? 'Photo sans fermoir' : 'Photo avec fermoir'}</button></div>`;
+function rendrePhotos() { const L = PH || [], reste = L.filter(x => !x.vu).length; $('#phListe').innerHTML = L.map((x, i) => x.vu ? cartePhoto(x, i) : '').join('') || '<p class="aide" style="grid-column:1/-1">✓ Aucune photo à faire : tes fiches chainmail modélisées ont la leur.</p>';
+  $('#phAutres').hidden = !reste; $('#phAutres').textContent = `Revoir aussi ${reste > 1 ? 'les ' + reste + ' photos déjà en place' : 'la photo déjà en place'}`; piedPhotos(); }
+// une carte à la fois : la liste ne se reconstruit pas, la page ne bouge pas
+const majCartePhoto = x => { const c = document.querySelector(`[data-ph1="${PH.indexOf(x)}"]`); if (c) c.outerHTML = cartePhoto(x, PH.indexOf(x)); };
+function piedPhotos() { const n = (PH || []).filter(x => x.ok).length; $('#phEnreg').disabled = $('#phTel').disabled = !n; $('#phEnreg').textContent = n > 1 ? `Mettre ces ${n} photos dans mes fiches` : n ? 'Mettre cette photo dans sa fiche' : 'Coche une photo'; }
+const dessinerPhotos = () => enCoulisse(async () => { for (const x of PH.filter(y => y.vu && !y.img)) { try { preparerPhoto(x.b, x.ferm); x.pam = estBreloque() && compo.pampille ? (+compo.pampilleT === 3 ? 3 : 4) : estBreloque() && pampilleIntegree(compo) ? 4 : 0; x.img = petit(photoCanvas()); } catch (e) { x.ok = false; console.warn('Photo 3D', x.b.ref, e); } majCartePhoto(x); await new Promise(r => setTimeout(r)); } piedPhotos(); });
 const majNbPhotos = () => { $('#nbPhotos').textContent = sb ? String(fichesSansPhoto().filter(b => !b.photo || rendufChange(b)).length || 'aucune') : ''; };
 async function ouvrirPhotos() {
-  PH = fichesSansPhoto().map(b => ({ b, ferm: fermoirDansFiche(b) || estBO(b), ok: !b.photo || rendufChange(b), refaire: !!b.photo })); rendrePhotos();
-  await enCoulisse(async () => { for (const x of PH) { try { preparerPhoto(x.b, x.ferm); x.img = petit(photoCanvas()); } catch (e) { x.ok = false; console.warn('Photo 3D', x.b.ref, e); } rendrePhotos(); await new Promise(r => setTimeout(r)); } });
+  PH = fichesSansPhoto().map(b => { const neuf = !b.photo, change = !neuf && rendufChange(b); return { b, ferm: fermoirDansFiche(b) || estBO(b), ok: neuf || change, vu: neuf || change, neuf, change }; }); rendrePhotos(); await dessinerPhotos();
 }
-$('#photosM').addEventListener('toggle', () => { if ($('#photosM').open && !PH) ouvrirPhotos(); });
-$('#phListe').addEventListener('change', e => { if (e.target.dataset.ph) { PH[+e.target.dataset.ph].ok = e.target.checked; rendrePhotos(); } });
-$('#phListe').addEventListener('click', async e => { const t = e.target.closest('[data-ph-ferm]'); if (!t) return; const x = PH[+t.dataset.phFerm]; x.ferm = !x.ferm; await enCoulisse(async () => { preparerPhoto(x.b, x.ferm); x.img = petit(photoCanvas()); }); rendrePhotos(); });
+$('#phAutres').addEventListener('click', () => { PH.forEach(x => { x.vu = true; }); rendrePhotos(); dessinerPhotos(); });
+$('#phListe').addEventListener('change', e => { if (e.target.dataset.ph) { PH[+e.target.dataset.ph].ok = e.target.checked; piedPhotos(); } });
+$('#phListe').addEventListener('click', async e => { const t = e.target.closest('[data-ph-ferm]'); if (!t) return; const x = PH[+t.dataset.phFerm]; x.ferm = !x.ferm; await enCoulisse(async () => { preparerPhoto(x.b, x.ferm); x.img = petit(photoCanvas()); }); majCartePhoto(x); });
 $('#phTel').addEventListener('click', () => enCoulisse(async () => { for (const x of PH.filter(y => y.ok)) { preparerPhoto(x.b, x.ferm); const a = document.createElement('a'); a.href = photoCanvas().toDataURL('image/jpeg', .92); a.download = (norm(nomFiche(x.b)).replace(/[^a-z0-9]+/g, '-') + '-' + (x.b.ref || '')).replace(/#/g, '') + '.jpg'; a.click(); await new Promise(r => setTimeout(r, 250)); } }));
 $('#phEnreg').addEventListener('click', async () => { if (!sb) return; const bt = $('#phEnreg'), L = PH.filter(x => x.ok); bt.disabled = true; let n = 0, err = '';
   await enCoulisse(async () => { for (const x of L) { bt.textContent = `Envoi ${n + 1} / ${L.length}…`; try { preparerPhoto(x.b, x.ferm); await envoyerPhoto(x.b, photoCanvas()); n++; } catch (e) { err = e.message || String(e); break; } } });
-  PH = PH.filter(x => !x.b.photo || photo3DAncienne(x.b)); rendrePhotos(); rendreFiches(); rendreMes(); majNbPhotos(); toast(err ? `${n} photo(s) enregistrée(s), puis erreur : ${err}` : `${n} photo(s) dans tes fiches ✓`); });
+  PH = PH.filter(x => !x.b.photo || photo3DAncienne(x.b)); piedPhotos(); rendrePhotos(); rendreFiches(); rendreMes(); majNbPhotos(); toast(err ? `${n} photo(s) enregistrée(s), puis erreur : ${err}` : `${n} photo(s) dans tes fiches ✓`); });
 
 function remplirFiches() {
   $('#ficheCible').innerHTML = '<option value="">— aucune (composition libre) —</option>' + [...bijoux].filter(b => !elementDepuisNom(texteFiche(b)))
@@ -1097,14 +1154,18 @@ function remplirFiches() {
 $('#etatSb').textContent = sb ? 'Enregistré dans ta base : la composition reliée devient le visuel 3D de sa fiche dans le configurateur.' : 'Non connectée : compositions gardées sur cet appareil (ouvre le compositeur depuis l\'app pour tes fiches).';
 /* une étape à la fois (les autres restent prêtes, rien n'est perdu en changeant d'étape) */
 let PAS = 1;
-function allerPas(n) { if (MUET) return; PAS = Math.max(1, Math.min(3, +n || 1)); [1, 2, 3].forEach(i => { $('#e' + i).hidden = i !== PAS; $('#e' + i).open = true; });
-  document.querySelectorAll('#pas [data-pas]').forEach(b => b.classList.toggle('on', +b.dataset.pas === PAS)); document.querySelector('aside').scrollTop = 0; }
+function allerPas(n) { if (MUET) return; const avant = PAS; PAS = Math.max(1, Math.min(3, +n || 1)); [1, 2, 3].forEach(i => { $('#e' + i).hidden = i !== PAS; $('#e' + i).open = true; });
+  document.querySelectorAll('#pas [data-pas]').forEach(b => b.classList.toggle('on', +b.dataset.pas === PAS)); if (PAS !== avant) { TOUCHE = null; const d = defileur(), a = document.querySelector('aside'); if (d === a) a.scrollTop = 0; else { const y = a.getBoundingClientRect().top + d.scrollTop - document.querySelector('.scene').offsetHeight; if (d.scrollTop > y) d.scrollTop = y; } } }
+/* étape 1 : une seule liste à la fois (mes fiches, nouvelle pièce, photos) ; étape 2 : une seule famille d'éléments à la fois */
+function choisirVue(v) { document.querySelectorAll('[data-vue]').forEach(x => { x.hidden = x.dataset.vue !== v; }); document.querySelectorAll('[data-voir]').forEach(x => x.setAttribute('aria-selected', x.dataset.voir === v)); if (v === 'photos') { if (!PH) ouvrirPhotos(); } }
+function choisirPalette(v) { document.querySelectorAll('[data-pal]').forEach(x => { x.hidden = x.dataset.pal !== v; }); document.querySelectorAll('[data-ong-pal]').forEach(x => x.setAttribute('aria-selected', x.dataset.ongPal === v)); }
+document.addEventListener('click', e => { const a = e.target.closest('[data-voir]'), b = e.target.closest('[data-ong-pal]'); if (a) garderPlace(() => choisirVue(a.dataset.voir)); if (b) garderPlace(() => choisirPalette(b.dataset.ongPal)); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pas]'); if (b) allerPas(b.dataset.pas); });
 const majPas = () => { const met = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
   met('#pas1', $('#etat1').textContent.split(' · ')[0] || ''); met('#pas2', $('#etat2').textContent); met('#pas3', $('#etat3').textContent); };
 ['#etat1', '#etat2', '#etat3'].forEach(id => new MutationObserver(majPas).observe($(id), { subtree: true, characterData: true, childList: true }));
 { const c = $('#plusOpt'), e = $('#estElement').parentElement, t = document.querySelector('[name=typeFiche]').closest('.pile'), tt = t.previousElementSibling; c.append(tt, t, e, $('#ligneVariante')); }
-allerPas(1);
+allerPas(1); choisirVue(sb ? 'fiches' : 'nouvelle'); choisirPalette('motifs');
 remplirFiches(); rendreReglages();
 try { const v = sb ? await lireCfg('compositeur_rangement') : JSON.parse(localStorage.getItem('bn-compo-rangement') || 'null'); if (v && typeof v === 'object') RANGEMENT = { dossiers: v.dossiers || {}, ordre: v.ordre || [] }; } catch {}
 $('#ranger').value = RANGER;
@@ -1117,10 +1178,10 @@ function corrigerBO(c, b = ficheDe(c?.fiche)) {
   normer(c); return { ...c, debut: c.debut.map(maj), motif: c.motif.map(maj), finEl: c.finEl.map(maj) };
 }
 mes = await lireMes();          // tes compositions restent telles que tu les as enregistrées (aucune mise à jour automatique)
-mes = mes.map(c => corrigerBO(completerPampille(c, ficheDe(c.fiche) ? texteFiche(ficheDe(c.fiche)) : '')));
+mes = mes.map(c => { const b = ficheDe(c.fiche); return completerPampille(c, b ? texteFiche(b) : '', b ? pampilleFiche(b) : 0); }); mes = mes.map(c => corrigerBO(completerPampille(c, '', pampilleDuBout(c, id => mes.find(x => x.id === id)))));
 rendreMes(); rendreFiches(); rendreTout();
 rendreTout(true); majNbPhotos();
-window.__compo = { nouveau(g, fiche) { if (g === 'photos') { allerPas(1); $('#photosM').open = true; $('#photosM').scrollIntoView({ block: 'start' }); return; } allerPas(1); choisirGenre(g); const b = fiche && ficheDe(fiche); if (b) { compo = { ...VIERGE(), nom: nomFiche(b), fiche: b.ref, usage: g === 'bo' ? 'bo' : 'breloque' }; rendreTout(); } },  get compo() { return compo; }, set compo(v) { compo = v; }, rendre, rendreTout, image, listeAFaire };
+window.__compo = { nouveau(g, fiche) { allerPas(1); choisirVue(g === 'photos' ? 'photos' : 'nouvelle'); if (g === 'photos') return; choisirGenre(g); const b = fiche && ficheDe(fiche); if (b) { compo = { ...VIERGE(), nom: nomFiche(b), fiche: b.ref, usage: g === 'bo' ? 'bo' : 'breloque' }; rendreTout(); } },  get compo() { return compo; }, set compo(v) { compo = v; }, rendre, rendreTout, image, listeAFaire };
 { const q = new URLSearchParams(location.search), g = q.get('nouveau'); if (DEPARTS[g] || g === 'photos') window.__compo.nouveau(g, q.get('fiche')); }
 </script>
 </body>

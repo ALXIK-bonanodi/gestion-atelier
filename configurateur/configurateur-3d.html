@@ -714,7 +714,7 @@ import {
   chargerLiens, appliquerLiens, relierModele, chargerMateriauxParRefs,
   chargerFichesConfig, chargerOffres, definirLiensFormes, lienModele, appliquerLienModele, formeLiee, composerCompos, definirFichesConfig, ficheCfg, refsCouleurFiche, famillesFiche,
   clientCatalogue,
-} from './bead-core.js?v=840caf46';
+} from './bead-core.js?v=af2fe668';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigure, INFOS_ATELIER, PANIER_SHOPIFY, ADOBE_FONTS_KIT } from './perles-config.js?v=b2c9a685';
 // Erotica (Adobe Fonts) : chargée depuis ton kit si son adresse est renseignée dans perles-config.js
 if (ADOBE_FONTS_KIT) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ADOBE_FONTS_KIT; document.head.appendChild(l); }
@@ -780,7 +780,7 @@ if (sb) {
     sb.from('config').select('value').eq('key', 'chainmail_compositions').maybeSingle().then(r => { let v = r.data?.value; if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = null; } } return Array.isArray(v) ? v : []; }),
   ].map(x => avecDelai(x)));
   const [m, c, f, p, bj, rup, li, fc, of, cmp] = res;
-  if (cmp.value?.length) definirCompositions(cmp.value);
+  if (cmp.value?.length) definirCompositions(cmp.value, { pampilles: Object.fromEntries((bj.value || []).filter(b => b.ref && fc.value?.[b.id]?.pampille).map(b => [b.ref, fc.value[b.id].pampille])) });
   if (of.value) { offresCfg = of.value; appliquerFond(); }
   if (rup.value?.length) ruptures = rup.value;
   if (li.value) liens = li.value;

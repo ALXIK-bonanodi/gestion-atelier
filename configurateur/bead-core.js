@@ -2649,11 +2649,18 @@ export const estBrouillon = c => c?.statut === 'brouillon';
 // la boule de la pampille fait partie du modèle pré-composé quand la composition finit sur une croix ou une mini chain
 export const pampilleIntegree = c => { const s = sequenceComposition(c || {}), d = s[s.length - 1]; return !!d && d.k === 'forme' && (d.f === 'croix' || !!FORMES_CHAINMAIL[d.f]?.pampille); };
 // la breloque mini chain « mini fleur » finit par une petite boule de 3 mm (pampilleT : 3 ou 4 mm, 0 = pas de boule, choisi dans le compositeur)
-export const completerPampille = (c, nom = '') => { const t = norm([c?.nom, nom].join(' ')), s = t.replace(/mini ?cha\w*/g, ' ');
-  return c && c.usage === 'breloque' && c.pampilleT == null && s !== t && /mini ?fleur/.test(s) ? { ...c, pampille: true, pampilleT: 3 } : c; };
+// taille : pampille lue dans les matériaux de la fiche (3 ou 4 mm) ; un élément « pampille » posé en dernier apporte aussi la sienne
+export const completerPampille = (c, nom = '', taille = 0) => { if (!c || (c.usage !== 'breloque' && c.usage !== 'bo') || c.pampilleT != null) return c;
+  const t = norm([c.nom, nom].join(' ')); if (/sans pampille/.test(t)) return c;
+  if (c.pampille) return taille === 3 ? { ...c, pampilleT: 3 } : c;
+  const mini = /mini ?fleur/.test(t.replace(/mini ?cha\w*/g, ' '));
+  const p = taille || (c.usage === 'breloque' && mini && /mini ?cha|breloque/.test(t) ? 3 : /pampille/.test(t) ? (mini || /\b3 ?mm/.test(t) ? 3 : 4) : 0);
+  return p && !pampilleIntegree(c) ? { ...c, pampille: true, pampilleT: p } : c; };
+export const pampilleDuBout = (c, trouver) => { const l = [...(c?.motif || []), ...(Array.isArray(c?.finEl) ? c.finEl : [])], d = l[l.length - 1], x = d?.k === 'compo' && trouver(d.id); return x && x.pampille ? (+x.pampilleT === 3 ? 3 : 4) : 0; };
 const boulePampille = c => +c.pampilleT === 3 ? { pampille: 'ronde-3', pampilleK: ['#PM-ex02', 'ronde argentée 3 mm'] } : { pampille: 'ronde-4', pampilleK: ['#PM-ex01', 'ronde argentée 4 mm'] };
-export function definirCompositions(liste = [], { brouillons = false } = {}) {
-  liste = (liste || []).map(c => completerPampille(c));
+export function definirCompositions(liste = [], { brouillons = false, pampilles = {} } = {}) {
+  liste = (liste || []).map(c => completerPampille(c, '', pampilles[c?.fiche] || 0));
+  liste = liste.map(c => completerPampille(c, '', pampilleDuBout(c, id => liste.find(x => x?.id === id))));
   for (const k of Object.keys(FORMES_CHAINMAIL)) if (FORMES_CHAINMAIL[k].compo) delete FORMES_CHAINMAIL[k];
   for (const k of Object.keys(COMPOS)) delete COMPOS[k];
   for (const c of liste || []) if (c?.id) COMPOS[c.id] = c;
