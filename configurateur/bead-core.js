@@ -4122,8 +4122,8 @@ export function verifierTexte(texte, max = 8) {
   const mode = texte?.mode === 2 ? 2 : 1;
   const mots = (texte?.mots || []).slice(0, mode).map(normaliserMot);
   const n = mots.reduce((s, m) => s + m.length, 0);
-  if (!mots[0]) return { mots, n, erreur: 'Écris ton mot (lettres A à Z).' };
-  if (mode === 2 && !mots[1]) return { mots, n, erreur: 'Écris ton deuxième mot.' };
+  if (!mots[0]) return { mots, n, erreur: 'Écrivez votre mot (lettres A à Z).' };
+  if (mode === 2 && !mots[1]) return { mots, n, erreur: 'Écrivez votre deuxième mot.' };
   if (n > max) return { mots, n, erreur: `${n} lettres : ${max} au maximum.` };
   return { mots, n, erreur: null };
 }
