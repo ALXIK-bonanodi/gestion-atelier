@@ -2648,14 +2648,19 @@ export function decompteComposition(A) {
 export const estBrouillon = c => c?.statut === 'brouillon';
 // la boule de la pampille fait partie du modèle pré-composé quand la composition finit sur une croix ou une mini chain
 export const pampilleIntegree = c => { const s = sequenceComposition(c || {}), d = s[s.length - 1]; return !!d && d.k === 'forme' && (d.f === 'croix' || !!FORMES_CHAINMAIL[d.f]?.pampille); };
+// la breloque mini chain « mini fleur » finit par une petite boule de 3 mm (pampilleT : 3 ou 4 mm, 0 = pas de boule, choisi dans le compositeur)
+export const completerPampille = (c, nom = '') => { const t = norm([c?.nom, nom].join(' ')), s = t.replace(/mini ?cha\w*/g, ' ');
+  return c && c.usage === 'breloque' && c.pampilleT == null && s !== t && /mini ?fleur/.test(s) ? { ...c, pampille: true, pampilleT: 3 } : c; };
+const boulePampille = c => +c.pampilleT === 3 ? { pampille: 'ronde-3', pampilleK: ['#PM-ex02', 'ronde argentée 3 mm'] } : { pampille: 'ronde-4', pampilleK: ['#PM-ex01', 'ronde argentée 4 mm'] };
 export function definirCompositions(liste = [], { brouillons = false } = {}) {
+  liste = (liste || []).map(c => completerPampille(c));
   for (const k of Object.keys(FORMES_CHAINMAIL)) if (FORMES_CHAINMAIL[k].compo) delete FORMES_CHAINMAIL[k];
   for (const k of Object.keys(COMPOS)) delete COMPOS[k];
   for (const c of liste || []) if (c?.id) COMPOS[c.id] = c;
   for (const c of liste || []) { if (!c?.id || !(c.motif || []).length || (!brouillons && estBrouillon(c))) continue;
     const breloque = c.usage === 'breloque' || c.usage === 'bo';
     FORMES_CHAINMAIL['compo-' + c.id] = { nom: c.nom || 'Composition', compo: true, usage: c.usage || 'chaine', chaine: !breloque, mini: breloque, bouts: c.bouts || 'mousquetons', boutsF: c.boutsF || null,
-      ...(breloque && (c.pampille || pampilleIntegree(c)) ? { pampille: 'ronde-4', pampilleK: ['#PM-ex01', 'ronde argentée 4 mm'] } : {}),
+      ...(breloque && (c.pampille || pampilleIntegree(c)) ? boulePampille(c) : {}),
       gen: L => assemblerComposition(c, { detail: L === 'detail' || typeof L === 'number' }) };   // un nombre = un tronçon (vignette)
   }
 }

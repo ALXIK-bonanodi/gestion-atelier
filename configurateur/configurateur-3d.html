@@ -714,7 +714,7 @@ import {
   chargerLiens, appliquerLiens, relierModele, chargerMateriauxParRefs,
   chargerFichesConfig, chargerOffres, definirLiensFormes, lienModele, appliquerLienModele, formeLiee, composerCompos, definirFichesConfig, ficheCfg, refsCouleurFiche, famillesFiche,
   clientCatalogue,
-} from './bead-core.js?v=c4117c98';
+} from './bead-core.js?v=840caf46';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigure, INFOS_ATELIER, PANIER_SHOPIFY, ADOBE_FONTS_KIT } from './perles-config.js?v=b2c9a685';
 // Erotica (Adobe Fonts) : chargée depuis ton kit si son adresse est renseignée dans perles-config.js
 if (ADOBE_FONTS_KIT) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ADOBE_FONTS_KIT; document.head.appendChild(l); }
@@ -2275,6 +2275,24 @@ const IDEES_LOT = [
   { nom: 'Arête et maille', poissons: [], produits: [/arete/, /chainmail.*croix/, /^breloque perle/], attache: 'mousqueton' },
   { nom: 'Myrtille en fleur', poissons: [], produits: [/argile.*myrtille/, /mini chain (?!mini).*fleur/, /^breloque perle/], attache: 'rond' },
 ];
+/* un bundle créé dans ton configurateur, avec les fiches de la boutique : poisson et arête restent des créations, le chainmail et les lettres prennent leur fiche,
+   l'argile et les perles de culture s'ajoutent comme pièces. Une forme sans fiche en vente : la plus proche en boutique, jamais une idée cachée sans raison */
+const motsDe = t => new Set(normNom(t).split(/[^a-z0-9]+/).filter(x => x.length > 2 && !/^(breloque|chainmail|composition)$/.test(x)));
+function pieceEnVente(b) {
+  const m = modeleDe(b.slug), exact = toutFait(b); if (exact && maxDe(exact.c, exact.x) > 0) return { ...exact, p: piece3D(exact.c, exact.x).breloque };
+  const z = m.bijZone, e = z && parRef[b.couleurs[z]], fiche = e && bijoux.find(y => y.ref === e.ref), par = fiche?.parent_id && bijoux.find(y => y.id === fiche.parent_id), voulu = motsDe([par?.nom, fiche?.nom, fiche?.variante, e?.nom].filter(Boolean).join(' '));
+  let best = null; for (const c of mod.complements) for (const x of c.choix) { if (!(maxDe(c, x) > 0)) continue; const p = piece3D(c, x)?.breloque; if (!p || p.modele.slug !== b.slug) continue; if (estLettres(m) && p.texte?.mode !== (b.texte?.mode || 1)) continue;
+    const f = z && parRef[p.couleurs[z]], s = (e?.forme && f?.forme === e.forme ? 20 : 0) + (e?.motif && f?.motif === e.motif ? 20 : 0) + [...motsDe(c.titre + ' ' + (x.nom || ''))].filter(w => voulu.has(w)).length; if (!best || s > best.s) best = { c, x, p, s }; }
+  return best;
+}
+function lotAlternatif(a) {
+  const out = { nom: a.nom, breloques: [], extras: {}, attache: attachesDispo()[a.accroche] ? a.accroche : null };
+  for (const b of a.breloques) { const m = modeleDe(b.slug), neuf = { ...b, couleurs: { ...b.couleurs }, options: { ...b.options } };
+    if (persoDe(b.slug)?.dispo) { out.breloques.push(neuf); continue; }
+    const t = pieceEnVente(b); if (!t) { RAISONS_BUNDLES.push(a.nom + ' : aucune fiche en vente pour « ' + nomCourt(m) + ' »'); return null; }
+    if (enChoix(m)) out.breloques.push(estLettres(m) ? neuf : { ...neuf, couleurs: { ...neuf.couleurs, ...t.p.couleurs } }); else out.extras[t.x.id] = (out.extras[t.x.id] || 0) + 1; }
+  return out;
+}
 function ideesLot() {
   const tous = mod.complements.flatMap(c => c.choix.map(x => ({ c, x, n: normNom(c.titre + ' ' + (x.nom || '')).trim() }))).filter(y => maxDe(y.c, y.x) > 0 && !piece3D(y.c, y.x)?.accroche);
   const mP = modeles.find(m => estPoisson(m) && persoDe(m.slug)?.dispo), mA = modeles.find(m => estArete(m) && persoDe(m.slug)?.dispo), neuve = (m, i) => ({ ...nouvelleBreloque(m.slug), ...i.breloque, couleurs: { ...i.breloque.couleurs } });
@@ -2284,7 +2302,7 @@ function ideesLot() {
     const iA = mA && d.poissons.length && ideesPour(mA).find(i => i.nom !== 'Classique' && normNom(i.nom).includes(d.poissons[0]));
     const pr2 = iA ? pr.filter((y, k) => d.produits[k].source !== 'arete') : pr;
     return po.every(Boolean) && pr2.every(Boolean) ? { nom: d.nom, breloques: [...po.map(i => neuve(mP, i)), ...(iA ? [neuve(mA, iA)] : [])], extras: Object.fromEntries(pr2.map(y => [y.x.id, 1])), attache: attachesDispo()[d.attache] ? d.attache : null } : null; });
-  for (const a of bundlesAlternatifs()) if (a.breloques.every(b => persoDe(b.slug)?.dispo || (enChoix(modeleDe(b.slug)) && toutFait(b)))) l.push({ nom: a.nom, breloques: a.breloques.map(b => ({ ...b, couleurs: { ...b.couleurs }, options: { ...b.options } })), extras: {}, attache: null });
+  for (const a of bundlesAlternatifs()) { const x = lotAlternatif(a); if (x) l.push(x); }
   return l.filter(Boolean);
 }
 const contenuLot = () => ({ breloques: etat.breloques, extras: mod.extras, attache: attacheChoisie() });

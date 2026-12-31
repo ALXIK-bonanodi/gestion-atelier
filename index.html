@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="V.52">
+<meta name="version" content="V.53">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -5839,7 +5839,21 @@ function rendreComptesFiches(){ const roc=MATS.filter(estRocaille);
     ${FC.length?FC.map(carteFC).join(''):'<p>Aucune fiche de poisson ou d\'arête avec des perles de rocaille.</p>'}
     <div class="mfoot">${boutonsFC()}</div>`); }
 // chaque ligne garde son unité ; une variante n'écrit que ce qui la distingue de sa fiche parente
-function fichesCorrigees(f,maj){ const b=f.b, T={...comptesParRef(f),...(f.yeux?{[f.yeux.ref]:2}:{})}, par=b.parent_id&&!aCompoPropre(b)?getBij(b.parent_id):null, mats=(b.mats||[]).map(x=>({...x})), ov=lireOv(b).map(x=>({...x})), pm=par?(maj.get(par.id)?.mats||par.mats||[]):[];
+// composition d'une variante, même calcul que getMatsEffectifs, sur des données pas encore enregistrées
+const matsVariante=(pm,ov,mats)=>{ const L=pm.map(x=>({...x})); ov.filter(o=>o&&o.ref_parent).forEach(o=>{ const i=L.findIndex(x=>x.ref===o.ref_parent); if(i>=0) L[i]={...L[i],ref:o.ref_variante,qty:o.qty||L[i].qty}; else L.push({ref:o.ref_variante,qty:o.qty}); }); mats.forEach(x=>{ if(!L.find(y=>y.ref===x.ref)) L.push(x); }); return L; };
+function fichesCorrigees(f,maj){ const par=f.b.parent_id&&!aCompoPropre(f.b)?getBij(f.b.parent_id):null; if(!par) return corrigerFiche(f,maj);
+  const pm=maj.get(par.id)?.mats||par.mats||[], T={...comptesParRef(f),...(f.yeux?{[f.yeux.ref]:2}:{})}, juste=p=>{ const q={}; matsVariante(pm,p.variante_overrides,p.mats).forEach(x=>{ if(x.ref in T) q[x.ref]=(q[x.ref]||0)+enPerles(x,getMat(x.ref)); }); return Object.entries(T).every(([k,v])=>Math.abs((q[k]||0)-v)<.5); };
+  // un remplacement dont la perle n'existe plus dans la fiche principale s'ajoutait en trop à chaque calcul : il est retiré
+  const vus=new Set(), ov=lireOv(f.b).filter(o=>o&&(!o.ref_parent||(pm.some(x=>x.ref===o.ref_parent)&&!vus.has(o.ref_parent)&&vus.add(o.ref_parent))));
+  const p=corrigerFiche({...f,b:{...f.b,variante_overrides:ov}},maj); if(juste(p)) return p;
+  // remplacements qui se croisent : réécrits un par un depuis la fiche principale
+  const D=matsVariante(pm,ov,f.b.mats||[]).filter(x=>!(x.ref in T)), voulu=new Map([...Object.entries(T).map(([k,q])=>[k,{ref:k,qty:q,qty_unite:'unite'}]),...D.map(x=>[x.ref,x])]), o2=[], parRefs=pm.map(x=>x.ref), pris=new Set();
+  const poser=(x,k,q)=>{ const m=getMat(k), u=!(k in T)?0:qteMat({qty:1,qty_unite:x.qty_unite||'native'},m)/(qteMat({qty:1,qty_unite:'unite'},m)||1); o2.push({ref_parent:x.ref,ref_variante:k,qty:k in T&&u?Math.round(q/u*1e4)/1e4:q,sc:m?.sc||''}); };
+  const libres=[]; for(const x of pm){ if(pris.has(x.ref)) continue; pris.add(x.ref); if(voulu.has(x.ref)){ if(x.ref in T) poser(x,x.ref,T[x.ref]); voulu.delete(x.ref); } else libres.push(x); }
+  for(const x of libres){ const a=ov.find(o=>o.ref_parent===x.ref)?.ref_variante, k=voulu.has(a)?a:[...voulu.keys()].find(y=>!parRefs.includes(y)); if(k){ poser(x,k,voulu.get(k).qty); voulu.delete(k); } else { const g=o2.filter(o=>o.ref_variante in T&&+o.qty>1).sort((m,n)=>n.qty-m.qty)[0]; if(g){ const h=Math.floor(g.qty/2); g.qty=Math.round((g.qty-h)*1e4)/1e4; o2.push({ref_parent:x.ref,ref_variante:g.ref_variante,qty:h,sc:g.sc}); } } }
+  o2.sort((m,n)=>(n.ref_parent===n.ref_variante?1:0)-(m.ref_parent===m.ref_variante?1:0));
+  return {mats:[...voulu.values()].map(x=>({...x,sc:x.sc||getMat(x.ref)?.sc||''})),variante_overrides:o2}; }
+function corrigerFiche(f,maj){ const b=f.b, T={...comptesParRef(f),...(f.yeux?{[f.yeux.ref]:2}:{})}, par=b.parent_id&&!aCompoPropre(b)?getBij(b.parent_id):null, mats=(b.mats||[]).map(x=>({...x})), ov=lireOv(b).map(x=>({...x})), pm=par?(maj.get(par.id)?.mats||par.mats||[]):[];
   const conv=(q,x)=>{ const m=getMat(x.ref), u1=qteMat({qty:1,qty_unite:x.qty_unite||'native'},m); return u1?Math.round(q*qteMat({qty:1,qty_unite:'unite'},m)/u1*1e4)/1e4:q; };
   const lignes=par?[...pm.map(x=>{ const o=ov.find(y=>y.ref_parent===x.ref); return {t:o?'ov':'par',x,o,ref:o?o.ref_variante:x.ref,unite:x.qty_unite}; }),...mats.filter(x=>!pm.some(y=>(ov.find(o=>o.ref_parent===y.ref)?.ref_variante||y.ref)===x.ref)).map(x=>({t:'mat',x,ref:x.ref,unite:x.qty_unite}))]:mats.map(x=>({t:'mat',x,ref:x.ref,unite:x.qty_unite}));
   for(const [ref,q] of Object.entries(T)){ const l=lignes.filter(y=>y.ref===ref); if(!l.length){ mats.push({ref,qty:q,qty_unite:'unite',sc:getMat(ref)?.sc||''}); continue; }
@@ -5853,7 +5867,7 @@ async function enregistrerComptesFiches(bt){ bt.disabled=true; const l=FC.filter
   if(!await garderComptesFC(l.filter(f=>f.touche||MODELE_FC[f.b.id]))){ bt.disabled=false; return; }
   for(const f of l){ const p=fichesCorrigees(f,maj); if(JSON.stringify(p.mats)===JSON.stringify(f.b.mats||[])&&(!p.variante_overrides||JSON.stringify(p.variante_overrides)===JSON.stringify(lireOv(f.b)))) { continue; }
     if(!await sbUpdate('bijoux',f.b.id,p)) break; maj.set(f.b.id,p); Object.assign(f.b,p); k++; }
-  _fac=null; _repart=null; _mdp=null; _cpt=null; planifierFichesCfg(); renderMat(); renderStock(); renderBij(); renderModelesProposes(); toast(`${k} fiche${k>1?'s':''} au compte réel ✓`,'ok'); ouvrirComptesFiches(); }
+  _fac=null; _repart=null; _mdp=null; _cpt=null; planifierFichesCfg(); renderMat(); renderStock(); renderBij(); renderModelesProposes(); ouvrirComptesFiches(); { const r=FC.filter(f=>l.some(x=>x.b.id===f.b.id)&&ecartsFiche(f).length); toast(r.length?`${r.map(f=>nomFiche3(f.b)).join(', ')} : encore un écart après l'enregistrement`:`${k} fiche${k>1?'s':''} au compte réel ✓`,r.length?'err':'ok'); } }
 /* breloque lettre : 1 mot 2 €, 2 mots 2,50 € (étoile comprise) */
 const PRIX_LETTRES=[[/lettre.*\b(1|un) mot\b/,2],[/lettre.*\b(2|deux) mots\b/,2.5]];
 const lettresAuPrix=()=>BIJS.flatMap(b=>{ const t=norm3([getBij(b.parent_id)?.nom,b.nom,b.variante].join(' ')), p=PRIX_LETTRES.find(x=>x[0].test(t)); return p&&+b.pv!==p[1]?[{b,pv:p[1]}]:[]; });
