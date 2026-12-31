@@ -111,6 +111,7 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
 #choisiEl .seq-l { flex-wrap: wrap; background: var(--accent-soft); padding: 10px; } #choisiEl .seq-l > img { width: 48px; height: 48px; } #choisiEl .t { font-weight: 700; font-size: 14px; } #choisiEl .regl { margin-top: 6px; font-weight: 400; } #choisiEl .regl small { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .el-b { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; } .el-b .btn { min-height: 36px; padding: 0 12px; }
 .usages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 12px; background: var(--sunk, var(--accent-soft)); } .usages input { position: absolute; opacity: 0; } .usages span { display: grid; place-items: center; min-height: 40px; border-radius: 9px; font: 700 13px var(--f-body); color: var(--muted); cursor: pointer; text-align: center; } .usages input:checked + span { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px #0002; } .usages input:focus-visible + span { outline: 2px solid var(--accent); }
 .pli-c { display: grid; gap: 10px; padding-top: 4px; } #paletteFiches:has(> .aide:only-child) { display: block; }
+.phg { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; } .ph1 { display: grid; gap: 5px; align-content: start; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 12.5px; } .ph1 img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: 8px; } .ph1 label { display: flex; gap: 6px; align-items: start; font-weight: 700; } .ph1 small { color: var(--muted); }
 @media (max-width: 860px) {
   main { grid-template-columns: 1fr; }
   .scene { min-height: 0; height: 34vh; position: sticky; top: 0; z-index: 6; } .pas { position: static; } #btOrient, #btCadrer, #btAnnuler { min-height: 32px; }
@@ -155,6 +156,10 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
       <div id="departs" class="departs" hidden></div>
       <div class="ligne"><label class="aide" style="margin:0">Ou copier <select id="depuisCompo"><option value="">une de mes compositions…</option></select></label>
         <span hidden><button type="button" id="btVierge"></button><select id="depuisModele"><option value=""></option></select></span></div>
+      <details class="pli" id="photosM"><summary>📸 Photos manquantes<small id="nbPhotos"></small></summary><div class="pli-c">
+        <p class="aide" style="margin:0">Tes fiches chainmail sans photo, d'après leur 3D validée. Avec fermoir s'il est dans la composition de la fiche, sinon le motif seul. Les photos déjà en place ne changent pas.</p>
+        <div class="phg" id="phListe"></div>
+        <div class="ligne"><button class="btn" type="button" id="phEnreg">Mettre ces photos dans mes fiches</button><button class="btn mini" type="button" id="phTel">⬇ Télécharger les images</button></div></div></details>
       <div class="sous">Ou modifier une fiche existante</div>
       <div class="ligne filtres" id="filtres">
         <button class="puce on" type="button" data-filtre="a">⚠ À modéliser</button><button class="puce" type="button" data-filtre="t">Toutes</button><button class="puce" type="button" data-filtre="c">🔎 Vérifier le classement</button>
@@ -241,13 +246,14 @@ aside > *, .etape .corps > *, .seq-l, .seq-l .t { min-width: 0; }
 <script type="module">
 import { ScenePerles, cleFixe, fermoirDepuisMateriau, assemblerComposition, decompteComposition, definirCompositions, elementChainmail, nomElementChainmail, estCorpsChainmail, sequenceComposition,
   elementDepuisNom, piecesComposition, connecteurEntre, modeleChaineSacDemo, modeleChainmailDemo, catalogueChaineDepuisBijoux, catalogueChainmailDepuisBijoux,
-  definirLiensFormes, NOMS_CHAINE, FORMES_CHAINMAIL, CATALOGUE_DEMO, formeChaine, estBrouillon, pampilleIntegree } from './bead-core.js?v=5132ee94';
+  definirLiensFormes, NOMS_CHAINE, FORMES_CHAINMAIL, CATALOGUE_DEMO, formeChaine, estBrouillon, pampilleIntegree } from './bead-core.js?v=c4117c98';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigure } from './perles-config.js?v=b2c9a685';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); };
+let MUET = false;
+const toast = t => { if (MUET) return; const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); };
 const clone = x => JSON.parse(JSON.stringify(x));
 
 /* ---------- éléments de base (sans fiche) ---------- */
@@ -1017,19 +1023,56 @@ const nomFichier = s => (compo.nom || 'chaine').normalize('NFD').replace(/[̀-ͯ
 const telecharger = (cv, nom) => { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = nom; a.click(); };
 $('#btImage').addEventListener('click', () => telecharger(image(false), nomFichier('.png')));
 $('#btImageDetail').addEventListener('click', () => telecharger(image(true), nomFichier('-detail.png')));
-async function photoFiche(b) {
-  try {
-    const blob = await new Promise(r => image(false).toBlob(r, 'image/jpeg', 0.9));
+async function envoyerPhoto(b, cv) {
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9));
     const path = `bijoux/${String(b.ref || b.id).replace(/[^A-Za-z0-9_-]/g, '')}/compo-${Date.now()}.jpg`;
     const up = await sb.storage.from('materiaux-images').upload(path, blob, { upsert: false, contentType: 'image/jpeg' }); if (up.error) throw up.error;
     const url = sb.storage.from('materiaux-images').getPublicUrl(path).data.publicUrl;
     const { error } = await sb.from('bijoux').update({ photo: url }).eq('id', b.id); if (error) throw error;
-    b.photo = url; window.parent?.postMessage({ type: 'bona-nodi:photo-fiche', id: b.id, url }, '*'); rendreFiches(); rendreMes(); toast('Photo enregistrée ✓');
+    b.photo = url; window.parent?.postMessage({ type: 'bona-nodi:photo-fiche', id: b.id, url }, '*');
+}
+async function photoFiche(b) {
+  try { await envoyerPhoto(b, image(false)); rendreFiches(); rendreMes(); toast('Photo enregistrée ✓');
   } catch (x) { toast('Photo non enregistrée : ' + (x.message || x)); }
 }
 $('#btPhoto').addEventListener('click', () => { const b = ficheDe(compo.fiche); if (!sb || !b) return toast('Relie d\'abord une fiche (étape 1)');
   if (b.photo) return toast('« ' + nomFiche(b) + ' » a déjà sa photo : le compositeur n\'y touche pas (change-la dans ✨ Création ; 🖼 Miniature la télécharge)');
   if (confirm(`Mettre la miniature comme photo de « ${nomFiche(b)} » (elle n'en a pas) ?`)) photoFiche(b); });
+
+/* 📸 photos manquantes : chaque fiche chainmail qui a sa 3D mais pas de photo */
+let PH = null;
+const formeOrigine = b => { const k = AUTO?.get(b.ref) || Object.keys(liens).find(x => x.startsWith('forme:') && liens[x] === b.ref)?.slice(6); return k && !k.startsWith('compo-') && FORMES_CHAINMAIL[k] ? k : null; };
+const lotDe = b => (FICHES_CFG[b.id]?.pieces || []).filter(p => !bijoux.find(y => y.id === p.bij_id)?.is_mat).length >= 2 || /mix.?n.?match|porte.?cl|bundle/.test(norm(texteFiche(b)));
+const fichesSansPhoto = () => bijoux.filter(b => !b.photo && (chainmailish(b) || chainmailish(parent(b.parent_id) || { nom: '' })) && !lotDe(b) && !((b.mats || []).length === 0 && enfants(b).length)).filter(b => { const e = etatFiche(b, AUTO || new Map()); return e.ok && !e.cat && (e.compo || formeOrigine(b) || lignesFiche(b).some(x => x.el)); });
+const fermoirDansFiche = b => !b.is_mat && lignesFiche(b).some(x => { const m = mats.find(y => y.ref === x.ref), c = !m && ficheDe(x.ref), t = m ? txtMat(m) : c ? norm(texteFiche(c)) : ''; return /fermoir|mousqueton|creole|crochet|oreille|huggie/.test(t); });
+function preparerPhoto(b, ferm) {       // règle « compo » sur la fiche, avec ou sans son fermoir
+  const e = etatFiche(b, AUTO), f = formeOrigine(b);
+  if (e.compo) compo = normer(clone(e.compo));
+  else if (f) compo = normer({ ...VIERGE(), nom: nomFiche(b), usage: FORMES_CHAINMAIL[f].chaine ? 'chaine' : 'breloque', motif: [{ k: 'forme', f }], nb: 1 });
+  else { compo = { ...VIERGE(), roles: {} }; appliquerFiche(b); }
+  if (!ferm) { compo.bouts = 'aucun'; compo.boutsF = null; if (estBreloque()) compo.attache = { type: 'aucun' }; }
+  else if (estBreloque()) { if (compo.attache?.type === 'aucun') compo.attache = null; }
+  else if ((compo.bouts || 'aucun') === 'aucun') compo.bouts = 'mousquetons';
+  if (!ferm && !estBreloque()) { compo.longueurCm = null; compo.nb = Math.min(compo.nb || 1, 3); (compo.parties || []).forEach(p => { p.nb = Math.min(p.nb || 1, 2); }); }      // le motif seul : quelques répétitions, assez grandes pour être lues
+  suspendue = ferm; rendre(true);
+}
+function photoCanvas() { const c = scene.rendreVue({ largeur: 1200, hauteur: 1200, deFace: true, marge: 1.1 }), o = document.createElement('canvas'); o.width = o.height = 1200; const g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1200, 1200); g.drawImage(c, 0, 0); return o; }
+const enCoulisse = async f => { const g = clone(compo), s = suspendue, p = PAS; MUET = true; try { await f(); } finally { compo = g; suspendue = s; MUET = false; rendreTout(true); allerPas(p); } };
+const petit = c => { const o = document.createElement('canvas'); o.width = o.height = 300; o.getContext('2d').drawImage(c, 0, 0, 300, 300); return o.toDataURL('image/jpeg', .85); };
+function rendrePhotos() { $('#phListe').innerHTML = (PH || []).map((x, i) => `<div class="ph1">${x.img ? `<img src="${x.img}" alt="">` : ''}<label><input type="checkbox" data-ph="${i}" ${x.ok ? 'checked' : ''}> <span>${esc(nomFiche(x.b))}<br><small>${esc(x.b.ref || '')} · ${x.ferm ? 'avec fermoir' : 'motif seul'}</small></span></label><button class="btn mini" type="button" data-ph-ferm="${i}">${x.ferm ? 'Sans fermoir' : 'Avec fermoir'}</button></div>`).join('') || '<p class="aide">✓ Toutes tes fiches chainmail modélisées ont une photo.</p>';
+  const n = (PH || []).filter(x => x.ok).length; $('#phEnreg').disabled = $('#phTel').disabled = !n; $('#phEnreg').textContent = n ? `Mettre ${n > 1 ? 'ces ' + n + ' photos dans mes fiches' : 'cette photo dans sa fiche'}` : 'Mettre ces photos dans mes fiches'; }
+const majNbPhotos = () => { $('#nbPhotos').textContent = sb ? String(fichesSansPhoto().length || 'aucune') : ''; };
+async function ouvrirPhotos() {
+  PH = fichesSansPhoto().map(b => ({ b, ferm: fermoirDansFiche(b), ok: true })); rendrePhotos();
+  await enCoulisse(async () => { for (const x of PH) { try { preparerPhoto(x.b, x.ferm); x.img = petit(photoCanvas()); } catch (e) { x.ok = false; console.warn('Photo 3D', x.b.ref, e); } rendrePhotos(); await new Promise(r => setTimeout(r)); } });
+}
+$('#photosM').addEventListener('toggle', () => { if ($('#photosM').open && !PH) ouvrirPhotos(); });
+$('#phListe').addEventListener('change', e => { if (e.target.dataset.ph) { PH[+e.target.dataset.ph].ok = e.target.checked; rendrePhotos(); } });
+$('#phListe').addEventListener('click', async e => { const t = e.target.closest('[data-ph-ferm]'); if (!t) return; const x = PH[+t.dataset.phFerm]; x.ferm = !x.ferm; await enCoulisse(async () => { preparerPhoto(x.b, x.ferm); x.img = petit(photoCanvas()); }); rendrePhotos(); });
+$('#phTel').addEventListener('click', () => enCoulisse(async () => { for (const x of PH.filter(y => y.ok)) { preparerPhoto(x.b, x.ferm); const a = document.createElement('a'); a.href = photoCanvas().toDataURL('image/jpeg', .92); a.download = (norm(nomFiche(x.b)).replace(/[^a-z0-9]+/g, '-') + '-' + (x.b.ref || '')).replace(/#/g, '') + '.jpg'; a.click(); await new Promise(r => setTimeout(r, 250)); } }));
+$('#phEnreg').addEventListener('click', async () => { if (!sb) return; const bt = $('#phEnreg'), L = PH.filter(x => x.ok); bt.disabled = true; let n = 0, err = '';
+  await enCoulisse(async () => { for (const x of L) { bt.textContent = `Envoi ${n + 1} / ${L.length}…`; try { preparerPhoto(x.b, x.ferm); await envoyerPhoto(x.b, photoCanvas()); n++; } catch (e) { err = e.message || String(e); break; } } });
+  PH = PH.filter(x => !x.b.photo); rendrePhotos(); rendreFiches(); rendreMes(); majNbPhotos(); toast(err ? `${n} photo(s) enregistrée(s), puis erreur : ${err}` : `${n} photo(s) dans tes fiches ✓`); });
 
 function remplirFiches() {
   $('#ficheCible').innerHTML = '<option value="">— aucune (composition libre) —</option>' + [...bijoux].filter(b => !elementDepuisNom(texteFiche(b)))
@@ -1039,7 +1082,7 @@ function remplirFiches() {
 $('#etatSb').textContent = sb ? 'Enregistré dans ta base : la composition reliée devient le visuel 3D de sa fiche dans le configurateur.' : 'Non connectée : compositions gardées sur cet appareil (ouvre le compositeur depuis l\'app pour tes fiches).';
 /* une étape à la fois (les autres restent prêtes, rien n'est perdu en changeant d'étape) */
 let PAS = 1;
-function allerPas(n) { PAS = Math.max(1, Math.min(3, +n || 1)); [1, 2, 3].forEach(i => { $('#e' + i).hidden = i !== PAS; $('#e' + i).open = true; });
+function allerPas(n) { if (MUET) return; PAS = Math.max(1, Math.min(3, +n || 1)); [1, 2, 3].forEach(i => { $('#e' + i).hidden = i !== PAS; $('#e' + i).open = true; });
   document.querySelectorAll('#pas [data-pas]').forEach(b => b.classList.toggle('on', +b.dataset.pas === PAS)); document.querySelector('aside').scrollTop = 0; }
 document.addEventListener('click', e => { const b = e.target.closest('[data-pas]'); if (b) allerPas(b.dataset.pas); });
 const majPas = () => { const met = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
@@ -1053,9 +1096,9 @@ $('#ranger').value = RANGER;
 $('#ranger').addEventListener('change', e => { RANGER = e.target.value; try { localStorage.setItem('bn-compo-ranger', RANGER); } catch {} rendreFiches(); rendreMes(); });
 mes = await lireMes();          // tes compositions restent telles que tu les as enregistrées (aucune mise à jour automatique)
 rendreMes(); rendreFiches(); rendreTout();
-rendreTout(true);
-window.__compo = { nouveau(g, fiche) { allerPas(1); choisirGenre(g); const b = fiche && ficheDe(fiche); if (b) { compo = { ...VIERGE(), nom: nomFiche(b), fiche: b.ref, usage: g === 'bo' ? 'bo' : 'breloque' }; rendreTout(); } },  get compo() { return compo; }, set compo(v) { compo = v; }, rendre, rendreTout, image, listeAFaire };
-{ const q = new URLSearchParams(location.search), g = q.get('nouveau'); if (DEPARTS[g]) window.__compo.nouveau(g, q.get('fiche')); }
+rendreTout(true); majNbPhotos();
+window.__compo = { nouveau(g, fiche) { if (g === 'photos') { allerPas(1); $('#photosM').open = true; $('#photosM').scrollIntoView({ block: 'start' }); return; } allerPas(1); choisirGenre(g); const b = fiche && ficheDe(fiche); if (b) { compo = { ...VIERGE(), nom: nomFiche(b), fiche: b.ref, usage: g === 'bo' ? 'bo' : 'breloque' }; rendreTout(); } },  get compo() { return compo; }, set compo(v) { compo = v; }, rendre, rendreTout, image, listeAFaire };
+{ const q = new URLSearchParams(location.search), g = q.get('nouveau'); if (DEPARTS[g] || g === 'photos') window.__compo.nouveau(g, q.get('fiche')); }
 </script>
 </body>
 </html>

@@ -703,7 +703,7 @@ html.integre.module .perso { padding: 0; max-width: none; }
    URL : configurateur-3d.html   (?parcours=bundle  ou  ?modele=arete)
    ------------------------------------------------------------------ */
 import {
-  ScenePerles, composerChaine, FORMES_CHAINMAIL, LONGUEUR_MOTIF, modeleChaineSacDemo, estChaineSac, alternativesConfig, refParNom, baseRef, definirLiensFixes, apparenceFixes, lignesCommande, estExemple, catalogueDepuisMateriaux, CATALOGUE_DEMO, FERMOIRS_DEMO, modeleDemo, modeleAreteDemo, modeleLettresDemo,
+  ScenePerles, composerChaine, FORMES_CHAINMAIL, LONGUEUR_MOTIF, modeleChaineSacDemo, estChaineSac, alternativesConfig, refParNom, baseRef, definirLiensFixes, apparenceFixes, lignesCommande, estExemple, catalogueDepuisMateriaux, CATALOGUE_DEMO, CHAINMAIL_DEMO, MINI_DEMO, FERMOIRS_DEMO, modeleDemo, modeleAreteDemo, modeleLettresDemo,
   couleursProposees, validerConfiguration, couleursEpuisees, listerModelesPublies, chargerCatalogueBoutique, chargerFermoirsBoutique,
   chargerPartiesConfigurateur, chargerPrixBijou, affinerCouleursDepuisPhotos, resoudreDefauts, envoyerDemande,
   composerBundle, lignesCommandeBundle, pointsModele, definirCompositions, accrochesProposees, construireLettres, verifierTexte, estLettres, offreApplicable,
@@ -714,7 +714,7 @@ import {
   chargerLiens, appliquerLiens, relierModele, chargerMateriauxParRefs,
   chargerFichesConfig, chargerOffres, definirLiensFormes, lienModele, appliquerLienModele, formeLiee, composerCompos, definirFichesConfig, ficheCfg, refsCouleurFiche, famillesFiche,
   clientCatalogue,
-} from './bead-core.js?v=5132ee94';
+} from './bead-core.js?v=c4117c98';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigure, INFOS_ATELIER, PANIER_SHOPIFY, ADOBE_FONTS_KIT } from './perles-config.js?v=b2c9a685';
 // Erotica (Adobe Fonts) : chargée depuis ton kit si son adresse est renseignée dans perles-config.js
 if (ADOBE_FONTS_KIT) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ADOBE_FONTS_KIT; document.head.appendChild(l); }
@@ -822,6 +822,9 @@ definirLiensFixes(liens);
 const NOMS = (offresCfg?.noms && typeof offresCfg.noms === 'object') ? offresCfg.noms : {};
 const nomAffiche = (cle, defaut) => (NOMS[cle] && String(NOMS[cle]).trim()) || defaut;
 catalogue = catalogue.map(c => NOMS[c.ref] ? { ...c, nom: NOMS[c.ref], nomOrigine: c.nom } : c);
+// perles étoile : « argent », « pétrole », « nacre » suffisent à la cliente (ton stock garde ses noms)
+const nomEtoile = t => { const n = String(t || '').replace(/\b(petite?s?|perles?|[ée]toiles?)\b/gi, ' ').replace(/\bm[ée]tal\b/i, m => /argent|p[ée]trole/i.test(t) ? ' ' : m).replace(/\bpetrole\b/i, 'pétrole').replace(/\s+/g, ' ').trim(); return n || t; };
+catalogue = catalogue.map(c => !NOMS[c.ref] && /^[ée]toile/i.test(String(c.categorie || '').replace(/^perles?\s+/i, '')) ? { ...c, affiche: nomEtoile(c.nom) } : c);      // « nom » ne change pas : il sert à reconnaître les perles
 fermoirs = fermoirs.map(f => NOMS[f.ref] ? { ...f, nomClient: NOMS[f.ref], nom: NOMS[f.ref] } : f);
 if (!modeles.length) modeles = [modeleDemo(), modeleAreteDemo(), modeleLettresDemo(), modeleArgileDemo(), modeleChainmailDemo(), modelePerleCultureDemo()];
 // 3e parcours « Chaîne de sac » : allumé dans l'app (Conception 3D) ; modèle d'exemple tant que tu n'en as pas publié
@@ -1233,8 +1236,8 @@ function fond(c) {
 const pastilles = (liste, choisi, attr, { sans = false } = {}) =>
   (sans ? `<button class="pastille sans" type="button" ${attr}="" aria-label="Sans" aria-pressed="${!choisi}">Sans${!choisi ? ETOILE : ''}</button>` : '')
   + liste.map(c => `
-  <button class="pastille${c.enStock === false && c.ref === choisi ? ' epuisee-choisie' : ''}" type="button" ${attr}="${esc(c.ref)}" title="${esc(c.nom)}${c.enStock === false ? ' · épuisé' : ''}"
-    aria-label="${esc(c.nom)}${c.enStock === false ? ', épuisé' : ''}" aria-pressed="${c.ref === choisi}"
+  <button class="pastille${c.enStock === false && c.ref === choisi ? ' epuisee-choisie' : ''}" type="button" ${attr}="${esc(c.ref)}" title="${esc(c.affiche || c.nom)}${c.enStock === false ? ' · épuisé' : ''}"
+    aria-label="${esc(c.affiche || c.nom)}${c.enStock === false ? ', épuisé' : ''}" aria-pressed="${c.ref === choisi}"
     ${c.enStock === false ? 'disabled' : ''} style="background:${fond(c)}">${c.ref === choisi ? ETOILE : ''}</button>`).join('');
 function boutonsDe(m) {
   const out = [];
@@ -1590,9 +1593,15 @@ function alternativesDe(m, row) {
 // quel modèle 3D correspond à une fiche (pièce d'un porte-clés) ?
 // l'entrée (forme chainmail, motif argile) qui correspond à une fiche : sa ref, sinon le même motif / la même forme dans son nom
 function assurerForme(ref) {
-  if (!ref || parRef[ref]) return parRef[ref] || null;
-  const k = Object.keys(liens).filter(x => x.startsWith('forme:') && cleSku(liens[x]) === cleSku(ref)).map(x => x.slice(6)).filter(x => FORMES_CHAINMAIL[x]).sort((a, b) => (FORMES_CHAINMAIL[b].compo ? 1 : 0) - (FORMES_CHAINMAIL[a].compo ? 1 : 0))[0];
-  if (!k) return null; const b = bijoux.find(x => cleSku(x.ref) === cleSku(ref));
+  if (!ref) return null; if (parRef[ref]) return parRef[ref];
+  if (liens[ref] && parRef[liens[ref]]) return parRef[liens[ref]];
+  const reliee = r => r && Object.keys(liens).filter(x => x.startsWith('forme:') && cleSku(liens[x]) === cleSku(r)).map(x => x.slice(6)).filter(x => FORMES_CHAINMAIL[x]).sort((a, b) => (FORMES_CHAINMAIL[b].compo ? 1 : 0) - (FORMES_CHAINMAIL[a].compo ? 1 : 0))[0];
+  const b = bijoux.find(x => cleSku(x.ref) === cleSku(ref)), par = b?.parent_id && bijoux.find(x => x.id === b.parent_id);
+  let k = reliee(ref) || [...CHAINMAIL_DEMO, ...MINI_DEMO].find(d => d.ref === ref)?.forme;
+  if (!k) { const l = (mod?.complements || []).flatMap(c => c.choix.map(x => [c.titre, x])), y = l.find(([, x]) => cleSku(x.sku) === cleSku(ref) || 'boutique-' + x.id === ref);
+    k = (y && formeBoutique(y[0], y[1].nom || '')) || (b && (formeBoutique([par?.nom, b.nom].filter(Boolean).join(' '), [b.nom, b.variante].filter(Boolean).join(' ')) || formeChainmail([par?.nom, b.nom, b.variante].filter(Boolean).join(' ')) || reliee(par?.ref))); }
+  if (!k || !FORMES_CHAINMAIL[k]) return null;
+  const deja = catalogue.find(c => c.forme === k && c.categorie === 'Breloques chainmail'); if (deja) return deja;
   const e = { ref, bij_id: b?.id, nom: FORMES_CHAINMAIL[k].nom, hex: '#b4b6ba', finition: 'chainmail', forme: k, categorie: 'Breloques chainmail', bijou: true, pv: b?.pv, enStock: true, masquee: true };
   catalogue.push(e); parRef[ref] = e; return e;
 }
@@ -1660,8 +1669,9 @@ function bundlesAlternatifs() {
   return alternativesConfig().filter(a => a?.type === 'bundle' && Array.isArray(a.breloques) && ideeVisible({ id: 'alt:' + a.id })).map(a => {
     const acc = accroches.choix.find(c => c.id === a.accroche) || accroches.choix[0];
     const brs = a.breloques.filter(b => modeles.some(m => m.slug === b.slug)).map(b => ({ ...nouvelleBreloque(b.slug), ...b, couleurs: { ...nouvelleBreloque(b.slug).couleurs, ...(b.couleurs || {}) }, options: { ...nouvelleBreloque(b.slug).options, ...(b.options || {}) } }));
-    // chainmail, argile : la forme enregistrée, même retirée du choix à l'unité ; inconnue, l'idée n'est pas montrée avec un autre visuel
-    for (const b of brs) { const z = modeleDe(b.slug).bijZone, x = z && b.couleurs[z]; if (x && !parRef[x] && !assurerForme(x)) { RAISONS_BUNDLES.push(a.nom + ' : la fiche ' + x + ' n\'a pas de visuel 3D relié'); return null; } }
+    // chainmail, argile : la forme enregistrée, même retirée du choix à l'unité. Introuvable : l'idée reste affichée, et l'app demande de choisir le visuel
+    for (const b of brs) { const z = modeleDe(b.slug).bijZone, x = z && b.couleurs[z]; if (!x || parRef[x]) continue; const e = estChainmail(modeleDe(b.slug)) ? assurerForme(x) : liens[x] && parRef[liens[x]];
+      if (e) b.couleurs[z] = e.ref; else { b.couleurs[z] = nouvelleBreloque(b.slug).couleurs[z]; RAISONS_BUNDLES.push(a.nom + ' : la fiche ' + x + ' n\'a pas de visuel 3D relié'); } }
     if (!brs.length || brs.length > maxBreloques()) return null;
     const prix = Math.round((brs.reduce((s, b) => s + (+prixDe(b) || 0), 0) + (+acc?.supplement || 0)) * 100) / 100;
     return { fiche: { id: 'alt:' + a.id, ref: '', nom: a.nom }, accroche: acc?.id, breloques: brs, nom: a.nom, prix, alternative: a };
@@ -1841,7 +1851,7 @@ function rendreTexte() {
     rendreTexte(); rendre3D({ cadrer: true }); rendreRecap();
   }));
   $('#etoilesTexte').innerHTML = t.mode === 2 && oe
-    ? `<div class="palette-titre"><span>Étoile du milieu</span><b>${esc(parRef[b.options[oe.id]]?.nom || '')}</b></div><div class="pastilles">${pastilles(etoilesDe(oe), b.options[oe.id], 'data-ref')}</div>` : '';
+    ? `<div class="palette-titre"><span>Étoile du milieu</span><b>${esc(parRef[b.options[oe.id]]?.affiche || parRef[b.options[oe.id]]?.nom || '')}</b></div><div class="pastilles">${pastilles(etoilesDe(oe), b.options[oe.id], 'data-ref')}</div>` : '';
   $('#etoilesTexte').querySelectorAll('[data-ref]').forEach(p => p.addEventListener('click', () => {
     b.options[oe.id] = p.dataset.ref; rendreTexte(); rendre3D(); rendreListeBreloques(); rendreRecap();
   }));
@@ -1916,7 +1926,7 @@ function rendreOptions() {
     const liste = etoilesDe(o); if (!liste.length) continue;
     blocs.push(`
     <div class="option">
-      <div class="palette-titre"><span>${esc(o.nom || 'Perle étoile')}${/pampille/.test(o.place) ? '' : ' dans la bouche'}${o.supplement ? ' · +' + euros(o.supplement) : ''}</span><b>${esc(parRef[b.options[o.id]]?.nom || (o.place === 'pampille' ? 'boule argentée' : o.place === 'pampille-haut' ? 'sans' : 'sans étoile'))}</b></div>
+      <div class="palette-titre"><span>${esc(o.nom || 'Perle étoile')}${/pampille/.test(o.place) ? '' : ' dans la bouche'}${o.supplement ? ' · +' + euros(o.supplement) : ''}</span><b>${esc(parRef[b.options[o.id]]?.affiche || parRef[b.options[o.id]]?.nom || (o.place === 'pampille' ? 'boule argentée' : o.place === 'pampille-haut' ? 'sans' : 'sans étoile'))}</b></div>
       <div class="pastilles" data-opt="${esc(o.id)}">${pastilles(liste, b.options[o.id], 'data-ref', { sans: true })}</div>
     </div>`);
   }
@@ -2096,7 +2106,7 @@ function pastillesRangees(liste, choisi) {
     .map(([f, l]) => `<div class="fam" role="group" aria-label="${f}"><span>${f}</span><div class="pastilles">${pastilles(l, choisi, 'data-ref')}</div></div>`).join('')}</div>`;
 }
 const nomIdee = i => { const n = String(i?.nom || '').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
-const nomPerle = c => { const n = String(c?.nom || '').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
+const nomPerle = c => { const n = String(c?.affiche || c?.nom || '').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
 function rendreModule() {
   if (!mod.pret) return;
   const b = brel(), m = modeleActif(), etapes = etapesModule();

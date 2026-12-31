@@ -963,7 +963,7 @@ export function catalogueDepuisMateriaux(lignes, perlesImages = {}) {
     // perles étoile métal / nacre / pétrole : la teinte et le reflet viennent de la finition (pastille chromée), jamais d'une photo
     if (/etoile/.test(c.perle || '') && ['hematite', 'nacre', 'petrole'].includes(c.finition)) {
       // teintes relevées sur les photos : métal argent foncé (fiche Supplément personnalisation), pétrole arc-en-ciel, nacre crème
-      const hex = { hematite: '#6e6c6e', nacre: '#ece7da', petrole: '#a98fb0' }[c.finition];
+      const hex = { hematite: '#8a888b', nacre: '#ece7da', petrole: '#a98fb0' }[c.finition];
       return { ...c, hex, hexManuel: true, teinteFixe: true, swatch: null };
     }
     return { ...c, hexManuel: !!c.hex, hex: c.hex || c.hexNom, teinteFixe: !!c.hex || c.planche };
