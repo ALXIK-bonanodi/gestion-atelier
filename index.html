@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="V.48">
+<meta name="version" content="V.49">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -890,7 +890,7 @@ body.avec-tiroir:has(#p-bij.on .volets.duo) main{margin-right:0}
 @container volet (max-width:640px){.ec-l{grid-template-columns:1fr}}
 .inv-b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:4;margin-bottom:10px} .dec summary{cursor:pointer;font-size:12.5px;padding:4px 0} .dec table{width:100%;font-size:12.5px;margin-top:4px} .dec td,.dec th{padding:4px 6px}
 .dec-v{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px} .dec-v span{flex:1;min-width:140px} .dec-v img{width:40px;height:40px;object-fit:cover;border-radius:8px}
-.fc{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;margin:0 0 8px} .fc.fait{opacity:.75} .fc-t{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .fc-t input{width:20px;height:20px;margin:0} .fc-e{display:grid;gap:2px;margin:6px 0;font-size:13.5px} .fc summary{cursor:pointer;font-size:13px;padding:6px 0} .fc-z{display:grid;grid-template-columns:1fr minmax(0,1.4fr);gap:8px;align-items:center;margin:4px 0;font-size:13px} .fc-d{font-size:12.5px;line-height:1.5;margin:4px 0} </style>
+.fc{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;margin:0 0 8px} .fc.fait{opacity:.75} .fc-t{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .fc-t input{width:20px;height:20px;margin:0} .fc-e{display:grid;gap:2px;margin:6px 0;font-size:13.5px} .fc summary{cursor:pointer;font-size:13px;padding:6px 0} .fc-z{display:grid;grid-template-columns:1fr minmax(0,1.4fr);gap:8px;align-items:center;margin:4px 0;font-size:13px} .fc-d{font-size:12.5px;line-height:1.5;margin:4px 0} .fc-n{width:100%;font-size:13px;margin:6px 0;border-collapse:collapse} .fc-n td{padding:3px 6px 3px 0;border-bottom:1px solid rgba(0,0,0,.07)} .fc-n td:nth-child(2){text-align:right;width:44px;padding-right:12px} </style>
 </head>
 <body>
 
@@ -5730,6 +5730,8 @@ function renderAccueil3D(){
   if(sans.length) al(`<b>${noms(sans)}</b> : aucune fiche produit trouvée, donc pas de vrai prix. Choisis la fiche ci-dessous.`);
   { const l=fichesAuCompte().filter(f=>ecartsFiche(f).length); if(l.length) al(`<b>${l.length} fiche${l.length>1?'s':''}</b> de poisson ou d'arête : le nombre de perles n'est pas ton compte réel.`,'Corriger les fiches','ouvrirComptesFiches()'); }
   { const l=lettresAuPrix(); if(l.length) al(`Breloque lettre : ${l.map(x=>escA(nomFiche3(x.b))+' à '+(x.b.pv?eur(+x.b.pv):'aucun prix')+', prévu '+eur(x.pv)).join(' ; ')}.`,'Mettre ces prix','corrigerPrixLettres()'); }
+  { const l=RUPTURES_3D.filter(k=>/^idee:/.test(k)).map(k=>getBij(k.slice(5))).filter(b=>b&&!piecesDe(b).length&&/sardine/.test(norm3(nomFiche3(b)))&&MODELES_3D.some(m=>{ const f=ficheModele3D(m).b; return f&&(f.id===b.id||f.id===b.parent_id); }));
+    if(l.length) al(`Idée${l.length>1?'s':''} retirée${l.length>1?'s':''} du configurateur : <b>${l.map(b=>escA(nomFiche3(b))).join(', ')}</b>.`,'Remettre',`c3Tous(${escA(JSON.stringify(l.map(b=>b.id))).replace(/"/g,'&quot;')},true)`); }
   if(caches.length) al(`<b>${noms(caches)}</b> : en ligne mais masqué${caches.length>1?'s':''} partout.`);
   if(brouillons.length) al(`${brouillons.length} modèle${brouillons.length>1?'s':''} en brouillon : ${noms(brouillons)}.`,'Voir',"document.getElementById('c3-brouillons')?.scrollIntoView({behavior:'smooth'})");
   if(cBr.length) al(`${cBr.length} composition${cBr.length>1?'s':''} chainmail en brouillon : ${cBr.map(c=>escA(c.nom)).join(', ')}.`,'Ouvrir',"switchC3dTab('cmp')");
@@ -5776,6 +5778,10 @@ let DEC_OUVERT=null;
 const estRocaille=m=>!!m&&/rocaille/.test(norm3([m.mc,m.sc,m.designation].join(' ')));
 const TETE_CLASSIQUE=34;      // arête classique, d'une seule couleur : tête de 34 perles (4 rangs)
 const lireOv=b=>Array.isArray(b.variante_overrides)?b.variante_overrides:[];
+const estOeil=m=>!!m&&!estRocaille(m)&&/heishi|rondelle|acryl/.test(norm3([m.mc,m.sc,m.designation].join(' ')))&&baseRef(m.ref)!=='#PH001';
+const oeilNoir=()=>[LIENS_3D['#PV-ex01'],'#PE011'].find(k=>getMat(k));
+// 2 yeux plats par pièce toute faite : ceux de la fiche, sinon les noirs
+function yeuxFiche(b){ const l=getMatsEffectifs(b).filter(x=>estOeil(getMat(x.ref))), ref=l[0]?.ref||oeilNoir(); return ref?{ref,de:l.length?Math.round(l.reduce((t,x)=>t+enPerles(x,getMat(x.ref)),0)*10)/10:0}:null; }
 function comptesParRef(f){ const T={}; f.Z.forEach(z=>{ const k=f.a[z.id]; if(k) T[k]=(T[k]||0)+z.n; });
   if(f.slug==='arete'){ const t=f.Z.filter(z=>/^(dos|ventre|queue)$/.test(norm3(z.id))), k=f.a[t[0]?.id]; if(t.length===3&&k&&t.every(z=>f.a[z.id]===k)) T[k]+=TETE_CLASSIQUE-t.reduce((s,z)=>s+z.n,0); } return T; }
 const enPerles=(x,m)=>{ const u=qteMat({qty:1,qty_unite:'unite'},m); return u?qteMat(x,m)/u:0; };
@@ -5785,25 +5791,27 @@ function fichesAuCompte(){ if(_fac) return _fac; const L=[], vus=new Set();
     const Z=C.filter(x=>!/verre|heishi|acryl/.test(norm3(x.z.categorie||''))&&!/plate/.test(norm3(x.z.nom||''))).map(x=>({id:x.z.id,nom:x.z.groupe?x.z.groupe+' · '+(x.z.libelle||x.z.nom):x.z.nom,n:x.n,def:[x.z.defaut,LIENS_3D[x.z.defaut],MATS.find(y=>x.z.defautNom&&norm3(y.variante||'')===norm3(x.z.defautNom))?.ref].find(k=>getMat(k))}));
     for(const b of [racine,...BIJS.filter(x=>x.parent_id===racine.id)]){ if(vus.has(b.id)||piecesDe(b).length) continue;
       const q={}; getMatsEffectifs(b).forEach(x=>{ const mt=getMat(x.ref); if(estRocaille(mt)) q[x.ref]=(q[x.ref]||0)+enPerles(x,mt); }); const R=Object.keys(q).slice(0,6); if(!R.length) continue; vus.add(b.id);
-      const f={b,slug:m.slug,Z,q,a:{}}; let mieux=Infinity, meil=null; const N=Z.length, tot=Math.min(R.length**N,300000);
+      const f={b,slug:m.slug,Z,q,a:{},yeux:yeuxFiche(b)}; let mieux=Infinity, meil=null; const N=Z.length, tot=Math.min(R.length**N,300000);
       for(let i=0;i<tot;i++){ let k=i, c=0; for(const z of Z){ const x=R[k%R.length]; k=Math.floor(k/R.length); f.a[z.id]=x; if(z.def&&x!==z.def&&R.includes(z.def)) c+=.6; } const T=comptesParRef(f); for(const x of R) c+=Math.abs((T[x]||0)-q[x])+(T[x]?0:20); if(c<mieux){ mieux=c; meil={...f.a}; } }
       f.a=meil; L.push(f); } }
   return _fac=L; }
-const ecartsFiche=f=>{ const T=comptesParRef(f); return [...new Set([...Object.keys(f.q),...Object.keys(T)])].map(k=>({ref:k,de:Math.round((f.q[k]||0)*10)/10,a:T[k]||0})).filter(x=>x.a&&x.de!==x.a); };
+const ecartsFiche=f=>{ const T=comptesParRef(f); return [...new Set([...Object.keys(f.q),...Object.keys(T)])].map(k=>({ref:k,de:Math.round((f.q[k]||0)*10)/10,a:T[k]||0})).concat(f.yeux?[{ref:f.yeux.ref,de:f.yeux.de,a:2}]:[]).filter(x=>x.a&&x.de!==x.a); };
 let FC=null; const FC_OUVERTS=new Set();
 function ouvrirComptesFiches(){ _fac=null; FC=fichesAuCompte().map(f=>({...f,a:{...f.a},ok:true})); FC_OUVERTS.clear(); rendreComptesFiches(); }
 const nomPerle3=k=>{ const m=getMat(k); return [m?.variante,k].filter(Boolean).join(' · '); };
 function rendreComptesFiches(){ const roc=MATS.filter(estRocaille), A=FC.filter(f=>ecartsFiche(f).length), nb=A.filter(f=>f.ok).length;
-  // d'où vient chaque nombre : la même couleur peut servir à plusieurs zones
-  const detail=f=>{ const T=comptesParRef(f), tot=Object.values(T).reduce((t,x)=>t+x,0), hors=Object.keys(f.q).filter(k=>!T[k]&&f.q[k]>0); const yeux=getMatsEffectifs(f.b).filter(x=>{ const m=getMat(x.ref); return m&&!estRocaille(m)&&/heishi|rondelle|acryl/.test(norm3([m.mc,m.sc,m.designation].join(' '))); });
-    return `<div class="fc-d"><b>${n(tot)} perles</b> : ${Object.entries(T).map(([k,q])=>`<b>${n(q)}</b> ${escA(getMat(k)?.variante||k)} <span class="dim">(${f.Z.filter(z=>f.a[z.id]===k).map(z=>escA(z.nom.toLowerCase())).join(' + ')})</span>`).join(', ')}.${hors.length?` <b style="color:var(--orange)">Dans aucune zone : ${hors.map(k=>escA(nomPerle3(k))+' ('+n(f.q[k])+')').join(', ')}</b>`:''}<br>Yeux plats : ${yeux.length?yeux.map(x=>`${n(+x.qty||0)} × ${escA([getMat(x.ref).variante,x.ref].filter(Boolean).join(' · '))}`).join(', '):'<b style="color:var(--orange)">absents de la fiche</b>, une pièce faite avec cette fiche ne les sort pas du stock'}</div>`; };
-  const carte=(f,i)=>{ const e=ecartsFiche(f); return `<div class="fc ${e.length?'':'fait'}">${e.length?`<label class="fc-t"><input type="checkbox" ${f.ok?'checked':''} onchange="FC[${i}].ok=this.checked;rendreComptesFiches()"> <b>${escA(nomFiche3(f.b))}</b> <span class="dim">${escA(f.b.ref||'')}</span></label><div class="fc-e">${e.map(x=>`<span>${escA(nomPerle3(x.ref))} : ${x.de?n(x.de):'absente'} → <b>${n(x.a)}</b></span>`).join('')}</div>`:`<div class="fc-t"><b>${escA(nomFiche3(f.b))}</b> <span class="dim">${escA(f.b.ref||'')} · déjà juste ✓</span></div>`}
+  // par zone : les mêmes nombres pour toutes les variantes ; seule la couleur change
+  const detail=f=>{ const T=comptesParRef(f), hors=Object.keys(f.q).filter(k=>!T[k]&&f.q[k]>0), v=k=>escA(getMat(k)?.variante||k), Z=f.Z, une=f.slug==='arete'&&new Set(Z.filter(z=>/^(dos|ventre|queue)$/.test(norm3(z.id))).map(z=>f.a[z.id])).size===1;
+    const oeil=Z.filter(z=>/yeux|pupille|oeil/.test(norm3(z.id+' '+z.nom))), autres=Z.filter(z=>!oeil.includes(z)&&!(une&&/^(dos|ventre|queue)$/.test(norm3(z.id))));
+    const L=[...(une?[['Tête',TETE_CLASSIQUE,v(f.a[Z.find(z=>norm3(z.id)==='dos').id])]]:[]),...autres.map(z=>[z.nom,z.n,v(f.a[z.id])]),['Yeux',2+oeil.reduce((t,z)=>t+z.n,0),[f.yeux?`2 ${v(f.yeux.ref)} (plats)`:'',...oeil.map(z=>`${n(z.n)} ${v(f.a[z.id])} (centre)`)].filter(Boolean).join(' + ')]];
+    return `<table class="fc-n"><tbody>${L.map(x=>`<tr><td>${escA(x[0])}</td><td><b>${n(x[1])}</b></td><td>${x[2]}</td></tr>`).join('')}<tr><td>Total</td><td><b>${n(L.reduce((t,x)=>t+x[1],0))}</b></td><td></td></tr></tbody></table>${hors.length?`<div class="fc-d"><b style="color:var(--orange)">Dans aucune zone : ${hors.map(k=>escA(nomPerle3(k))+' ('+n(f.q[k])+')').join(', ')}</b></div>`:''}`; };
+  const carte=(f,i)=>{ const e=ecartsFiche(f); return `<div class="fc ${e.length?'':'fait'}">${e.length?`<label class="fc-t"><input type="checkbox" ${f.ok?'checked':''} onchange="FC[${i}].ok=this.checked;rendreComptesFiches()"> <b>${escA(nomFiche3(f.b))}</b> <span class="dim">${escA(f.b.ref||'')}</span></label><div class="fc-e"><span class="dim">À changer dans la fiche, par couleur :</span>${e.map(x=>`<span>${escA(nomPerle3(x.ref))} : ${x.de?n(x.de):'absente'} → <b>${n(x.a)}</b></span>`).join('')}</div>`:`<div class="fc-t"><b>${escA(nomFiche3(f.b))}</b> <span class="dim">${escA(f.b.ref||'')} · déjà juste ✓</span></div>`}
     ${detail(f)}<details ${FC_OUVERTS.has(f.b.id)?'open':''} ontoggle="FC_OUVERTS[this.open?'add':'delete']('${escA(f.b.id)}')"><summary>Vérifier la couleur de chaque zone</summary>${f.Z.map(z=>`<label class="fc-z"><span>${escA(z.nom)} <span class="dim">(${n(z.n)})</span></span><select onchange="FC[${i}].a['${escA(z.id)}']=this.value;rendreComptesFiches()">${Object.keys(f.q).map(k=>`<option value="${escA(k)}" ${f.a[z.id]===k?'selected':''}>${escA(nomPerle3(k))}</option>`).join('')}<optgroup label="Autres perles">${roc.filter(m=>!(m.ref in f.q)).map(m=>`<option value="${escA(m.ref)}" ${f.a[z.id]===m.ref?'selected':''}>${escA(nomPerle3(m.ref))}</option>`).join('')}</optgroup></select></label>`).join('')}</details></div>`; };
-  modalVolante('m-comptes',`<div class="modal-title">🧮 Le compte réel dans tes fiches</div><p class="dim" style="margin:0 0 10px">Seul le nombre de perles de rocaille change. Yeux plats, fermoir et fil restent comme ils sont. Le stock de perles est recalculé avec ces nombres.<br>Les variantes d'un modèle ont le même total, sauf l'arête d'une seule couleur (81 au lieu de 91). Le nombre par couleur change, parce qu'une couleur peut servir à plusieurs zones.<br>Les yeux en heishi ne sont pas dans les fiches : une création personnalisée sort les 2 grandes heishi choisies et 2 petites blanches (#PH001).</p>
+  modalVolante('m-comptes',`<div class="modal-title">🧮 Le compte réel dans tes fiches</div><p class="dim" style="margin:0 0 10px">Chaque variante a les mêmes nombres par zone, seule la couleur change. Une pièce toute faite compte 2 yeux noirs. À la personnalisation, les yeux choisis les remplacent (en heishi : 2 grandes et 2 petites blanches #PH001). Le stock de perles est recalculé avec ces nombres.</p>
     ${FC.length?FC.map(carte).join(''):'<p>Aucune fiche de poisson ou d\'arête avec des perles de rocaille.</p>'}
     <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-comptes')">Fermer</button>${A.length?`<button class="btn btn-p" ${nb?'':'disabled'} onclick="enregistrerComptesFiches(this)">Mettre à jour ${nb>1?nb+' fiches':nb+' fiche'}</button>`:''}</div>`); }
 // chaque ligne garde son unité ; une variante n'écrit que ce qui la distingue de sa fiche parente
-function fichesCorrigees(f,maj){ const b=f.b, T=comptesParRef(f), par=b.parent_id&&!aCompoPropre(b)?getBij(b.parent_id):null, mats=(b.mats||[]).map(x=>({...x})), ov=lireOv(b).map(x=>({...x})), pm=par?(maj.get(par.id)?.mats||par.mats||[]):[];
+function fichesCorrigees(f,maj){ const b=f.b, T={...comptesParRef(f),...(f.yeux?{[f.yeux.ref]:2}:{})}, par=b.parent_id&&!aCompoPropre(b)?getBij(b.parent_id):null, mats=(b.mats||[]).map(x=>({...x})), ov=lireOv(b).map(x=>({...x})), pm=par?(maj.get(par.id)?.mats||par.mats||[]):[];
   const conv=(q,x)=>{ const m=getMat(x.ref), u1=qteMat({qty:1,qty_unite:x.qty_unite||'native'},m); return u1?Math.round(q*qteMat({qty:1,qty_unite:'unite'},m)/u1*1e4)/1e4:q; };
   const lignes=par?[...pm.map(x=>{ const o=ov.find(y=>y.ref_parent===x.ref); return {t:o?'ov':'par',x,o,ref:o?o.ref_variante:x.ref,unite:x.qty_unite}; }),...mats.filter(x=>!pm.some(y=>(ov.find(o=>o.ref_parent===y.ref)?.ref_variante||y.ref)===x.ref)).map(x=>({t:'mat',x,ref:x.ref,unite:x.qty_unite}))]:mats.map(x=>({t:'mat',x,ref:x.ref,unite:x.qty_unite}));
   for(const [ref,q] of Object.entries(T)){ const l=lignes.filter(y=>y.ref===ref); if(!l.length){ mats.push({ref,qty:q,qty_unite:'unite',sc:getMat(ref)?.sc||''}); continue; }

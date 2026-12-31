@@ -1550,9 +1550,11 @@ function calculerIdees(m) {
   }
   const row = ficheModele(m); if (!row) return [];
   const classique = couleursDeFiche(m, row, row);
-  return [...famillesFiche(row, bijoux).map(f => {                                    // fiches bijoux et compositions
+  const sardine = f => f.id !== row.id && /sardine/.test(normNom(f.variante || f.nom)), liste = famillesFiche(row, bijoux);
+  const remplacee = !estArete(m) && !/sardine/.test(normNom(row.variante)) && liste.some(f => sardine(f) && ideeVisible(f) && memeCouleurs(couleursDeFiche(m, row, f) || {}, classique));      // l'arête classique, elle, reste : elle est toute argentée
+  return [...liste.map(f => {                                    // fiches bijoux et compositions
     const c = couleursDeFiche(m, row, f); if (!c) return null;
-    if (f.id !== row.id && memeCouleurs(c, classique)) return null;                // variante qu'on ne sait pas encore dessiner
+    if (f.id === row.id ? remplacee : !sardine(f) && memeCouleurs(c, classique)) return null;                // variante qu'on ne sait pas encore dessiner
     return { fiche: f, nom: nomAffiche(f.ref, f.variante || (f.id === row.id ? 'Classique' : f.nom)), prix: f.pv != null && f.pv !== '' ? +f.pv : (row.pv != null ? +row.pv : null),
       breloque: { ...nouvelleBreloque(m.slug), couleurs: c } };
   }).filter(Boolean), ...alternativesDe(m, row)];
