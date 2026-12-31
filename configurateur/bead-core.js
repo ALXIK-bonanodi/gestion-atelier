@@ -493,7 +493,7 @@ export function comptesPerles(m, perso = null) {
   const g = (m?.groupes || []).filter(x => x.technique === 'poisson' || x.technique === 'arete'); if (!g.length) return null;
   const nb = {}; for (const x of m.groupes) for (const p of x.perles || []) if (p.z && !p.k) nb[p.z] = (nb[p.z] || 0) + 1;
   const n = norm([m.nom, m.slug].join(' ')), sorte = g.some(x => x.technique === 'arete') ? 'arete' : 'poisson', C = /nouveau/.test(n) ? null : /grand/.test(n) ? COMPTES_ATELIER['grand-' + sorte] : ['poisson-sardine', 'arete'].includes(m.slug) ? COMPTES_ATELIER[sorte] : null;
-  const out = {}; for (const z of m.zones || []) if (nb[z.id]) { const k = C && (C[norm(z.id)] ?? C[norm(z.nom)]), q = perso?.[m.slug]?.[z.id]; out[z.id] = { n: q != null && +q >= 0 ? +q : k ?? nb[z.id], trois: nb[z.id], main: q != null || k != null }; }
+  const out = {}; for (const z of m.zones || []) if (nb[z.id]) { const k = C && (C[norm(z.id)] ?? C[norm(z.nom)]), q0 = perso?.[m.slug]?.[z.id], q = sorte === 'poisson' && z.id === 'queue' && +q0 <= 2 ? null : q0; out[z.id] = { n: q != null && +q >= 0 ? +q : k ?? nb[z.id], trois: nb[z.id], main: q != null || k != null }; }
   return out;
 }
 export function catalogueArgileDepuisBijoux(bijoux = []) {
@@ -962,10 +962,8 @@ export function catalogueDepuisMateriaux(lignes, perlesImages = {}) {
     if (/culture/.test(texteCatalogue(c)) && !/etoile/.test(c.perle || '')) return perleCulture(c);
     // perles étoile métal / nacre / pétrole : la teinte et le reflet viennent de la finition (pastille chromée), jamais d'une photo
     if (/etoile/.test(c.perle || '') && ['hematite', 'nacre', 'petrole'].includes(c.finition)) {
-      // étoile métal argent : le même argent que la rocaille « argent 1 » (clair, métallique)
-      if (c.finition === 'hematite' && !/hematite|gris|fonce|noir/.test(norm(c.nom))) { const a = plancheDe('argent 1', true) || { hex: '#cfd0ca', finition: 'metallique' };
-        return { ...c, hex: c.hex || a.hex, finition: a.finition, hexManuel: true, teinteFixe: true, swatch: null }; }
-      const hex = c.hex || ({ hematite: '#6e6c6e', nacre: '#ece7da', petrole: '#d9a088' })[c.finition];
+      // teintes relevées sur les photos : métal argent foncé (fiche Supplément personnalisation), pétrole arc-en-ciel, nacre crème
+      const hex = { hematite: '#6e6c6e', nacre: '#ece7da', petrole: '#a98fb0' }[c.finition];
       return { ...c, hex, hexManuel: true, teinteFixe: true, swatch: null };
     }
     return { ...c, hexManuel: !!c.hex, hex: c.hex || c.hexNom, teinteFixe: !!c.hex || c.planche };
@@ -1148,6 +1146,7 @@ export const correspondCategorie = (c, cats) => norm(cats).split('|').some(k => 
    `parties` (liste figée de l'ancien configurateur boutique : dos, ventre, queue seulement) n'est plus prise en compte :
    c'est elle qui empêchait les nouvelles perles d'arriver ailleurs que sur la bouche. */
 export function couleursProposees(zone, catalogue, parties = null) {
+  catalogue = catalogue.filter(c => !c.masquee);
   const base = couleursDeBase(zone, catalogue);
   if (!zone.retires?.length && !zone.ajouts?.length) return base;
   const non = new Set(zone.retires || []), plus = new Set(zone.ajouts || []), vus = new Set(base.map(c => c.ref));
@@ -1314,9 +1313,8 @@ export function creerMateriau(couleur) {
       Object.assign(p, { roughness: 0.35, sheen: 1, sheenRoughness: 0.3,
         sheenColor: new THREE.Color('#ffffff'), iridescence: 0.35, iridescenceIOR: 1.4 });
       break;
-    case 'petrole':         // métal pétrole : or rose, reflets qui glissent du doré au rose selon l'angle
-      Object.assign(p, { color: new THREE.Color('#d9a088'), metalness: 1, roughness: 0.16, clearcoat: 0.7, clearcoatRoughness: 0.08,
-        iridescence: 0.9, iridescenceIOR: 1.6, iridescenceThicknessRange: [260, 440] });
+    case 'petrole':         // métal pétrole : miroir aux reflets rose, jaune, bleu qui changent selon l'angle (voir refletsArcEnCiel)
+      Object.assign(p, { color: new THREE.Color('#ffffff'), metalness: 0.9, roughness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.06, envMapIntensity: 1.25 });
       break;
     case 'irise-metal':     // hématite traitée : reflet métal + arc-en-ciel sur les arêtes
       Object.assign(p, { metalness: 0.9, roughness: 0.16, clearcoat: 0.6, iridescence: 1,
@@ -1358,7 +1356,27 @@ export function creerMateriau(couleur) {
     p.map = t;
     p.color = new THREE.Color('#ffffff');
   }
-  return new THREE.MeshPhysicalMaterial(p);
+  const mat = new THREE.MeshPhysicalMaterial(p);
+  if (couleur.finition === 'petrole') return refletsArcEnCiel(mat, ['#f0c04c', '#ea6fb4', '#a565dc', '#4b82ea', '#4cc4c0'], 1);
+  if (couleur.finition === 'nacre' && /etoile/.test(couleur.perle || '')) return refletsArcEnCiel(mat, ['#fff0ae', '#ffaed8', '#dcb4ff', '#a9c6ff', '#a6efd6'], 0.6);
+  return mat;
+}
+/* couche irisée des étoiles : la teinte glisse d'une couleur à l'autre selon l'endroit de la perle et l'angle de vue ; la forme ne change pas */
+function refletsArcEnCiel(mat, teintes, force) {
+  const u = teintes.map(t => new THREE.Color(t));
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.arcT = { value: u }; sh.uniforms.arcF = { value: force };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vArc;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvArc = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vArc; uniform vec3 arcT[5]; uniform float arcF;
+vec3 arcTeinte(float t) { t = fract(t) * 5.0; float f = smoothstep(0.0, 1.0, fract(t)); int i = int(floor(t));
+  return i == 0 ? mix(arcT[0], arcT[1], f) : i == 1 ? mix(arcT[1], arcT[2], f) : i == 2 ? mix(arcT[2], arcT[3], f) : i == 3 ? mix(arcT[3], arcT[4], f) : mix(arcT[4], arcT[0], f); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ float inc = dot(normalize(vViewPosition), normal); float t = 0.09 * (vArc.x + vArc.y * 0.8 + vArc.z * 0.6) + 0.55 * inc + 0.12 * normal.x + 0.1 * normal.y;
+  diffuseColor.rgb = mix(diffuseColor.rgb, arcTeinte(t), arcF); }`);
+  };
+  mat.customProgramCacheKey = () => 'arc5';
+  return mat;
 }
 
 /* --------------------------------------------------------------------------
@@ -3660,6 +3678,7 @@ export function validerConfiguration(modele, catalogue, config, parties = null) 
     const ok = couleursProposees(z, catalogue, parties).filter(c => c.enStock !== false).map(c => c.ref);
     // La couleur de départ du modèle reste affichée même épuisée (le modèle ne change pas) :
     // la pastille est barrée et la commande demande une autre couleur.
+    if (config[z.id] && catalogue.some(c => c.masquee && c.ref === config[z.id])) { propre[z.id] = config[z.id]; continue; }      // forme d'un bundle, retirée du choix à l'unité : gardée telle quelle
     const tous = couleursProposees(z, catalogue, parties);
     const defaut = tous.some(c => c.ref === z.defaut) ? z.defaut : refParNom(z.defautNom, tous);
     propre[z.id] = ok.includes(config[z.id]) ? config[z.id]
