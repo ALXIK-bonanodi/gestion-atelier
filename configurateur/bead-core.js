@@ -649,7 +649,11 @@ export function apercuChainmail(forme) {
   if (cacheApercuMaille.has(forme)) return cacheApercuMaille.get(forme);
   if (typeof document === 'undefined') return null;
   const F = FORMES_CHAINMAIL[forme] || FORMES_CHAINMAIL.croix;
-  const A = F.chaine ? F.gen(45) : F.gen();   // chaîne : un tronçon du motif
+  const url = dessinerMaille(F.chaine ? F.gen(45) : F.gen());   // chaîne : un tronçon du motif
+  cacheApercuMaille.set(forme, url);
+  return url;
+}
+export function dessinerMaille(A) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128;
   const x = cv.getContext('2d');
   const g = x.createRadialGradient(54, 50, 6, 64, 64, 70); g.addColorStop(0, '#fbf6ee'); g.addColorStop(1, '#e8dccb');
@@ -659,6 +663,7 @@ export function apercuChainmail(forme) {
   const k = 112 / Math.max(y1 - y0, z1 - z0), cy = (y0 + y1) / 2, cz = (z0 + z1) / 2;
   const traits = [];
   for (const a of A) {                                   // contour de chaque anneau projeté (vue de face, axe X vers soi)
+    if (a.perle) { traits.push({ d: 2 * a.p[0], perle: a }); continue; }
     const n = new THREE.Vector3().fromArray(a.n).normalize();
     const u = new THREE.Vector3().crossVectors(n, Math.abs(n.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0)).normalize();
     const v = new THREE.Vector3().crossVectors(n, u);
@@ -672,15 +677,14 @@ export function apercuChainmail(forme) {
   traits.sort((a, b) => a.d - b.d);
   x.lineCap = 'round';
   for (const t of traits) {
+    if (t.perle) { const p = t.perle, X = 64 + (p.p[1] - cy) * k, Y = 64 + (p.p[2] - cz) * k, rx = (p.perle === 'culture-8' ? 3.5 : p.R) * k, g2 = x.createRadialGradient(X - rx * .3, Y - rx * .4, 1, X, Y, p.R * k); const c = p.perle === 'culture-8' ? ['#fbeee8', '#cfa398'] : ['#f4f4f6', '#9a9ca2']; g2.addColorStop(0, c[0]); g2.addColorStop(1, c[1]); x.fillStyle = g2; x.beginPath(); x.ellipse(X, Y, rx, p.R * k, 0, 0, 7); x.fill(); continue; }
     const l = Math.max(0, Math.min(1, 0.5 + t.d / 8));
     x.strokeStyle = `rgb(${Math.round(95 + 120 * l)},${Math.round(98 + 120 * l)},${Math.round(104 + 120 * l)})`;
     x.lineWidth = t.e * 2 * k;
     x.beginPath();
     x.moveTo(64 + (t.p0.y - cy) * k, 64 + (t.p0.z - cz) * k); x.lineTo(64 + (t.p1.y - cy) * k, 64 + (t.p1.z - cz) * k); x.stroke();
   }
-  const url = cv.toDataURL('image/png');
-  cacheApercuMaille.set(forme, url);
-  return url;
+  return cv.toDataURL('image/png');
 }
 
 /* --------------------------------------------------------------------------
@@ -2422,6 +2426,7 @@ export function nomElementChainmail(x) {
   if (e.k === 'anneau05') return (e.nb === 2 ? 'Double petit anneau' : 'Petit anneau') + ' 5 mm';
   if (e.k === 'compo') return 'Élément · ' + (COMPOS[e.id]?.nom || 'composition');
   if (e.k === 'fermoir-10') return 'Fermoir 10 mm';
+  if (e.k === 'perle') return 'Perle de culture' + (e.boule ? ' + petite boule' : '');
   if (e.k === 'forme') return 'Forme · ' + (FORMES_CHAINMAIL[e.f]?.nom || e.f);
   return e.k || '?';
 }
@@ -2474,11 +2479,18 @@ export function anneauxElement(x) {
     const A = F.gen(), z0 = Math.min(...A.map(a => a.p[2] - a.R)), z1 = Math.max(...A.map(a => a.p[2] + a.R));
     return { anneaux: A.map(a => ({ ...a, p: [a.p[0], a.p[1], +(a.p[2] - z0).toFixed(3)] })), T: z1 - z0 };
   }
+  if (e.k === 'perle') {                                   // clou à boucle, perle, petite boule dessous au choix, boucle du bas si la pièce continue
+    const T = typePerle('culture-8'), B = typePerle('ronde-3'), L = { R: 1.3, e: 0.25 }, boucle = z => ({ p: [0, 0, z], n: [1, 0, 0], ...L, clou: true });
+    const A = [boucle(0)], perle = (t, X, z0) => A.push({ p: [0, 0, +(z0 + X.H / 2).toFixed(3)], n: [0, 0, 1], R: X.H / 2, e: 0, perle: t }); let z = L.R + 0.3;
+    perle('culture-8', T, z); z += T.H; if (e.boule) { perle('ronde-3', B, z + 0.1); z += 0.1 + B.H; } if (e.boucle) A.push(boucle(z + L.R + 0.3));
+    return { anneaux: A, T: 0 };
+  }
   if (e.k === 'conn') {
     const nb = e.nb || 2, base = dix ? (nb === 2 ? jointDe(G.c10) : nb === 1 ? jointDe(G.i8) : null) : (nb === 3 ? jointDe(G.c8) : null);
-    if (base) return { anneaux: base, T: 0 };
+    const cotes = e.verrou ? [-1, 1].map(c => ({ p: [0, c * VERROU_Y, 0], n: [0, 1, 0], R: ANNEAU_10.R, e: ANNEAU_10.e })) : [];      // comme sur la croix : deux anneaux de 10 mm de chaque côté
+    if (base) return { anneaux: [...base, ...cotes], T: 0 };
     const { R, e: ep } = dix ? ANNEAU_10 : ANNEAU_8, d = ep * 2.05;
-    return { anneaux: Array.from({ length: nb }, (_, i) => ({ p: [(i - (nb - 1) / 2) * d, 0, 0], n: [1, 0, 0], R, e: ep })), T: 0 };
+    return { anneaux: [...Array.from({ length: nb }, (_, i) => ({ p: [(i - (nb - 1) / 2) * d, 0, 0], n: [1, 0, 0], R, e: ep })), ...cotes], T: 0 };
   }
   return { anneaux: [], T: 0 };
 }
@@ -2512,6 +2524,7 @@ function corpsDuBout(e, fin = false, prof = 0) {
 }
 export function connecteurEntre(a, b) {
   const x = corpsDuBout(a, true), y = corpsDuBout(b, false);
+  if (y.k === 'forme' && x.k !== 'forme') return { k: 'conn', nb: 1, taille: 10 };
   if ([x, y].some(e => e.k === 'fleur') || [x, y].every(e => (e.taille || 8) === 10)) return { k: 'conn', nb: 2, taille: 10 };
   if ([x, y].some(e => e.k === 'double' && (e.conn || 3) === 2 && (e.taille || 8) === 8)) return { k: 'conn', nb: 1, taille: 10 };
   return { k: 'conn', nb: 3, taille: 8 };
@@ -2542,7 +2555,8 @@ export function sequenceComposition(c, { detail = false } = {}) {
       let s2; try { s2 = sequenceComposition({ ...c2, usage: 'chaine' }); } finally { sequenceComposition.prof--; }
       const d0 = s2.length > 1 && !estCorpsChainmail(s2[0]) ? s2[0] : null, d1 = s2.length > 1 && !estCorpsChainmail(s2[s2.length - 1]) ? s2[s2.length - 1] : null;
       if ((d0 || d1) && s2.some(estCorpsChainmail)) {
-        if (d0) brut2.push({ ...d0, auto: false, deCompo: true });
+        const av = brut2[brut2.length - 1], solo10 = x => x && x.k === 'conn' && x.nb === 1 && (x.taille || 8) === 10 && !x.profil;
+        if (d0 && !(av?.deCompo && solo10(av) && solo10(d0))) brut2.push({ ...d0, auto: false, deCompo: true });      // deux pièces qui finissent chacune par un anneau de 10 mm : le même anneau les relie
         brut2.push({ ...e, rogne: [!!d0, !!d1] });
         if (d1) brut2.push({ ...d1, auto: false, deCompo: true });
         continue;
@@ -2559,6 +2573,7 @@ export function sequenceComposition(c, { detail = false } = {}) {
 // distance du centre d'un corps au connecteur voisin, prise sur tes gabarits (8 mm ↔ 8 mm, 8 mm ↔ 10 mm, 10 mm ↔ 10 mm)
 function demiPas(corps, joint, fin = false) {
   const { G } = gabaritsElements(), jj = elementChainmail(joint || {}), e = elementChainmail(corps);
+  if (jj.k === 'perle') return Math.max(PETIT_ANNEAU.R, demiPas(corps, { k: 'conn', nb: 3, taille: 8 }, fin) - (ANNEAU_8.R - 1.3));
   if (estAnneau05(jj)) return Math.max(PETIT_ANNEAU.R, demiPas(corps, { k: 'conn', nb: 3, taille: 8 }, fin) - (ANNEAU_8.R - PETIT_ANNEAU.R));   // anneau 0,5 mm : le corps se rapproche
   const j10 = (jj.taille || 8) === 10;
   if (e.k === 'forme') return anneauxElement(e).T / 2;
@@ -2588,17 +2603,20 @@ export function assemblerComposition(c, { detail = false } = {}) {
   const tourne = (liste, a) => (a % 180) ? liste.map(x => ({ ...x, p: [-x.p[1], x.p[0], x.p[2]], n: [-x.n[1], x.n[0], x.n[2]] })) : liste;
   seq.forEach((e, i) => {
     if (!estCorpsChainmail(e)) {
-      let { anneaux } = anneauxElement(e); const R1 = anneaux[0]?.R || 0;
+      let { anneaux } = anneauxElement(e.k === 'perle' ? { ...e, boucle: i < seq.length - 1 || !!c.pampille } : e); const R1 = anneaux[0]?.R || 0;
       if (prevNonCorps && dernierR) z += dernierR + R1 - 2.4 * (anneaux[0]?.e || 0.5);                 // deux anneaux qui se suivent : maillés l'un dans l'autre
-      if (estAnneau05(e)) {          // perpendiculaire à l'anneau qui le précède (le dernier posé, le plus bas)
+      if (estAnneau05(e) || e.k === 'perle') {          // perpendiculaire à l'anneau qui le précède (le dernier posé, le plus bas)
         const prec = out.length ? out.reduce((m, a) => (a.p[2] + a.R > m.p[2] + m.R ? a : m)) : null, nx = prec ? Math.abs(prec.n[0]) > 0.7 : false;
         const tourner = e.profil ? !nx : nx;                                   // « de profil » : un quart de tour de plus
-        anneaux = anneaux.map(a => tourner ? { ...a, p: [0, a.p[0], a.p[2]], n: [0, 1, 0] } : a);
-        pose(anneaux, z);
+        anneaux = anneaux.map(a => tourner && !a.perle ? { ...a, p: [0, a.p[0], a.p[2]], n: [0, 1, 0] } : a);
+        pose(anneaux, z); if (e.k === 'perle') z += anneaux[anneaux.length - 1].p[2];
       } else pose(tourne(anneaux, e.profil ? ang + 90 : ang), z);          // connecteur « de profil » : un quart de tour de plus
       dernierJ = e; dernierR = R1; premier = false; zJ = z; prevNonCorps = true; return; }
     prevNonCorps = false;
     if (e.profil) ang = (ang + 90) % 180; else ang = 0;
+    // une croix ou une mini chain commence par son propre anneau de 10 mm : il remplace l'anneau du bout de la pièce d'avant
+    if (e.k === 'forme' && dernierJ?.k === 'conn' && dernierJ.nb === 1 && dernierJ.taille === 10 && (dernierJ.auto || dernierJ.deCompo) && zJ != null) { const n = anneauxElement(e), h = n.anneaux.reduce((m, a) => a.p[2] < m.p[2] ? a : m);
+      if (h.R > 4) { out.pop(); const dz = zJ - h.p[2]; pose(tourne(n.anneaux, ang), dz); const sv = seq[i + 1]; z = dz + n.T / 2 + demiPas(e, sv && !estCorpsChainmail(sv) ? sv : dernierJ, true); premier = false; dernierR = 0; return; } }
     // élément « en suspension » : il pend sous le connecteur juste au-dessus (sans allonger la chaîne)
     if (e.suspendu && zJ != null) { const { anneaux } = anneauxElement({ ...e, suspendu: false }), zTop = Math.min(...anneaux.map(a => a.p[2] - a.R)), h = Math.max(0.5, dernierR * 0.85);
       if (c.usage === 'breloque' || c.usage === 'bo') {    // breloque (verticale) : il pend librement dans le connecteur, tourné d'un quart de tour, et la suite repart sous lui
@@ -2612,7 +2630,7 @@ export function assemblerComposition(c, { detail = false } = {}) {
     pose(tourne(anneaux, ang), z + dA - T / 2); z += dA + dB; premier = false; dernierR = 0;
   });
   if (c.pampille && out.length) {        // petit anneau de la pampille : passé dans le dernier anneau (le plus bas, sur l'axe), perpendiculaire à lui
-    const gros = out.filter(a => a.R > 2.5), zMax = Math.max(...gros.map(a => a.p[2] + a.R)), basL = gros.filter(a => a.p[2] + a.R > zMax - 0.6), bas = basL[0] || out[out.length - 1];
+    const gros0 = out.filter(a => a.R > 2.5 && !a.perle), bout = out[out.length - 1], gros = bout.clou ? [bout] : gros0, zMax = Math.max(...gros.map(a => a.p[2] + a.R)), basL = gros.filter(a => a.p[2] + a.R > zMax - 0.6), bas = basL[0] || out[out.length - 1];
     const cx = basL.reduce((t, a) => t + a.p[0], 0) / (basL.length || 1), cy = basL.reduce((t, a) => t + a.p[1], 0) / (basL.length || 1);   // au milieu des anneaux du bas (une paire passe dedans)
     out.push({ p: [+cx.toFixed(3), +cy.toFixed(3), +(zMax - bas.e + PETIT_ANNEAU.R - PETIT_ANNEAU.e).toFixed(3)], n: Math.abs(bas.n[0]) > 0.7 ? [0, 1, 0] : [1, 0, 0], R: PETIT_ANNEAU.R, e: PETIT_ANNEAU.e });
   }
@@ -2632,16 +2650,16 @@ export function assemblerComposition(c, { detail = false } = {}) {
 export function piecesComposition(c) {
   const seq = sequenceComposition(c), m = new Map();
   for (const e of seq) { if (e.deCompo) continue;         // anneau du bout d'un élément composition : déjà compté dans sa fiche
-    const k = JSON.stringify([e.k, e.taille || 8, e.conn || 0, e.nb || 0, e.petales ?? '', !!e.demi, e.fiche || '', e.n || 1, e.coeur || 8, e.petale || '', e.f || '', e.id || '']);
+    const k = JSON.stringify([e.k, e.taille || 8, e.conn || 0, e.nb || 0, e.petales ?? '', !!e.demi, e.fiche || '', e.n || 1, e.coeur || 8, e.petale || '', e.f || '', e.id || '', e.boule ? 1 : 0, e.verrou ? 1 : 0]);
     const x = m.get(k) || { element: { ...e, auto: undefined }, nb: 0, auto: 0 }; x.nb++; if (e.auto) x.auto++; m.set(k, x); }
   return [...m.values()];
 }
 export function decompteComposition(A) {
   const t = { '10 mm': 0, '8 mm': 0, '5 mm (petit)': 0 };
-  for (const a of A) t[a.R > 4 ? '10 mm' : a.R > 3 ? '8 mm' : '5 mm (petit)']++;
+  for (const a of A) if (!a.perle && !a.clou) t[a.R > 4 ? '10 mm' : a.R > 3 ? '8 mm' : '5 mm (petit)']++;
   if (!A.length) return { t, total: 0, L: 0 };
   const zs = A.map(a => a.p[2] - a.R - a.e), ze = A.map(a => a.p[2] + a.R + a.e);
-  return { t, total: A.length, L: Math.max(...ze) - Math.min(...zs) };
+  return { t, total: A.filter(a => !a.perle && !a.clou).length, L: Math.max(...ze) - Math.min(...zs) };
 }
 // les compositions enregistrées deviennent des formes du configurateur : « compo-<id> » (fiche reliée dans 🔗 Références ou par le compositeur)
 // statut : « brouillon » = pas encore dans le configurateur (sauf { brouillons: true } : compositeur, références) ; sans statut = validée
@@ -3181,6 +3199,11 @@ export class ScenePerles {
   _extrasOptions() {
     this.decalFermoir = {};                           // par groupe : place prise par les perles en option
     this.filsPampille = [];
+    // perles de culture posées dans une composition chainmail, sur leur clou
+    (this.modele?.groupes || []).forEach((g, gi) => { const mg = this.matGroupes?.[gi], A = mg && !g.cache && g.technique === 'chainmail' ? this._anneaux(g) || [] : [];
+      A.forEach((a, i) => { if (!a.perle) return; const n = new THREE.Vector3().fromArray(a.n).normalize(), c = new THREE.Vector3().fromArray(a.p);
+        this.plates.push({ gi: -1, bi: -1, b: { t: a.perle, k: a.perle === 'culture-8' ? refFixe('#PC-ex01', 'perle de culture rose', this.catalogue) : refFixe('#PM-ex02', 'ronde argentée 3 mm', this.catalogue), z: null, s: 'option', l: 'option' }, m: new THREE.Matrix4().compose(c, new THREE.Quaternion().fromArray(quatDe(n)), new THREE.Vector3(1, 1, 1)).premultiply(mg) });
+        const l = a.R + 0.45; this.filsPampille.push({ gi, pts: [c.clone().addScaledVector(n, -l).toArray(), c.clone().addScaledVector(n, l).toArray()] }); }); });
     // pampille sous une breloque chainmail : petite boule argentée, ou la perle choisie en option
     (this.modele?.groupes || []).forEach((g, gi) => {
       const mg = this.matGroupes?.[gi];
@@ -3367,7 +3390,7 @@ export class ScenePerles {
       const anneaux = this._anneaux(g);
       if (anneaux?.length) {
         const parTaille = new Map();
-        for (const a of anneaux) { const k = a.R + '|' + a.e; if (!parTaille.has(k)) parTaille.set(k, []); parTaille.get(k).push(a); }
+        for (const a of anneaux) { if (a.perle) continue; const k = a.R + '|' + a.e; if (!parTaille.has(k)) parTaille.set(k, []); parTaille.get(k).push(a); }
         const Zv = new THREE.Vector3(0, 0, 1), q = new THREE.Quaternion(), mm = new THREE.Matrix4();
         for (const [k, liste] of parTaille) {
           const [R, e] = k.split('|').map(Number);
@@ -3923,7 +3946,7 @@ export function pointsSurChaine(A, opts = {}) {
   return c[cle] ||= pointsSurChaine0(A, opts);
 }
 function pointsSurChaine0(A, { vertical = false, indices = false } = {}) {
-  const dix = A.map((a, i) => ({ a, i })).filter(({ a }) => a.R > 4 && Math.abs(a.n[0] / Math.hypot(...a.n)) > 0.97);
+  const dix = A.map((a, i) => ({ a, i })).filter(({ a }) => !a.perle && a.R > 4 && Math.abs(a.n[0] / Math.hypot(...a.n)) > 0.97);
   const petales = dix.filter(({ a }) => vertical ? Math.abs(a.p[1]) > 4 : a.p[1] < -4);
   if (petales.length) {
     const L = vertical ? petales : petales;

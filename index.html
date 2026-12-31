@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="V.54">
+<meta name="version" content="V.55">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -890,7 +890,9 @@ body.avec-tiroir:has(#p-bij.on .volets.duo) main{margin-right:0}
 @container volet (max-width:640px){.ec-l{grid-template-columns:1fr}}
 .inv-b{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:4;margin-bottom:10px} .dec summary{cursor:pointer;font-size:12.5px;padding:4px 0} .dec table{width:100%;font-size:12.5px;margin-top:4px} .dec td,.dec th{padding:4px 6px}
 .dec-v{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px} .dec-v span{flex:1;min-width:140px} .dec-v img{width:40px;height:40px;object-fit:cover;border-radius:8px}
-.fc{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;margin:0 0 8px} .fc.fait{opacity:.75} .fc table{width:100%!important;min-width:0!important;display:table;table-layout:auto} .fc td{white-space:normal!important} .fc td:last-child{overflow-wrap:anywhere} .fc-t{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .fc-t input{width:20px;height:20px;margin:0} .fc-e{display:grid;gap:2px;margin:6px 0;font-size:13.5px} .fc summary{cursor:pointer;font-size:13px;padding:6px 0} .fc-z{display:grid;grid-template-columns:1fr minmax(0,1.4fr);gap:8px;align-items:center;margin:4px 0;font-size:13px} .fc-d{font-size:12.5px;line-height:1.5;margin:4px 0} .fc-n{width:100%;font-size:13px;margin:6px 0;border-collapse:collapse} .fc-n td{padding:3px 6px 3px 0;border-bottom:1px solid rgba(0,0,0,.07)} .fc-n td:nth-child(2){width:70px;padding-right:10px} .fc-n input{width:62px;padding:6px;font-weight:700} .fc-n select{width:100%;min-width:0;max-width:220px;padding:6px} </style>
+.fc{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;margin:0 0 8px} .fc.fait{opacity:.75} .fc table{width:100%!important;min-width:0!important;display:table;table-layout:auto} .fc td{white-space:normal!important} .fc td:last-child{overflow-wrap:anywhere} .fc-t{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .fc-t input{width:20px;height:20px;margin:0} details.fc-j>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--purple)}
+.fc-j>summary::after{content:'Afficher';margin-left:auto;font-weight:400;text-decoration:underline}.fc-j[open]>summary::after{content:'Masquer'}
+.fc-e{display:grid;gap:2px;margin:6px 0;font-size:13.5px} .fc summary{cursor:pointer;font-size:13px;padding:6px 0} .fc-z{display:grid;grid-template-columns:1fr minmax(0,1.4fr);gap:8px;align-items:center;margin:4px 0;font-size:13px} .fc-d{font-size:12.5px;line-height:1.5;margin:4px 0} .fc-n{width:100%;font-size:13px;margin:6px 0;border-collapse:collapse} .fc-n td{padding:3px 6px 3px 0;border-bottom:1px solid rgba(0,0,0,.07)} .fc-n td:nth-child(2){width:70px;padding-right:10px} .fc-n input{width:62px;padding:6px;font-weight:700} .fc-n select{width:100%;min-width:0;max-width:220px;padding:6px} </style>
 </head>
 <body>
 
@@ -5739,7 +5741,7 @@ function renderAccueil3D(){
   if(cBr.length) al(`${cBr.length} composition${cBr.length>1?'s':''} chainmail en brouillon : ${cBr.map(c=>escA(c.nom)).join(', ')}.`,'Ouvrir',"switchC3dTab('cmp')");
   { const e=document.querySelector('.c3-nav [data-c3="g:accueil"] .n'); if(e) e.textContent=A.length||''; }
   const ligne=m=>{ const f=F.get(m.slug), sl=escA(m.slug), l=LIENS_3D['modele:'+m.slug]||'';
-    return `<div class="c3h-l"><div class="t"><b>${escA(nomsAff()['modele:'+m.slug]||m.nom||m.slug)}</b><span class="badge ${m.publie?'bgn':'bp'}">${m.publie?'en ligne':'brouillon'}</span><button class="btn btn-xs btn-p" onclick="ouvrirEditeur3D({ouvrir:'${sl}'})">${m.publie?'Modifier':'Continuer'}</button><button class="btn btn-xs btn-ghost" onclick="ouvrirEditeur3D({copier:'${sl}'})">Copier</button></div>
+    return `<div class="c3h-l"><div class="t"><b>${escA(nomsAff()['modele:'+m.slug]||m.nom||m.slug)}</b><span class="badge ${m.publie?'bgn':'bp'}">${m.publie?'en ligne':'brouillon'}</span><button class="btn btn-xs btn-p" onclick="ouvrirEditeur3D({ouvrir:'${sl}'})">${mailleSeule(m)?'Modifier les 3D':m.publie?'Modifier':'Continuer'}</button>${mailleSeule(m)?'':`<button class="btn btn-xs btn-ghost" onclick="ouvrirEditeur3D({copier:'${sl}'})">Copier</button>`}</div>
       ${f.multi?`<span class="dim" style="font-size:12px">Fiche : ${escA(f.multi)}</span>`:`<select aria-label="Fiche produit de ${escA(m.nom||m.slug)}" onchange="lierModele3D('${sl}',this.value)"><option value="">${f.ok&&!f.lien?'Fiche trouvée seule : '+escA(nomFiche3(f.b)):m.publie?'⚠ Choisir la fiche produit…':'Sans fiche produit pour le moment'}</option><option value="+">＋ Créer une nouvelle fiche…</option>${optsFiches3D(l)}</select>`}
       ${f.b&&!f.lien?`<div class="dec-v">${f.b.photo?`<img src="${escA(f.b.photo)}" alt="">`:''}<span>Trouvée par son nom : <b>${escA(nomFiche3(f.b))}</b> · ${escA(f.b.ref||'')}${prixPiece(f.b)?' · '+eur(prixPiece(f.b)):''}</span><button class="btn btn-xs btn-p" onclick="lierModele3D('${sl}','${escA(f.b.ref||'')}')">C'est la bonne fiche</button></div>`:''}${f.b?decomptePerles(m,f.b):''}
       ${/poisson/i.test(m.nom||'')&&m.slug!=='poisson-sardine'?(grandSien()===m?'<span class="dim" style="font-size:12px">🐋 C\'est ton grand poisson de départ.</span>':`<button class="btn btn-xs btn-ghost" style="justify-self:start" onclick="choisirGrand('${sl}')">🐋 En faire le grand poisson de départ</button>`):''}
@@ -5804,7 +5806,7 @@ function fichesAuCompte(){ if(_fac) return _fac; const L=[], vus=new Set();
       if(gc) f.a=Object.fromEntries(Z.map(z=>[z.id,gc[z.id]])); else f.a=meil; if(!gc){ const T=comptesParRef(f); f.doute=R.reduce((t,x)=>t+Math.abs((T[x]||0)-q[x]),0)>25; } L.push(f); } }
   return _fac=L; }
 const ecartsFiche=f=>{ const T=comptesParRef(f); return [...new Set([...Object.keys(f.q),...Object.keys(T)])].map(k=>({ref:k,de:Math.round((f.q[k]||0)*10)/10,a:T[k]||0})).concat(f.yeux?[{ref:f.yeux.ref,de:f.yeux.de,a:f.yeux.n}]:[]).filter(x=>x.a&&Math.abs(x.de-x.a)>=.5); };
-let FC=null; const FC_OUVERTS=null;
+let FC=null, FC_JUSTES=false, MDC_OUVERT=false;
 const copieFC=f=>({...f,Z:f.Z.map(z=>({...z})),a:{...f.a},ok:!f.doute});
 // changer de modèle : seule cette fiche est recomptée, les autres réglages restent
 function changerModeleFC(id,slug){ MODELE_FC[id]=slug; _fac=null; const i=FC.findIndex(f=>f.b.id===id), f=fichesAuCompte().find(x=>x.b.id===id); if(i<0||!f) return; FC[i]=copieFC(f); refaireCarteFC(i); }
@@ -5836,7 +5838,9 @@ function rendreComptesFiches(){ const roc=MATS.filter(estRocaille);
   carteFC=(f,i)=>{ const e=ecartsFiche(f); return `<div class="fc ${e.length?'':'fait'}" data-fc="${i}"><div class="fc-h">${teteFC(f,i)}</div>
     <label class="fc-z"><span>Compté comme</span><select onchange="changerModeleFC('${escA(f.b.id)}',this.value)">${MODELES_3D.filter(m=>comptesModele(m)?.some(x=>x.main)&&ficheModele3D(m).b).map(m=>`<option value="${escA(m.slug)}" ${m.slug===f.slug?'selected':''}>${escA(m.nom||m.slug)}</option>`).join('')}</select></label>${f.doute&&e.length?'<p class="fc-d" style="color:var(--orange);font-weight:700">Les nombres de cette fiche sont loin du compte réel : vérifie le nombre et la couleur de chaque zone, puis coche la fiche.</p>':''}${detail(f)}</div>`; };
   modalVolante('m-comptes',`<div class="modal-title">🧮 Le compte réel dans tes fiches</div><p class="dim" style="margin:0 0 10px">Tu peux changer chaque nombre et chaque couleur : la fiche les garde. Une pièce toute faite compte 2 yeux noirs. À la personnalisation, les yeux choisis les remplacent (en heishi : 2 grandes et 2 petites blanches #PH001). Le stock de perles est recalculé avec ces nombres.</p>
-    ${FC.length?FC.map(carteFC).join(''):'<p>Aucune fiche de poisson ou d\'arête avec des perles de rocaille.</p>'}
+    ${(()=>{ if(!FC.length) return '<p>Aucune fiche de poisson ou d\'arête avec des perles de rocaille.</p>';
+      const A=[],J=[]; FC.forEach((f,i)=>(ecartsFiche(f).length?A:J).push(carteFC(f,i)));
+      return `${A.length?`<h4 style="margin:0 0 8px">À corriger (${A.length})</h4>${A.join('')}`:'<div class="c3h-ok" style="margin-bottom:10px">✓ Toutes tes fiches sont au compte réel.</div>'}${J.length?`<details class="fc-j" ${FC_JUSTES?'open':''} ontoggle="FC_JUSTES=this.open"><summary>Fiches déjà justes (${J.length})</summary>${J.join('')}</details>`:''}`; })()}
     <div class="mfoot">${boutonsFC()}</div>`); }
 // chaque ligne garde son unité ; une variante n'écrit que ce qui la distingue de sa fiche parente
 // composition d'une variante, même calcul que getMatsEffectifs, sur des données pas encore enregistrées
@@ -5879,7 +5883,8 @@ async function corrigerPrixLettres(){ for(const {b,pv} of lettresAuPrix()){ if(!
 // « Créer le modèle » depuis la liste des fiches sans modèle : l'éditeur s'ouvre au nom de la fiche, et le modèle lui est relié dès qu'il est enregistré
 let MODELE_POUR=null;
 function creerModeleDe(ref,genre,nom){ const c=/^c:/.test(genre); if(c) ouvrirChainmail3D(genre.slice(2),ref); else ouvrirEditeur3D({nouveau:genre,nom}); MODELE_POUR=c?null:{ref,nom}; toast(`Modèle pour « ${nom} » : il sera relié à sa fiche`,'ok'); }
-function ouvrirEditeur3D(q){ MODELE_POUR=null; const f=document.getElementById('c3frame-m3d'), a=f.getAttribute('src')&&f.contentWindow?.atelier; switchC3dTab('m3d', false, a?null:q); if(a) a.demander(q); }
+const mailleSeule=m=>!!m?.donnees?.groupes?.length&&m.donnees.groupes.every(g=>g.technique==='chainmail');
+function ouvrirEditeur3D(q){ if(q?.ouvrir&&mailleSeule(MODELES_3D.find(m=>m.slug===q.ouvrir))) return ouvrirChainmail3D('fiches'); MODELE_POUR=null; const f=document.getElementById('c3frame-m3d'), a=f.getAttribute('src')&&f.contentWindow?.atelier; switchC3dTab('m3d', false, a?null:q); if(a) a.demander(q); }
 function ouvrirChainmail3D(g,fiche){ const f=document.getElementById('c3frame-cmp'), a=f.getAttribute('src')&&f.contentWindow?.__compo; switchC3dTab('cmp', false, a?null:{nouveau:g,...(fiche?{fiche}:{})}); if(a) a.nouveau(g,fiche); }
 async function lierModele3D(slug,ref){
   if(ref==='+'){ creerFicheModele(slug); renderModelesProposes(); return; }
@@ -7162,7 +7167,28 @@ async function corrigerUniteLaine(bijId, i, enGrammes) {
 const estFilBobine = m => !/laine|coton/i.test([m.mc,m.sc,m.designation].join(' ')) && (/\bfils?\b|nylon|fluorocarbone/i.test([m.mc,m.sc,m.designation,m.variante].join(' ')) || /0[.,]38/.test([m.designation,m.variante].join(' ')));
 const filsBobine = () => MATS.filter(estFilBobine).sort((a,b)=>(/0[.,]38/.test([b.designation,b.variante].join(' '))?1:0)-(/0[.,]38/.test([a.designation,a.variante].join(' '))?1:0));
 function fichesFil(m){ const base=baseRef(m.ref); return BIJS.filter(b=>!b.parent_id||aCompoPropre(b)).map(b=>({b,l:(b.mats||[]).find(x=>baseRef(x.ref)===base)})).filter(x=>x.l||/^(petit )?(poisson|sardine|anchois)|^(petite )?arete/.test(cleNom(x.b.nom))&&!piecesDe(x.b).length); }
-function carteFil(){ const l=filsBobine(); return l.length?`<div class="card" style="margin:0 0 12px"><div class="card-bd" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>🧵 Fil : bobines et mètres</b><div class="dim" style="font-size:12px">Indique la longueur d'une bobine, le fil par pièce et ce qu'il te reste. Tes dépenses ne changent pas.</div></div><button class="btn btn-sm btn-p" onclick="ouvrirFil()">Compter mon fil</button></div></div>`:''; }
+function carteFil(){ const l=filsBobine(); return l.length?`<div class="card" style="margin:0 0 12px"><div class="card-bd" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>🧵 Fil : bobines et mètres</b><div class="dim" style="font-size:12px">Indique la longueur d'une bobine, le fil par pièce et ce qu'il te reste. Tes dépenses ne changent pas.</div></div><button class="btn btn-sm btn-p" onclick="ouvrirFil()">Compter mon fil</button>${new Set(l.map(m=>baseRef(m.ref))).size>1?'<button class="btn btn-sm btn-ghost" onclick="ouvrirRegrouperFil()">Regrouper deux références</button>':''}</div></div>`:''; }
+// le même fil acheté sous une autre référence : il devient un achat de plus de la référence gardée (#FIL001 → #FIL001b), un seul stock
+const nbFichesMat=ref=>BIJS.filter(b=>[...(b.mats||[]).map(x=>x.ref),...lireOv(b).flatMap(o=>o?[o.ref_parent,o.ref_variante]:[])].some(k=>k&&baseRef(k)===baseRef(ref))).length;
+function ouvrirRegrouperFil(){ const l=filsBobine(), par=[...l].sort((a,b)=>nbFichesMat(b.ref)-nbFichesMat(a.ref)), a=l.find(m=>m.ref==='#FIL001')||par[0], b=l.find(m=>m.ref==='#FC001'&&m!==a)||par.find(m=>baseRef(m.ref)!==baseRef(a.ref)); if(!a||!b) return;
+  const o=s=>l.map(x=>`<option value="${x.id}" ${x===s?'selected':''}>${escA([x.ref,x.designation,x.variante].filter(Boolean).join(' · '))}</option>`).join('');
+  modalVolante('m-regf',`<div class="modal-title">Regrouper deux références du même fil</div><div class="fg"><label>Référence à garder</label><select id="rgf-a" onchange="majRegrouperFil()">${o(a)}</select></div><div class="fg"><label>À ranger avec elle</label><select id="rgf-b" onchange="majRegrouperFil()">${o(b)}</select></div><div class="info-box" id="rgf-t"></div>
+    <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-regf')">Annuler</button><button class="btn btn-p" id="rgf-go" onclick="regrouperFil(this)">Regrouper</button></div>`); majRegrouperFil(); }
+function planRegrouper(){ const g=i=>MATS.find(m=>m.id===document.getElementById(i).value), a=g('rgf-a'), b=g('rgf-b'); if(!a||!b||baseRef(a.ref)===baseRef(b.ref)) return {err:'Choisis deux références différentes.'};
+  const base=baseRef(a.ref), suf='bcdefghijklmnopqrstuvwxyz'.split('').filter(x=>!MATS.some(m=>m.ref===base+x)), lots=MATS.filter(m=>baseRef(m.ref)===baseRef(b.ref)), u=m=>m.unite||'unite', L=+a.meta?.longueur||+b.meta?.longueur||0, M={metre:1,centimetre:.01};
+  const k=m=>u(m)===u(a)?1:(M[u(m)]||L)&&(M[u(a)]||L)?(M[u(m)]||L)/(M[u(a)]||L):0; if(lots.some(m=>!k(m))) return {err:`${escA(a.ref)} et ${escA(b.ref)} ne sont pas comptés dans la même unité. Indique d'abord la longueur d'une bobine dans « Compter mon fil ».`};
+  if(suf.length<lots.length) return {err:'Trop d\'achats sous cette référence.'};
+  return {a,b,base,vieux:baseRef(b.ref),lots:lots.map((m,i)=>({m,ref:base+suf[i],k:k(m)}))}; }
+function majRegrouperFil(){ const p=planRegrouper(), nb=p.err?0:nbFichesMat(p.b.ref); document.getElementById('rgf-go').disabled=!!p.err;
+  document.getElementById('rgf-t').innerHTML=p.err||`${p.lots.map(x=>`<b>${escA(x.m.ref)}</b> devient <b>${escA(x.ref)}</b>`).join(', ')} : un achat de plus de ${escA(p.base)}. Ta dépense, sa date et son fournisseur restent. ${nb?`${nb} fiche${nb>1?'s':''} passe${nb>1?'nt':''} à ${escA(p.a.ref)}. `:''}Ensuite, tu recomptes tes bobines.`; }
+async function regrouperFil(bt){ const p=planRegrouper(); if(p.err) return; bt.disabled=true;
+  for(const {m,ref,k} of p.lots){ const anc=m.ref, maj={ref}; if(k!==1){ maj.unite=p.a.unite||'unite'; maj.qty=(+m.qty||0)*k; }
+    const R=k!==1?REAPPROS.filter(x=>x.mat_id===m.id):[], J=k!==1?AJUSTEMENTS.filter(x=>x.mat_id===m.id):[];
+    if(!await sbUpdate('materiaux',m.id,maj)){ bt.disabled=false; return; } Object.assign(m,maj);
+    for(const x of R){ const q=(+x.qty||0)*k; if(await sbUpdate('reappros',x.id,{qty:q})) x.qty=q; } for(const x of J){ const q=(+x.qty||0)*k; if(await sbUpdate('stock_ajustements',x.id,{qty:q})) x.qty=q; }
+    await propagerRef(anc,p.a.ref); }
+  const kb=p.vieux; if(kb&&COMPTAGES.refs[kb]&&kb!==p.base){ const refs={...COMPTAGES.refs}; delete refs[kb]; COMPTAGES={...COMPTAGES,refs}; await sbUpsertConfig('comptages',COMPTAGES); }
+  _cpt=null; _mdp=null; closeModal('m-regf'); renderMat(); renderStock(); renderBij(); toast(`Regroupé sous ${p.base} ✓ Recompte tes bobines pour finir.`,'ok',5000); ouvrirFil(p.a.id); }
 function ouvrirFil(id){
   const l=filsBobine(), m=l.find(x=>x.id===id)||l[0]; if(!m) return; const L=+m.meta?.longueur||'';
   modalVolante('m-fil',`<div class="modal-title">🧵 Compter mon fil</div>
@@ -10548,10 +10574,10 @@ function renderRent() {
     misesDeCote.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
     const parMotif={}; misesDeCote.forEach(p=>{ const m=lireMiseEnVente(p).note||'Hors vente'; parMotif[m]=(parMotif[m]||0)+(+p.qty||0); });
     const coutTot=misesDeCote.reduce((t,p)=>{ const b=getBij(p.bij_id); return t+(+p.qty||0)*(b?coutBijou(b):0); },0);
-    prodHtml+=`<div class="card" style="margin-top:14px;padding:12px 14px;border:1.5px dashed var(--muted);background:#faf7fb">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px">
-        <div style="font-weight:700;color:var(--purple)">🚫 Mises de côté · vitrine, prototypes, cadeaux…</div>
-        <div class="dim" style="font-size:12px">${Object.entries(parMotif).map(([m,qq])=>`${escA(m)} × ${n(qq)}`).join(' · ')} · articles déduits ≈ ${eur(coutTot)}</div></div>
+    prodHtml+=`<details class="card" ${MDC_OUVERT?'open':''} ontoggle="MDC_OUVERT=this.open" style="margin-top:14px;padding:0 14px;border:1.5px dashed var(--muted);background:#faf7fb">
+      <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--purple)">Mises de côté <span class="badge bm">${n(misesDeCote.reduce((t,p)=>t+(+p.qty||0),0))}</span><span class="dim" style="font-size:12px;font-weight:400">vitrine, prototypes, cadeaux</span></summary>
+      <div style="padding-bottom:12px">
+        <div class="dim" style="font-size:12px">${Object.entries(parMotif).map(([m,qq])=>`${escA(m)} × ${n(qq)}`).join(' · ')} · articles déduits ≈ ${eur(coutTot)}</div>
       <div class="dim" style="font-size:11px;margin:4px 0 6px">Leurs matériaux sont déduits du stock, à part des pièces à vendre ; elles ne comptent ni dans le stock à vendre, ni dans « À mettre en vente ». « ✎ Modifier » pour les remettre en vente.</div>
       ${misesDeCote.map(p=>{ const b=getBij(p.bij_id);
         return `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--border);flex-wrap:wrap;font-size:12px">
@@ -10560,7 +10586,7 @@ function renderRent() {
           <span style="flex:1"></span>
           ${+p.qty>1?`<button class="btn btn-xs btn-ghost" onclick="combienDeCote('${p.id}')">Pas toutes ? Corriger le nombre</button>`:''}<button class="btn btn-xs btn-ghost" onclick="openEditProd('${p.id}')">✎ Modifier</button>
           <button class="btn btn-xs btn-red" onclick="delProd('${p.id}')">✕</button></div>`; }).join('')}
-    </div>`;
+    </div></details>`;
   }
   const S=suiviAtelier(), et=PROD_ETAPE||(S.cours?'cours':S.acom?'acom':S.asm?'asm':'fait');
   prodHtml=etapesProdHtml(S,et,cleNom(q))+(et==='fait'?prodHtml:'');
