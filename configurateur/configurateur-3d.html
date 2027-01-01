@@ -716,7 +716,7 @@ import {
   chargerLiens, appliquerLiens, relierModele, chargerMateriauxParRefs,
   chargerFichesConfig, chargerOffres, definirLiensFormes, lienModele, appliquerLienModele, formeLiee, composerCompos, definirFichesConfig, ficheCfg, refsCouleurFiche, famillesFiche,
   clientCatalogue,
-} from './bead-core.js?v=8a3f38d3';
+} from './bead-core.js?v=dd87baf0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, supabaseConfigure, INFOS_ATELIER, PANIER_SHOPIFY, ADOBE_FONTS_KIT } from './perles-config.js?v=b2c9a685';
 // Erotica (Adobe Fonts) : chargée depuis ton kit si son adresse est renseignée dans perles-config.js
 if (ADOBE_FONTS_KIT) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ADOBE_FONTS_KIT; document.head.appendChild(l); }
@@ -944,6 +944,9 @@ $('#delai').textContent = (INFOS_ATELIER.delai
 $('#indicatif').textContent = TEXTE_INDICATIF;
 const accroches = accrochesProposees(modeles.find(m => (m.options || []).some(o => o.type === 'accroche')) || modeles[0], fermoirs);
 const optEtoileTexte = m => (m.options || []).find(o => o.type === 'perle' && o.place === 'texte');
+/* exemple affiché tant que la cliente n'a rien écrit */
+const exempleTexte = mode => ({ mode, mots: mode === 2 ? ['BONA', 'NODI'] : ['BONANODI'] });
+const imageTexte = t => 'composants/tuile-lettre-' + (t.mode === 2 ? '2-mots' : '1-mot') + '.jpg';
 /* étoiles au choix : seulement celles vendues dans la fiche Shopify « Supplément personnalisation » (une variante ajoutée là-bas arrive ici toute seule) ;
    l'étoile 5 mm est une pampille, jamais une étoile du milieu */
 const etoileProposee = (c, o) => { if (/pampille/.test(texteCatalogue(c))) return false; const l = catalogue.filter(x => correspondCategorie(x, o.categorie) && !/pampille/.test(texteCatalogue(x)));
@@ -1840,8 +1843,10 @@ function rendreTexte() {
     if (!v.erreur) rendreTexte.t = setTimeout(() => { b.texteValide = { mode: t.mode, mots: v.mots, sens: t.sens }; rendre3D({ cadrer: true }); rendreListeBreloques(); rendreRecap(); }, 250);
   }));
   $('#modesTexte').querySelectorAll('[data-mode]').forEach(x => x.addEventListener('click', () => {
-    t.mode = +x.dataset.mode; if (t.mode === 2 && t.mots.length < 2) t.mots.push('');
+    const mot = t.mots.map(y => String(y || '').trim().toUpperCase()).join(''), vide = !mot, ex = mot === 'BONANODI';
+    t.mode = +x.dataset.mode; if (ex) t.mots = [...exempleTexte(t.mode).mots]; if (t.mode === 2 && t.mots.length < 2) t.mots.push('');
     const v = verifierTexte(t, max);
+    if (vide) b.texteValide = { ...exempleTexte(t.mode), sens: t.sens };
     if (!v.erreur) b.texteValide = { mode: t.mode, mots: v.mots, sens: t.sens };
     rendreTexte(); rendre3D({ cadrer: true }); rendreListeBreloques(); rendreRecap();
   }));
@@ -1988,7 +1993,7 @@ function rendreBarre3() {
   const p = (attr, img, t, on, ot) => `${ot ? '<span class="rac-g">' : ''}<button type="button" class="puce rac" ${attr} ${on == null ? '' : `aria-pressed="${on}"`}>${img}<span>${esc(t)}</span></button>${ot ? `<button type="button" class="rac-x" ${ot} aria-label="Retirer ${esc(t)}">×</button></span>` : ''}`, im = u => u ? `<img src="${esc(u)}" alt="">` : '', at = attaches(), ed = mod.ouverte !== 'bundle' && mod.ouverte !== 'fin';
   el.innerHTML = (MODE_BUNDLE && mod.edition ? p('data-vers="mes"', '', '← Mon bundle') : '')
     + etat.breloques.map((b, i) => p(`data-piece="${i}"`, im(mod.pret && vignetteCrea(b)), nomPiece(i).replace(/^Breloque (chainmail |argile )?/i, '').replace(/^./, l => l.toUpperCase()), ed && i === etat.actif && !estChainmail(modeleDe(b.slug)), MODE_BUNDLE || i ? `data-barre-b="${i}"` : '')).join('')
-    + mod.complements.flatMap(c => c.choix.filter(x => mod.extras[x.id]).map(x => p(`data-vers="mes" data-ligne="${esc(x.id)}"`, im(x.image || (piece3D(c, x)?.breloque ? apercu3D(piece3D(c, x).breloque) : '')), (x.nom || c.titre.replace(/^Breloque /, '').replace(/^./, l => l.toUpperCase())) + (mod.extras[x.id] > 1 ? ' × ' + mod.extras[x.id] : ''), null, `data-barre-x="${esc(x.id)}"`))).join('')
+    + mod.complements.flatMap(c => c.choix.filter(x => mod.extras[x.id]).map(x => p(`data-vers="mes" data-ligne="${esc(x.id)}"`, im((!piece3D(c, x)?.breloque?.texte && x.image) || (piece3D(c, x)?.breloque ? apercu3D(piece3D(c, x).breloque) : '')), (x.nom || c.titre.replace(/^Breloque /, '').replace(/^./, l => l.toUpperCase())) + (mod.extras[x.id] > 1 ? ' × ' + mod.extras[x.id] : ''), null, `data-barre-x="${esc(x.id)}"`))).join('')
     + (nbPieces() ? p('data-vers="fermoir"', `<i class="rac-ic" aria-hidden="true">${at.some(a => a.f.type === 'mousqueton-pivot') ? IC_ACC.mousqueton : IC_ACC.rond}</i>`, 'Fermoir') : '') + p('data-vers="ajout"', '<i class="rac-ic" aria-hidden="true">+</i>', 'Ajouter');
   el.scrollLeft = gauche; const a = el.querySelector('[aria-pressed="true"]'), cle = a?.dataset.piece || ''; if (a && el.dataset.vue !== cle) el.scrollLeft = a.offsetLeft - 60; el.dataset.vue = cle;
   if (mod.aRedessiner && !el.dataset.occupe) { mod.aRedessiner = false; rendre3D(); }
@@ -2366,7 +2371,7 @@ function rendreBundle() {
   const crea = mesCreations(), lots = MODE_BUNDLE ? ideesLot() : [], ici = signeLot(contenuLot()), presentes = etat.breloques.map(cleCrea);
   const imgs = etat.breloques.map(b => mod.pret ? vignette(cle(b), () => { scene.definirModele(modelePour(b)); scene.definirCouleurs(b.couleurs); scene.definirOptions(optionsEffectives(b)); }) : '');
   if (neuves) mod.aRedessiner = true;
-  const vue = (c, x) => x.image || !piece3D(c, x)?.breloque ? x : { ...x, image: apercu3D(piece3D(c, x).breloque) };
+  const vue = (c, x) => piece3D(c, x)?.breloque?.texte ? { ...x, image: imageTexte(piece3D(c, x).breloque.texte) } : x.image || !piece3D(c, x)?.breloque ? x : { ...x, image: apercu3D(piece3D(c, x).breloque) };
   const prixLigne = (c, x) => euros(!enStockDe(x) && equivalent(c, x) ? persoDe(equivalent(c, x).modele.slug).prix : x.prix);
   const rep = repartition(), etatStock = (c, x) => { const f = rep.faits.find(y => String(y.id) === String(x.id)); if (!maxDe(c, x)) return '';
     const t = f ? [f.stock && (f.commande ? f.stock + ' en stock' : 'en stock'), f.commande && (f.stock ? f.commande + ' à la commande' : 'à la commande')].filter(Boolean).join(', ') : enStockDe(x) ? 'en stock' : 'à la commande'; return ' · ' + t; };
@@ -2484,7 +2489,7 @@ function trouver3D(c, x) {
   const f = fermoirs.find(y => sku && cleSku(y.ref) === sku) || (/\b(rond|anneau|mousqueton|porte.?cle|fermoir)/.test(n) && fermoirs.find(y => y.type === (/mousqueton/.test(n) ? 'mousqueton-pivot' : 'anneau-ressort')));
   if (f) return { accroche: f };
   if (/\blettres?\b/.test(n)) { const m = modeles.find(estLettres); if (!m) return null;                       // breloque lettre : un exemple de texte, la cliente écrit le sien
-    const mode = /\b(2|deux)\b/.test(nv) ? 2 : 1, texte = { mode, mots: mode === 2 ? ['BONA', 'NODI'] : ['BONA'] }, { options, couleurs } = nouvelleBreloque(m.slug);
+    const mode = /\b(2|deux)\b/.test(nv) ? 2 : 1, texte = exempleTexte(mode), { options, couleurs } = nouvelleBreloque(m.slug);
     return { breloque: { modele: construireLettres(m, texte, mode === 2 ? options : { ...options, [optEtoileTexte(m)?.id]: null }, catalogue), couleurs, options, texte } }; }
   const parSku = sku && catalogue.find(y => cleSku(y.ref) === sku && ['argile', 'chainmail'].includes(y.finition));
   const argile = e => avec(modeles.find(estArgile) || prep(modeleArgileDemo()), e), maille = e => avec(modeles.find(y => estChainmail(y) && !estChaineSac(y)) || prep(modeleChainmailDemo()), e);

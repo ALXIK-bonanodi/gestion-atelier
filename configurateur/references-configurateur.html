@@ -96,7 +96,7 @@ import {
   completerCatalogue, definirLiensFormes, catalogueChainmailDepuisBijoux, catalogueChaineDepuisBijoux, NOMS_CHAINE, completerModeleChainmail, modeleChaineSacDemo, estChaineSac, FORMES_CHAINMAIL, resoudreDefauts, couleursProposees, correspondCategorie, ordreModeles, estLettres, accrochesProposees,
   chargerLiens, enregistrerLiens, estExemple, exemplesParRef, apercuArgile, apercuChainmail, baseRef,
   appliquerLiens, relierModele, appliquerLienModele, definirLiensFixes, cleFixe, refFixe, catalogueDepuisMateriaux, perlesFixesDe, allureFixe, bijouBreloque, definirCompositions, elementDepuisNom,
-} from './bead-core.js?v=8a3f38d3';
+} from './bead-core.js?v=dd87baf0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './perles-config.js?v=b2c9a685';
 
 const $ = s => document.querySelector(s);
@@ -315,12 +315,12 @@ const PROD = [];
   const ch = {}; for (const c of catalogueChaineDepuisBijoux(bijoux)) (ch[c.forme] ||= []).push(bijoux.find(b => b.ref === c.ref));
   definirLiensFormes(garde);
   // miniature 3D du modèle (dossier composants/, « modele-… ») : le visuel que la fiche reliée prend dans le configurateur
-  const miniModele = (mo, motif) => { const t = norm([mo.nom, mo.slug].join(' '));
+  const miniModele = (mo, motif, mode = 1) => { const t = norm([mo.nom, mo.slug].join(' '));
     if (motif) { const m = norm(motif).split(/\s+/)[0]; return ['citron', 'myrtille', 'tomate'].includes(m) ? 'modele-breloque-argile-' + m : ''; }
-    return /lettre/.test(t) ? 'modele-breloque-lettre-bona' : /arete/.test(t) ? 'modele-arete-classique' : /poisson/.test(t) ? 'modele-petit-poisson-sardine' : /culture/.test(t) ? 'modele-breloque-perle-de-culture' : ''; };
+    return /lettre/.test(t) ? 'modele-breloque-lettre-' + (mode === 2 ? '2-mots' : '1-mot') : /arete/.test(t) ? 'modele-arete-classique' : /poisson/.test(t) ? 'modele-petit-poisson-sardine' : /culture/.test(t) ? 'modele-breloque-perle-de-culture' : ''; };
   const autoDe = (mo, mode) => { const r = bijouBreloque(mo, { couleurs: {}, texte: { mode }, bijoux }); return r.id ? nomB(bijoux.find(b => b.id === r.id)) : ''; };
   for (const m0 of modelesBruts.filter(m => !m.bijZone && !estChaineSac(m))) { const mo = resoudreDefauts(m0, catalogue, fermoirs);
-    if (estLettres(mo)) [1, 2].forEach(mode => PROD.push({ cle: 'modele:' + mo.slug + ':' + mode, section: 'produits', sous: 'Breloques', titre: (mo.nom || mo.slug) + ' · ' + mode + ' mot' + (mode > 1 ? 's' : ''), autoTxt: autoDe(mo, mode), mini: miniModele(mo) }));
+    if (estLettres(mo)) [1, 2].forEach(mode => PROD.push({ cle: 'modele:' + mo.slug + ':' + mode, section: 'produits', sous: 'Breloques', titre: (mo.nom || mo.slug) + ' · ' + mode + ' mot' + (mode > 1 ? 's' : ''), autoTxt: autoDe(mo, mode), mini: miniModele(mo, null, mode) }));
     else PROD.push({ cle: 'modele:' + mo.slug, section: 'produits', sous: 'Breloques', titre: mo.nom || mo.slug, autoTxt: autoDe(mo, 1), mini: miniModele(mo) }); }
   // breloques argile (et autres modèles « une fiche par motif ») : chaque motif proposé et sa fiche produit
   for (const m0 of modelesBruts.map(completerModeleChainmail).filter(m => m.bijZone && !estChaineSac(m) && !(m.groupes || []).some(g => g.zoneForme))) { const mo = resoudreDefauts(m0, catalogue, fermoirs), z = (mo.zones || []).find(x => x.id === mo.bijZone);

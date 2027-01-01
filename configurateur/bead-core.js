@@ -189,7 +189,11 @@ function geoDecalLettre(type) {
   const g = new THREE.CircleGeometry(T.D * 0.4, 40);
   g.rotateY(Math.PI); g.rotateZ(Math.PI);           // face côté -Z local (+X monde), lettre couchée le long du fil
   g.translate(0, 0, -(T.H / 2 + 0.04));
-  cacheDecal.set(type, g);
+  // la même lettre au dos, retournée autour du fil : elle se lit dans le même sens des deux côtés
+  const d = g.clone().rotateX(Math.PI), n = g.attributes.position.count, deux = new THREE.BufferGeometry();
+  for (const [k, t] of [['position', 3], ['normal', 3], ['uv', 2]]) deux.setAttribute(k, new THREE.BufferAttribute(new Float32Array([...g.attributes[k].array, ...d.attributes[k].array]), t));
+  deux.setIndex([...g.index.array, ...Array.from(d.index.array, i => i + n)]);
+  cacheDecal.set(type, deux); return deux;
   return g;
 }
 const estBlanchatre = hex => { const n = parseInt(String(hex).replace('#', ''), 16); if (isNaN(n)) return false; const r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return Math.min(r, g, b) > 225; };
@@ -2481,9 +2485,9 @@ export function anneauxElement(x) {
     return { anneaux: A.map(a => ({ ...a, p: [a.p[0], a.p[1], +(a.p[2] - z0).toFixed(3)] })), T: z1 - z0 };
   }
   if (e.k === 'perle') {                                   // clou à boucle, perle, petite boule dessous au choix, boucle du bas si la pièce continue
-    const T = typePerle('culture-8'), B = typePerle('ronde-3'), L = { R: 1.3, e: 0.25 }, boucle = z => ({ p: [0, 0, z], n: [1, 0, 0], ...L, clou: true });
-    const A = [boucle(0)], perle = (t, X, z0) => A.push({ p: [0, 0, +(z0 + X.H / 2).toFixed(3)], n: [0, 0, 1], R: X.H / 2, e: 0, perle: t }); let z = L.R + 0.3;
-    perle('culture-8', T, z); z += T.H; if (e.boule) { perle('ronde-3', B, z + 0.1); z += 0.1 + B.H; } if (e.boucle) A.push(boucle(z + L.R + 0.3));
+    const T = typePerle('culture-8'), B = typePerle('ronde-3'), L = !e.boule ? { R: 1.3, e: 0.25 } : e.pend ? { R: 0.8, e: 0.2 } : { R: 0.34, e: 0.13 }, boucle = z => ({ p: [0, 0, z], n: [1, 0, 0], ...L, clou: true });
+    const A = [boucle(0)], perle = (t, X, z0) => A.push({ p: [0, 0, +(z0 + X.H / 2).toFixed(3)], n: [0, 0, 1], R: X.H / 2, e: 0, perle: t }); let z = e.boule ? L.R + 0.8 : L.R + 0.3;
+    perle('culture-8', T, z); if (e.boule) A[1].haut = z - L.R; z += T.H; if (e.boule) { perle('ronde-3', B, z + 0.1); z += 0.1 + B.H; if (!e.boucle) A[2].arret = true; } if (e.boucle) A.push(boucle(z + L.R + 0.3));
     return { anneaux: A, T: 0 };
   }
   if (e.k === 'conn') {
@@ -2606,7 +2610,7 @@ export function assemblerComposition(c, { detail = false } = {}) {
   const tourne = (liste, a) => (a % 180) ? liste.map(x => ({ ...x, p: [-x.p[1], x.p[0], x.p[2]], n: [-x.n[1], x.n[0], x.n[2]] })) : liste;
   seq.forEach((e, i) => {
     if (!estCorpsChainmail(e)) {
-      let { anneaux } = anneauxElement(e.k === 'perle' ? { ...e, boucle: i < seq.length - 1 || !!c.pampille } : e); const R1 = anneaux[0]?.R || 0;
+      let { anneaux } = anneauxElement(e.k === 'perle' ? { ...e, pend: prevNonCorps, boucle: i < seq.length - 1 || !!c.pampille } : e); const R1 = anneaux[0]?.R || 0;
       if (prevNonCorps && dernierR) z += dernierR + R1 - 2.4 * (anneaux[0]?.e || 0.5);                 // deux anneaux qui se suivent : maillés l'un dans l'autre
       if (estAnneau05(e) || e.k === 'perle') {          // perpendiculaire à l'anneau qui le précède (le dernier posé, le plus bas)
         const prec = out.length ? out.reduce((m, a) => (a.p[2] + a.R > m.p[2] + m.R ? a : m)) : null, nx = prec ? Math.abs(prec.n[0]) > 0.7 : false;
@@ -3206,7 +3210,7 @@ export class ScenePerles {
     (this.modele?.groupes || []).forEach((g, gi) => { const mg = this.matGroupes?.[gi], A = mg && !g.cache && g.technique === 'chainmail' ? this._anneaux(g) || [] : [];
       A.forEach((a, i) => { if (!a.perle) return; const n = new THREE.Vector3().fromArray(a.n).normalize(), c = new THREE.Vector3().fromArray(a.p);
         this.plates.push({ gi: -1, bi: -1, b: { t: a.perle, k: a.perle === 'culture-8' ? refFixe('#PC-ex01', 'perle de culture rose', this.catalogue) : refFixe('#PM-ex02', 'ronde argentée 3 mm', this.catalogue), z: null, s: 'option', l: 'option' }, m: new THREE.Matrix4().compose(c, new THREE.Quaternion().fromArray(quatDe(n)), new THREE.Vector3(1, 1, 1)).premultiply(mg) });
-        const l = a.R + 0.45; this.filsPampille.push({ gi, pts: [c.clone().addScaledVector(n, -l).toArray(), c.clone().addScaledVector(n, l).toArray()] }); }); });
+        const l = a.R + 0.45; this.filsPampille.push({ gi, pts: [c.clone().addScaledVector(n, -(a.R + (a.haut || 0.45))).toArray(), c.clone().addScaledVector(n, a.arret ? a.R - 0.1 : l).toArray()] }); }); });
     // pampille sous une breloque chainmail : petite boule argentée, ou la perle choisie en option
     (this.modele?.groupes || []).forEach((g, gi) => {
       const mg = this.matGroupes?.[gi];
