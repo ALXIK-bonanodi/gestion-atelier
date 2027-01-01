@@ -394,7 +394,7 @@ function perleOeil(c) {
 }
 /* Perle de culture d'eau douce : rose nacré par défaut (relevé sur la perle), autre teinte seulement si son nom le dit */
 function perleCulture(c) {
-  const n = norm([c.nom, c.designation].join(' ')), hex = /blanc|creme|ivoire/.test(n) ? '#ece2d8' : /gris|noir/.test(n) ? '#8d8a92' : /violet|lavande|mauve/.test(n) ? '#b9a3c4' : '#d9b0a6';
+  const hex = '#d9b0a6';                                   // la perle de culture de l'atelier est toujours rose
   return { ...c, hex, finition: 'nacre', swatch: null, texture: null, hexManuel: true, teinteFixe: true };
 }
 const TEINTES_HEISHI = [[/marron|brun/, '#74505a'], [/bleu|turquoise/, '#55c4ea'], [/vert|olive/, '#8fbb55'], [/blanc/, '#f4f2ec']];
@@ -2397,7 +2397,8 @@ export function genChaineByzantine({ motif = 'continu', anneau = ANNEAU_8, grand
 }
 /* Ta chaîne d'environ 30 cm : nombre de motifs (doubles 4×4) par chaîne, et motifs montrés dans la vue « détail » */
 /* Mini chaîne (breloque) : n nœuds 4×4 (3 ou 4) de la chaîne fleur / intercalaire, verticale (+z), le 1er anneau de 10 mm pris par le fermoir en z = 0 */
-export const PETIT_ANNEAU = { R: 2.0, e: 0.25 };            // anneau 0,5 mm qui porte la pampille
+export const PETIT_ANNEAU = { R: 2.5, e: 0.5 };            // petit anneau de 5 mm : le même que celui qui porte la pampille de la croix
+const PETIT_MINI = { R: 2.0, e: 0.25 };                     // celui des mini chains d'origine (3D validées)
 /* --------------------------------------------------------------------------
    COMPOSITIONS CHAINMAIL (⛓ compositeur) : une chaîne ou une breloque décrite élément par élément
    { id, nom, usage: 'chaine'|'breloque', debut, motif: [élément…], nb, demi, fin: 'motif'|'aucune'|élément,
@@ -2495,7 +2496,9 @@ export function anneauxElement(x) {
   return { anneaux: [], T: 0 };
 }
 // une fiche bijou (composition ou produit) → l'élément 3D qu'elle représente, d'après son nom (ex. « Nœud 4x4 10mm », « Double 4x4 + connecteur (2) 8 mm »)
-export function elementDepuisNom(texte) {
+const PERLE_CULTURE = /culture|eau douce/;
+export function elementDepuisNom(texte, ...r) { return PERLE_CULTURE.test(norm(texte)) ? null : elementNomme(texte, ...r); }
+function elementNomme(texte) {
   const t = norm(texte), dix = /\b10 ?mm\b/.test(t), nbP = (/\((\d)\)/.exec(t) || /connecteur ?(\d)\b/.exec(t) || [])[1];
   // tronçon « 2 nœuds », « 4 nœuds » (1 double = 2 nœuds 4×4) : un élément à part entière
   const nbN = +((/(\d+)\s*n(?:oe|œ)uds?\b/.exec(t) || [])[1] || 0);
@@ -2668,7 +2671,7 @@ export const estBrouillon = c => c?.statut === 'brouillon';
 export const pampilleIntegree = c => { const s = sequenceComposition(c || {}), d = s[s.length - 1]; return !!d && d.k === 'forme' && (d.f === 'croix' || !!FORMES_CHAINMAIL[d.f]?.pampille); };
 // la breloque mini chain « mini fleur » finit par une petite boule de 3 mm (pampilleT : 3 ou 4 mm, 0 = pas de boule, choisi dans le compositeur)
 // taille : pampille lue dans les matériaux de la fiche (3 ou 4 mm) ; un élément « pampille » posé en dernier apporte aussi la sienne
-export const completerPampille = (c, nom = '', taille = 0) => { if (!c || (c.usage !== 'breloque' && c.usage !== 'bo') || c.pampilleT != null) return c;
+export const completerPampille = (c, nom = '', taille = 0) => { if (!c || (c.usage !== 'breloque' && c.usage !== 'bo') || c.pampilleT != null || [...(c.motif || []), ...(Array.isArray(c.finEl) ? c.finEl : [])].some(e => e?.k === 'perle')) return c;      // une perle de culture a déjà sa boule
   const t = norm([c.nom, nom].join(' ')); if (/sans pampille/.test(t)) return c;
   if (c.pampille) return taille === 3 ? { ...c, pampilleT: 3 } : c;
   const mini = /mini ?fleur/.test(t.replace(/mini ?cha\w*/g, ' '));
@@ -2708,7 +2711,7 @@ export function genMiniChaine(motif, noeuds = 4) {
   let zf = zFin + dz, Rb = G.R;
   if (motif === 'fleur') { const H = ANNEAU_8, recul = (G.R - H.R) * MINI_RECUL; Rb = H.R;
     B = B.map(a => a.R > 4 && Math.abs(a.p[1]) < 2 && a.p[2] > zf - 1 ? { ...a, R: H.R, e: H.e, p: [a.p[0], a.p[1], +(a.p[2] - recul).toFixed(3)] } : a); zf -= recul; }
-  B.push({ p: [0, 0, +(zf + Rb + PETIT_ANNEAU.R * 0.45).toFixed(3)], n: [0, 1, 0], R: PETIT_ANNEAU.R, e: PETIT_ANNEAU.e });
+  B.push({ p: [0, 0, +(zf + Rb + PETIT_MINI.R * 0.45).toFixed(3)], n: [0, 1, 0], R: PETIT_MINI.R, e: PETIT_MINI.e });
   return B;
 }
 export const NB_MOTIFS = { 'chaine-8': 14, 'chaine-10': 11.5, 'chaine-intercalaire': 13, 'chaine-fleur': 13 };
@@ -3292,6 +3295,8 @@ export class ScenePerles {
       mat = new THREE.MeshStandardMaterial({ color: z?.repere || '#9a9a9a', roughness: 0.55 });
     } else if (cle === 'corps-lettre') {
       mat = new THREE.MeshPhysicalMaterial({ color: '#f6f4ee', roughness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.2 });
+    } else if (cle === 'culture-rose') {
+      mat = creerMateriau({ ...CATALOGUE_DEMO.find(c => c.ref === '#PC-ex01') });
     } else if (cle === 'aucune' || !this.parRef[cle]) {
       mat = new THREE.MeshStandardMaterial({ color: '#b9b6b0', roughness: 0.6 });
     } else {
@@ -3487,7 +3492,7 @@ export class ScenePerles {
     this.plates.forEach((e, i) => {
       const ref = this.vueZones
         ? (e.b.k ? e.b.k : 'zone:' + (e.b.z || ''))
-        : (this.refPour(e.b) || 'aucune');
+        : e.b.t === 'culture-8' ? 'culture-rose' : (this.refPour(e.b) || 'aucune');
       const cle = e.b.t + '|' + (e.b.lettre && !this.vueZones ? 'corps-lettre' : ref);
       if (!paquets.has(cle)) paquets.set(cle, []);
       paquets.get(cle).push(i);

@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="V.55">
+<meta name="version" content="V.56">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -2590,7 +2590,7 @@ function compterMat(id){
   const m=MATS.find(x=>x.id===id); if(!m) return; const u=getUniteShort(m), c=COMPTAGES.refs[baseRef(m.ref)], d=Math.round(mvtDispo(m)*100)/100;
   modalVolante('m-compter',`<div class="modal-title">✋ Combien t'en reste-t-il ?</div><p style="font-size:14px;margin:0 0 10px"><b>${escA([m.designation||m.des,m.variante].filter(Boolean).join(' · '))}</b> <span class="ref">${escA(m.ref)}</span><br><span class="dim">L'app en compte ${n(d)} ${u}${c?` · dernier comptage : ${n(c.qte)} le ${dateCourte(c.date)}`:''}</span></p>
     <div class="fg"><label>Il m'en reste (${u})</label><input id="cpt-q" type="number" min="0" step="any" inputmode="decimal" style="font-size:20px;font-weight:700" onkeydown="if(event.key==='Enter')validerComptage('${m.id}')"></div>
-    <div class="info-box">${estLaine(m)?'Compte tes pelotes. Tes productions ne les font pas baisser : touche « 🧶 Pelote finie » quand tu en termines une.':'Compte ce que tu as dans la main maintenant. Toutes les productions déjà notées sont comprises : seules les prochaines seront déduites.'}</div>
+    <div class="info-box">${enBobines(m)?'Compte tes bobines, celle en cours comprise. Tes productions ne les font pas baisser : touche « Bobine finie » quand tu en termines une.':estLaine(m)?'Compte tes pelotes. Tes productions ne les font pas baisser : touche « 🧶 Pelote finie » quand tu en termines une.':'Compte ce que tu as dans la main maintenant. Toutes les productions déjà notées sont comprises : seules les prochaines seront déduites.'}</div>
     <div class="mfoot">${c?`<button class="btn btn-ghost" onclick="retirerComptage('${escA(m.ref)}')">Oublier le comptage</button>`:''}<button class="btn btn-ghost" onclick="closeModal('m-compter')">Annuler</button><button class="btn btn-p" onclick="validerComptage('${m.id}')">C'est ce que j'ai</button></div>`);
   setTimeout(()=>document.getElementById('cpt-q')?.focus(),60);
 }
@@ -2732,6 +2732,8 @@ function qteMat(m, mat) {
         else if((saisieUnite==='metre'||saisieUnite==='centimetre') && (matUnite==='pelote'||matUnite==='unite') && +mat.meta?.longueur>0) {
           qtyInMatUnite = qtyInMatUnite / (saisieUnite==='centimetre'?100:1) / +mat.meta.longueur;
         }
+        // bobine de longueur inconnue : un mètre n'est pas une bobine, la ligne ne pèse ni sur le stock ni sur le prix
+        else if((saisieUnite==='metre'||saisieUnite==='centimetre') && enBobines(mat)) qtyInMatUnite = 0;
         else if(saisieUnite==='metre' && matUnite==='centimetre') {
           qtyInMatUnite = qtyInMatUnite * 100;
         }
@@ -2857,12 +2859,15 @@ function matsDeProdCalc(p){
 // part d'une production notée après le dernier comptage du matériau (1 = jamais compté, tout compte)
 function partDepuis(p, ref){ const c=COMPTAGES.refs[baseRef(ref)]; if(!c) return 1; return Math.max(0,p.qty-(+(COMPTAGES.snaps[c.snap]?.prods||{})[p.id]||0))/p.qty; }
 // La laine se compte en pelotes entières : les productions n'en retirent pas, seul « pelote finie » (ou un nouveau comptage) change le stock
-const estLaine = m => !!m && (m.unite==='pelote' || /laine|pelote/i.test((m.mc||'')+' '+(m.sc||'')));
-async function peloteFinie(id){ const m=MATS.find(x=>x.id===id); if(!m) return; const d=mvtDispo(m), nom=[m.designation||m.des,m.variante].filter(Boolean).join(' · '), v=m.unite==='pelote'?1:+m.meta?.poids||0, u=getUniteShort(m);
+const estLaine = m => !!m && (m.unite==='pelote' || /laine|pelote/i.test((m.mc||'')+' '+(m.sc||'')) || enBobines(m));
+// le fil de montage se compte en bobines entières, sans connaître leur longueur
+const enBobines = m => !!m && estFilBobine(m) && (m.unite||'unite')==='unite';
+const motPelote = m => enBobines(m)?'bobine':'pelote';
+async function peloteFinie(id){ const m=MATS.find(x=>x.id===id); if(!m) return; const d=mvtDispo(m), nom=[m.designation||m.des,m.variante].filter(Boolean).join(' · '), v=m.unite==='pelote'||enBobines(m)?1:+m.meta?.poids||0, u=getUniteShort(m);
   if(d<=0) return toast('Il ne reste déjà plus de cette laine : touche « Compter » si c\'est faux','err');
   let q=v; if(!q){ const r=prompt(`Combien pesait la pelote finie (en ${u}) ?`,'50'); if(r===null) return; q=+String(r).replace(',','.')||0; } q=Math.min(q,d); if(!(q>0)) return;
-  if(!confirm(`Une pelote finie : « ${nom} » ?\nIl en restera ${n(Math.round((d-q)*100)/100)} ${u}.`)) return;
-  const o={id:uid(),mat_id:m.id,qty:-q,note:'🧶 pelote finie',date:today()}; if(!await sbInsert('stock_ajustements',o)) return; AJUSTEMENTS.push(o); _cpt=null; renderMat(); renderStock(); toast('Pelote finie notée ✓','ok'); }
+  if(!confirm(`Une ${motPelote(m)} finie : « ${nom} » ?\nIl en restera ${n(Math.round((d-q)*100)/100)} ${u}.`)) return;
+  const o={id:uid(),mat_id:m.id,qty:-q,note:enBobines(m)?'🧵 bobine finie':'🧶 pelote finie',date:today()}; if(!await sbInsert('stock_ajustements',o)) return; AJUSTEMENTS.push(o); _cpt=null; renderMat(); renderStock(); toast(`${enBobines(m)?'Bobine':'Pelote'} finie notée ✓`,'ok'); }
 function stockPris(ref, filtre) {
   if(estLaine(getMat(ref))) return 0;
   return PRODS.filter(p=>+p.qty>0&&filtre(p)).reduce((s,p)=>s+(matsDeProd(p)[ref]||0)*partDepuis(p,ref),0);
@@ -7167,7 +7172,14 @@ async function corrigerUniteLaine(bijId, i, enGrammes) {
 const estFilBobine = m => !/laine|coton/i.test([m.mc,m.sc,m.designation].join(' ')) && (/\bfils?\b|nylon|fluorocarbone/i.test([m.mc,m.sc,m.designation,m.variante].join(' ')) || /0[.,]38/.test([m.designation,m.variante].join(' ')));
 const filsBobine = () => MATS.filter(estFilBobine).sort((a,b)=>(/0[.,]38/.test([b.designation,b.variante].join(' '))?1:0)-(/0[.,]38/.test([a.designation,a.variante].join(' '))?1:0));
 function fichesFil(m){ const base=baseRef(m.ref); return BIJS.filter(b=>!b.parent_id||aCompoPropre(b)).map(b=>({b,l:(b.mats||[]).find(x=>baseRef(x.ref)===base)})).filter(x=>x.l||/^(petit )?(poisson|sardine|anchois)|^(petite )?arete/.test(cleNom(x.b.nom))&&!piecesDe(x.b).length); }
-function carteFil(){ const l=filsBobine(); return l.length?`<div class="card" style="margin:0 0 12px"><div class="card-bd" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>🧵 Fil : bobines et mètres</b><div class="dim" style="font-size:12px">Indique la longueur d'une bobine, le fil par pièce et ce qu'il te reste. Tes dépenses ne changent pas.</div></div><button class="btn btn-sm btn-p" onclick="ouvrirFil()">Compter mon fil</button>${new Set(l.map(m=>baseRef(m.ref))).size>1?'<button class="btn btn-sm btn-ghost" onclick="ouvrirRegrouperFil()">Regrouper deux références</button>':''}</div></div>`:''; }
+const resteFil=m=>Math.round(mvtDispo(m)*100)/100;
+function carteFil(){ const l=filsBobine(), vus=new Set(), g=l.filter(m=>!vus.has(baseRef(m.ref))&&vus.add(baseRef(m.ref))); if(!l.length) return '';
+  return `<div class="card" style="margin:0 0 12px"><div class="card-bd"><b>🧵 Fil, en bobines</b>${g.map(m=>{ const q=resteFil(m); return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border);margin-top:6px"><span style="flex:1;min-width:180px">${escA([m.designation,m.variante].filter(Boolean).join(' · '))} <span class="ref">${escA(baseRef(m.ref))}</span><br><span class="dim">${enBobines(m)?`${n(q)} bobine${q>1?'s':''}${q>=1&&MATS.some(x=>baseRef(x.ref)===baseRef(m.ref)&&x.meta?.en_cours)?', dont 1 en cours':''}`:'à compter en bobines'}</span></span>${enBobines(m)&&q>=1?`<button class="btn btn-sm btn-ghost" onclick="peloteFinie('${m.id}')">Bobine finie</button>`:''}<button class="btn btn-sm btn-p" onclick="ouvrirFil('${m.id}')">Compter</button></div>`; }).join('')}${g.length>1?'<button class="btn btn-sm btn-ghost" onclick="ouvrirRegrouperFil()">Regrouper deux références</button>':''}</div></div>`; }
+// un achat de fil noté en mètres devient un nombre de bobines ; ses mouvements suivent, sa dépense ne change pas
+async function lotEnBobines(m,plus={}){ const u=m.unite||'unite', L=+m.meta?.longueur||0, met=u==='metre'?1:u==='centimetre'?.01:0, k=!met?1:L?met/L:(+m.qty>0?1/m.qty:1), maj={...plus,...(u==='unite'?{}:{unite:'unite'}),...(k!==1?{qty:Math.max(1,Math.round((+m.qty||0)*k*100)/100)}:{})};
+  if(Object.keys(maj).length){ if(!await sbUpdate('materiaux',m.id,maj)) return false; Object.assign(m,maj); }
+  if(k!==1){ for(const [T,l] of [['reappros',REAPPROS],['stock_ajustements',AJUSTEMENTS]]) for(const x of l.filter(y=>y.mat_id===m.id)){ const q=(+x.qty||0)*k; if(await sbUpdate(T,x.id,{qty:q})) x.qty=q; } }
+  return true; }
 // le même fil acheté sous une autre référence : il devient un achat de plus de la référence gardée (#FIL001 → #FIL001b), un seul stock
 const nbFichesMat=ref=>BIJS.filter(b=>[...(b.mats||[]).map(x=>x.ref),...lireOv(b).flatMap(o=>o?[o.ref_parent,o.ref_variante]:[])].some(k=>k&&baseRef(k)===baseRef(ref))).length;
 function ouvrirRegrouperFil(){ const l=filsBobine(), par=[...l].sort((a,b)=>nbFichesMat(b.ref)-nbFichesMat(a.ref)), a=l.find(m=>m.ref==='#FIL001')||par[0], b=l.find(m=>m.ref==='#FC001'&&m!==a)||par.find(m=>baseRef(m.ref)!==baseRef(a.ref)); if(!a||!b) return;
@@ -7175,46 +7187,34 @@ function ouvrirRegrouperFil(){ const l=filsBobine(), par=[...l].sort((a,b)=>nbFi
   modalVolante('m-regf',`<div class="modal-title">Regrouper deux références du même fil</div><div class="fg"><label>Référence à garder</label><select id="rgf-a" onchange="majRegrouperFil()">${o(a)}</select></div><div class="fg"><label>À ranger avec elle</label><select id="rgf-b" onchange="majRegrouperFil()">${o(b)}</select></div><div class="info-box" id="rgf-t"></div>
     <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-regf')">Annuler</button><button class="btn btn-p" id="rgf-go" onclick="regrouperFil(this)">Regrouper</button></div>`); majRegrouperFil(); }
 function planRegrouper(){ const g=i=>MATS.find(m=>m.id===document.getElementById(i).value), a=g('rgf-a'), b=g('rgf-b'); if(!a||!b||baseRef(a.ref)===baseRef(b.ref)) return {err:'Choisis deux références différentes.'};
-  const base=baseRef(a.ref), suf='bcdefghijklmnopqrstuvwxyz'.split('').filter(x=>!MATS.some(m=>m.ref===base+x)), lots=MATS.filter(m=>baseRef(m.ref)===baseRef(b.ref)), u=m=>m.unite||'unite', L=+a.meta?.longueur||+b.meta?.longueur||0, M={metre:1,centimetre:.01};
-  const k=m=>u(m)===u(a)?1:(M[u(m)]||L)&&(M[u(a)]||L)?(M[u(m)]||L)/(M[u(a)]||L):0; if(lots.some(m=>!k(m))) return {err:`${escA(a.ref)} et ${escA(b.ref)} ne sont pas comptés dans la même unité. Indique d'abord la longueur d'une bobine dans « Compter mon fil ».`};
+  const base=baseRef(a.ref), suf='bcdefghijklmnopqrstuvwxyz'.split('').filter(x=>!MATS.some(m=>m.ref===base+x)), lots=MATS.filter(m=>baseRef(m.ref)===baseRef(b.ref));
   if(suf.length<lots.length) return {err:'Trop d\'achats sous cette référence.'};
-  return {a,b,base,vieux:baseRef(b.ref),lots:lots.map((m,i)=>({m,ref:base+suf[i],k:k(m)}))}; }
+  return {a,b,base,vieux:baseRef(b.ref),lots:lots.map((m,i)=>({m,ref:base+suf[i]}))}; }
 function majRegrouperFil(){ const p=planRegrouper(), nb=p.err?0:nbFichesMat(p.b.ref); document.getElementById('rgf-go').disabled=!!p.err;
   document.getElementById('rgf-t').innerHTML=p.err||`${p.lots.map(x=>`<b>${escA(x.m.ref)}</b> devient <b>${escA(x.ref)}</b>`).join(', ')} : un achat de plus de ${escA(p.base)}. Ta dépense, sa date et son fournisseur restent. ${nb?`${nb} fiche${nb>1?'s':''} passe${nb>1?'nt':''} à ${escA(p.a.ref)}. `:''}Ensuite, tu recomptes tes bobines.`; }
 async function regrouperFil(bt){ const p=planRegrouper(); if(p.err) return; bt.disabled=true;
-  for(const {m,ref,k} of p.lots){ const anc=m.ref, maj={ref}; if(k!==1){ maj.unite=p.a.unite||'unite'; maj.qty=(+m.qty||0)*k; }
-    const R=k!==1?REAPPROS.filter(x=>x.mat_id===m.id):[], J=k!==1?AJUSTEMENTS.filter(x=>x.mat_id===m.id):[];
-    if(!await sbUpdate('materiaux',m.id,maj)){ bt.disabled=false; return; } Object.assign(m,maj);
-    for(const x of R){ const q=(+x.qty||0)*k; if(await sbUpdate('reappros',x.id,{qty:q})) x.qty=q; } for(const x of J){ const q=(+x.qty||0)*k; if(await sbUpdate('stock_ajustements',x.id,{qty:q})) x.qty=q; }
-    await propagerRef(anc,p.a.ref); }
+  for(const m of MATS.filter(x=>baseRef(x.ref)===p.base)) if(!await lotEnBobines(m)){ bt.disabled=false; return; }
+  for(const {m,ref} of p.lots){ const anc=m.ref; if(!await lotEnBobines(m,{ref})){ bt.disabled=false; return; } await propagerRef(anc,p.a.ref); }
   const kb=p.vieux; if(kb&&COMPTAGES.refs[kb]&&kb!==p.base){ const refs={...COMPTAGES.refs}; delete refs[kb]; COMPTAGES={...COMPTAGES,refs}; await sbUpsertConfig('comptages',COMPTAGES); }
   _cpt=null; _mdp=null; closeModal('m-regf'); renderMat(); renderStock(); renderBij(); toast(`Regroupé sous ${p.base} ✓ Recompte tes bobines pour finir.`,'ok',5000); ouvrirFil(p.a.id); }
 function ouvrirFil(id){
-  const l=filsBobine(), m=l.find(x=>x.id===id)||l[0]; if(!m) return; const L=+m.meta?.longueur||'';
-  modalVolante('m-fil',`<div class="modal-title">🧵 Compter mon fil</div>
+  const l=filsBobine(), m=l.find(x=>x.id===id)||l[0]; if(!m) return; const q=enBobines(m)&&COMPTAGES.refs?.[baseRef(m.ref)]?Math.max(0,Math.round(resteFil(m))):/0[.,]38/.test([m.designation,m.variante].join(' '))||baseRef(m.ref)==='#FIL001'?4:Math.max(1,Math.round(resteFil(m)));
+  modalVolante('m-fil',`<div class="modal-title">Compter mon fil</div>
     <div class="fg"><label>Fil</label><select id="fil-mat" onchange="ouvrirFil(this.value)">${l.map(x=>`<option value="${x.id}" ${x.id===m.id?'selected':''}>${escA([x.ref,x.designation,x.variante].filter(Boolean).join(' · '))}</option>`).join('')}</select></div>
-    <div class="fg"><label>Longueur d'une bobine neuve (m)</label><input id="fil-long" type="number" min="1" step="any" inputmode="decimal" value="${L}" placeholder="écrite sur l'étiquette" oninput="majFil()"></div>
-    <div class="r2"><div class="fg"><label>Bobines neuves</label><input id="fil-neuves" type="number" min="0" step="1" inputmode="numeric" value="${/0[.,]38/.test([m.designation,m.variante].join(' '))?3:''}" oninput="majFil()"></div>
-      <div class="fg"><label>Bobine entamée</label><select id="fil-reste" onchange="majFil()"><option value="0">Aucune</option><option value="0.1">Presque finie</option><option value="0.25">Un quart</option><option value="0.5" selected>La moitié</option><option value="0.75">Trois quarts</option></select></div></div>
-    <div class="fg"><label>Fil utilisé par pièce (m) <span class="dim" style="text-transform:none;font-weight:400">— les couleurs d'un modèle suivent toutes seules</span></label>
-      ${fichesFil(m).map(({b,l})=>{ const q=l?(l.qty_unite==='centimetre'?l.qty/100:+l.qty||''):/poisson|sardine|anchois/.test(cleNom(b.nom))?1:''; return `<div style="display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13px"><span style="flex:1;min-width:0">${escA(nomBij(b))} <span class="ref">${escA(b.ref||'')}</span></span><input type="number" class="fil-q" data-id="${b.id}" min="0" step="0.05" inputmode="decimal" value="${q}" placeholder="0" style="width:80px;padding:6px" aria-label="Mètres pour ${escA(nomBij(b))}"></div>`; }).join('')||'<p class="dim">Aucune fiche poisson ou arête trouvée.</p>'}</div>
+    <div class="r2"><div class="fg"><label>Bobines en tout</label><input id="fil-nb" type="number" min="0" step="1" inputmode="numeric" value="${q}" oninput="majFil()"></div>
+      <div class="fg"><label>Dont une en cours</label><select id="fil-cours" onchange="majFil()"><option value="1">Oui, 1 entamée</option><option value="0" ${m.meta&&m.meta.en_cours===0?'selected':''}>Non, toutes neuves</option></select></div></div>
     <div class="info-box" id="fil-bilan"></div>
     <div class="mfoot"><button class="btn btn-ghost" onclick="closeModal('m-fil')">Annuler</button><button class="btn btn-p" id="fil-go" onclick="enregistrerFil()">Enregistrer</button></div>`);
   majFil();
 }
-function lireFil(){ const g=i=>+document.getElementById(i).value||0; return {m:MATS.find(x=>x.id===document.getElementById('fil-mat').value), L:g('fil-long'), nb:g('fil-neuves')+g('fil-reste')}; }
-function majFil(){ const {L,nb}=lireFil(); document.getElementById('fil-go').disabled=!L;
-  document.getElementById('fil-bilan').innerHTML=L?`Il restera <b>${n(nb)} bobine(s)</b>, soit <b>${n(Math.round(nb*L))} m</b> : de quoi faire environ ${n(Math.floor(nb*L))} pièces à 1 m.`:'Écris la longueur d\'une bobine neuve pour continuer.'; }
+function lireFil(){ const g=i=>+document.getElementById(i).value||0; return {m:MATS.find(x=>x.id===document.getElementById('fil-mat').value), nb:g('fil-nb'), cours:g('fil-cours')&&g('fil-nb')>=1?1:0}; }
+function majFil(){ const {nb,cours}=lireFil(); document.getElementById('fil-bilan').innerHTML=`<b>${n(nb)} bobine${nb>1?'s':''}</b>${cours?', dont 1 en cours':''}. Pas besoin de connaître leur longueur : tes productions ne les font pas baisser. Touche « Bobine finie » quand tu en termines une.`; }
 async function enregistrerFil(){
-  const {m,L,nb}=lireFil(); if(!m||!L) return; const go=document.getElementById('fil-go'); go.disabled=true;
-  const u=m.unite||'unite', meta={...(m.meta||{}),longueur:L}; if(!await sbUpdate('materiaux',m.id,{meta})){ go.disabled=false; return; } m.meta=meta;
-  for(const i of document.querySelectorAll('#m-fil .fil-q')){ const b=getBij(i.dataset.id), q=+i.value||0, k=(b.mats||[]).findIndex(x=>baseRef(x.ref)===baseRef(m.ref)); if(k<0&&!q) continue;
-    const mats=(b.mats||[]).map(x=>({...x})); if(k>=0) mats[k]={...mats[k],qty:q,qty_unite:'metre'}; else mats.push({ref:m.ref,qty:q,qty_unite:'metre',sc:m.sc||''});
-    if(await sbUpdate('bijoux',b.id,{mats})) b.mats=mats; }
-  _mdp=null;
-  const cible=u==='metre'?nb*L:u==='centimetre'?nb*L*100:nb;
-  if(!await poserComptages([{ref:m.ref,qte:cible}])){ go.disabled=false; return; }
-  closeModal('m-fil'); renderMat(); renderStock(); renderBij(); toast(`Fil compté ✓ : il reste ${n(nb)} bobine(s), ${n(Math.round(nb*L))} m`,'ok',5000);
+  const {m,nb,cours}=lireFil(); if(!m) return; const go=document.getElementById('fil-go'); go.disabled=true;
+  for(const x of MATS.filter(y=>baseRef(y.ref)===baseRef(m.ref))) if(!await lotEnBobines(x)){ go.disabled=false; return; }
+  const meta={...(m.meta||{}),en_cours:cours}; if(!await sbUpdate('materiaux',m.id,{meta})){ go.disabled=false; return; } m.meta=meta; _mdp=null;
+  if(!await poserComptages([{ref:m.ref,qte:nb}])){ go.disabled=false; return; }
+  closeModal('m-fil'); renderMat(); renderStock(); renderBij(); toast(`Fil compté ✓ : ${n(nb)} bobine${nb>1?'s':''}${cours?', dont 1 en cours':''}`,'ok',5000);
 }
 function verifCompositionsPerles() {
   const ll=lignesLaineAVerifier();
@@ -7371,7 +7371,7 @@ function renderStock() {
         <div class="sbar"><div class="sfill" style="width:${g.pct}%;background:${clr}"></div></div></td>
       <td style="white-space:nowrap">
         ${estAbonnementSC(m0.sc)?'':INVENTAIRE?'':`<button class="btn btn-xs btn-p" onclick="compterMat('${m0.id}')" style="padding:4px 8px" title="${COMPTAGES.refs[g.base]?'Compté le '+dateCourte(COMPTAGES.refs[g.base].date):'Dire combien il t\'en reste'}">✋ Compter</button>
-        ${estLaine(m0)?`<button class="btn btn-xs btn-ghost" onclick="peloteFinie('${m0.id}')" style="padding:4px 8px" title="Retirer une pelote du stock">🧶 Pelote finie</button>`:''}
+        ${estLaine(m0)?`<button class="btn btn-xs btn-ghost" onclick="peloteFinie('${m0.id}')" style="padding:4px 8px" title="Retirer une ${motPelote(m0)} du stock">${enBobines(m0)?'🧵 Bobine finie':'🧶 Pelote finie'}</button>`:''}
         <button class="btn btn-xs btn-ghost" onclick="openReappro('${(prefereDe(g.items)||m0).id}')" style="padding:4px 8px">↑ Réappro</button>`}
         ${INVENTAIRE?'':`<button class="btn btn-xs btn-ghost" onclick="openAjustModal('${m0.id}')" style="padding:4px 8px;margin-left:3px" title="Ajustement manuel">✏ Ajust.</button>`}
       </td></tr>`;
